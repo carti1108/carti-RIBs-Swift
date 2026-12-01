@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "features": [
+    {
+      "name": "Sample",
+      "interfaceModule": "BridgeGenSampleInterface",
+      "stateType": "SampleViewState",
+      "actionType": "SampleViewAction",
+      "hasChildSlots": false,
+      "stateFields": [
+        { "name": "tiny", "type": { "primitive": "Int8" } },
+        { "name": "small", "type": { "primitive": "Int16" } },
+        { "name": "medium", "type": { "primitive": "Int32" } },
+        { "name": "big", "type": { "primitive": "Int64" } },
+        { "name": "plain", "type": { "primitive": "Int" } },
+        { "name": "ubyte", "type": { "primitive": "UInt8" } },
+        { "name": "ushort", "type": { "primitive": "UInt16" } },
+        { "name": "uint", "type": { "primitive": "UInt32" } },
+        { "name": "ratio", "type": { "primitive": "Float" } },
+        { "name": "score", "type": { "primitive": "Double" } },
+        { "name": "flag", "type": { "primitive": "Bool" } },
+        { "name": "title", "type": { "primitive": "String" } },
+        { "name": "createdAt", "type": { "primitive": "Date" } },
+        { "name": "link", "type": { "primitive": "URL" } },
+        { "name": "id", "type": { "primitive": "UUID" } },
+        { "name": "blob", "type": { "primitive": "Data" } },
+        { "name": "tags", "type": { "array": { "named": "Tag" } } },
+        { "name": "labels", "type": { "set": { "primitive": "String" } } },
+        { "name": "counts", "type": { "dictionary": { "primitive": "Int" } } },
+        { "name": "nested", "type": { "dictionary": { "array": { "optional": { "named": "Tag" } } } } },
+        { "name": "optionalLink", "type": { "optional": { "primitive": "URL" } } },
+        { "name": "priority", "type": { "named": "Priority" } },
+        { "name": "channel", "type": { "named": "Channel" } },
+        { "name": "mood", "type": { "named": "Mood" } },
+        { "name": "badge", "type": { "named": "Badge" } },
+        { "name": "history", "type": { "array": { "named": "Badge" } } }
+      ],
+      "actions": [
+        { "name": "refresh", "params": [] },
+        { "name": "pick", "params": [{ "label": "id", "name": "id", "type": { "primitive": "UUID" } }, { "label": "at", "name": "at", "type": { "primitive": "Date" } }] },
+        { "name": "setPriority", "params": [{ "label": null, "name": "value", "type": { "named": "Priority" } }] },
+        { "name": "setChannel", "params": [{ "label": null, "name": "value", "type": { "named": "Channel" } }] },
+        { "name": "update", "params": [{ "label": "tags", "name": "tags", "type": { "array": { "named": "Tag" } } }, { "label": "counts", "name": "counts", "type": { "optional": { "dictionary": { "primitive": "Int" } } } }] },
+        { "name": "upload", "params": [{ "label": null, "name": "value", "type": { "primitive": "Data" } }] },
+        { "name": "open", "params": [{ "label": null, "name": "value", "type": { "primitive": "URL" } }] },
+        { "name": "mark", "params": [{ "label": null, "name": "arg0", "type": { "named": "Badge" } }, { "label": "labels", "name": "labels", "type": { "set": { "primitive": "String" } } }] },
+        { "name": "resize", "params": [{ "label": "width", "name": "width", "type": { "primitive": "UInt16" } }, { "label": "height", "name": "height", "type": { "primitive": "Int8" } }, { "label": "scale", "name": "scale", "type": { "primitive": "Float" } }] }
+      ]
+    }
+  ],
+  "types": [
+    {
+      "name": "Tag",
+      "kind": "struct",
+      "fields": [
+        { "name": "name", "type": { "primitive": "String" } },
+        { "name": "color", "type": { "primitive": "UInt8" } }
+      ]
+    },
+    {
+      "name": "Priority",
+      "kind": "enum",
+      "rawType": "Int",
+      "cases": [
+        { "name": "low", "rawValue": "0", "params": [] },
+        { "name": "normal", "rawValue": "5", "params": [] },
+        { "name": "high", "rawValue": "6", "params": [] }
+      ]
+    },
+    {
+      "name": "Channel",
+      "kind": "enum",
+      "rawType": "String",
+      "cases": [
+        { "name": "email", "rawValue": "email", "params": [] },
+        { "name": "push", "rawValue": "push_notification", "params": [] }
+      ]
+    },
+    {
+      "name": "Mood",
+      "kind": "enum",
+      "rawType": null,
+      "cases": [
+        { "name": "calm", "params": [] },
+        { "name": "busy", "params": [] }
+      ]
+    },
+    {
+      "name": "Badge",
+      "kind": "enum",
+      "rawType": null,
+      "cases": [
+        { "name": "none", "params": [] },
+        { "name": "count", "params": [{ "label": null, "name": "value", "type": { "primitive": "Int32" } }] },
+        { "name": "label", "params": [{ "label": "text", "name": "text", "type": { "primitive": "String" } }, { "label": "until", "name": "until", "type": { "optional": { "primitive": "Date" } } }] }
+      ]
+    }
+  ]
+}

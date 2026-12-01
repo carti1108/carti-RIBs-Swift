@@ -13,7 +13,8 @@ import Testing
 ///       --swift-out Tests/BridgeGenRoundTripTests/Generated/BridgeCodec.swift \
 ///       --ts-out Tests/BridgeGenFixtures/Snapshots/view-state.ts \
 ///       --kotlin-out Tests/BridgeGenFixtures/Snapshots/BridgeModels.kt \
-///       --kotlin-package com.carti.ribs.bridgegen.sample
+///       --kotlin-package com.carti.ribs.bridgegen.sample \
+///       --schema-out Tests/BridgeGenFixtures/Snapshots/schema.json
 struct SampleSnapshotTests {
     private static let testsDir = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent()
@@ -64,6 +65,17 @@ struct SampleSnapshotTests {
 
         // when
         let generated = KotlinGenerator.generate(schema: try schema(), packageName: "com.carti.ribs.bridgegen.sample")
+
+        // then
+        #expect(generated == expected)
+    }
+
+    @Test func 지원타입을모두담은계약이있을때_스키마JSON을생성하면_체크인된스냅숏과같은지() throws {
+        // given
+        let expected = try read("BridgeGenFixtures/Snapshots/schema.json")
+
+        // when
+        let generated = SchemaJSONGenerator.generate(schema: try schema())
 
         // then
         #expect(generated == expected)
