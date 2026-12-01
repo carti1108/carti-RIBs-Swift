@@ -87,8 +87,9 @@ public enum SchemaJSONGenerator {
         case .optional(let inner): "{ \"optional\": \(self.type(inner)) }"
         case .array(let inner): "{ \"array\": \(self.type(inner)) }"
         case .set(let inner): "{ \"set\": \(self.type(inner)) }"
-        case .dictionary(let inner): "{ \"dictionary\": \(self.type(inner)) }"
+        case .dictionary(let key, let value): "{ \"dictionary\": { \"key\": \(self.type(key)), \"value\": \(self.type(value)) } }"
         case .named(let name): "{ \"named\": \(string(name)) }"
+        case .mapped(let name): "{ \"mapped\": \(string(name)) }"
         }
     }
 

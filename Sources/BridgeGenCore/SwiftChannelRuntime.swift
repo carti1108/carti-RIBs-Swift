@@ -1,272 +1,119 @@
-// 생성 코덱에 그대로 넣는 런타임 코드. JSON writer·값·파서와 Foundation 타입 보조 함수.
+// 생성 코덱에 그대로 넣는 런타임 코드. JSON 값은 `RIBsChannel.JSONValue`를 쓴다(ADR-0037, #43).
+// 디코딩은 정보를 잃는 값(범위 밖 정수, 소수가 든 정수, 잘못된 Base64·UUID 등)을 오류로 던진다.
 
 let runtimeJSONHelpers = #"""
-enum BridgeJSONError: Error {
-    case invalidJSON
-    case expectedObject(String)
-    case expectedString(String)
-    case expectedNumber(String)
-    case expectedBool(String)
-    case expectedArray(String)
+enum BridgeJSONError: Error, Equatable {
+    case typeMismatch(expected: String)
     case missingField(String)
     case unknownCase(String)
     case invalidValue(String)
+    case duplicateKey(String)
 }
 
-private struct BridgeJSONWriter {
-    var result: String = ""
-
-    mutating func beginObject() { result.append("{") }
-    mutating func endObject() { result.append("}") }
-
-    mutating func key(_ name: String, isFirst: Bool) {
-        if !isFirst { result.append(",") }
-        writeString(name)
-        result.append(":")
+extension JSONValue {
+    fileprivate func bridgeBool() throws -> Bool {
+        guard case .bool(let v) = self else { throw BridgeJSONError.typeMismatch(expected: "Bool") }
+        return v
     }
 
-    mutating func writeNull() { result.append("null") }
-    mutating func writeBool(_ v: Bool) { result.append(v ? "true" : "false") }
-    mutating func writeInt(_ v: Int) { result.append(String(v)) }
-    mutating func writeInt64(_ v: Int64) { result.append(String(v)) }
-    mutating func writeInteger<T: FixedWidthInteger>(_ v: T) { result.append(String(v)) }
-    mutating func writeDouble(_ v: Double) { result.append(String(v)) }
-
-    mutating func writeString(_ s: String) {
-        result.append("\"")
-        for scalar in s.unicodeScalars {
-            switch scalar.value {
-            case 0x22: result.append("\\\"")
-            case 0x5C: result.append("\\\\")
-            case 0x08: result.append("\\b")
-            case 0x0C: result.append("\\f")
-            case 0x0A: result.append("\\n")
-            case 0x0D: result.append("\\r")
-            case 0x09: result.append("\\t")
-            case 0x00..<0x20:
-                let hex = String(scalar.value, radix: 16)
-                result.append("\\u" + String(repeating: "0", count: 4 - hex.count) + hex)
-            default:
-                result.unicodeScalars.append(scalar)
-            }
-        }
-        result.append("\"")
+    fileprivate func bridgeString() throws -> String {
+        guard case .string(let v) = self else { throw BridgeJSONError.typeMismatch(expected: "String") }
+        return v
     }
 
-    mutating func writeArray<T>(_ items: [T], writeItem: (T, inout BridgeJSONWriter) -> Void) {
-        result.append("[")
-        for (i, item) in items.enumerated() {
-            if i > 0 { result.append(",") }
-            writeItem(item, &self)
-        }
-        result.append("]")
+    /// JSON 정수. 소수·지수 표기나 범위 밖이면 실패한다.
+    fileprivate func bridgeInteger<T: FixedWidthInteger>(_ type: T.Type) throws -> T {
+        guard case .number(let raw) = self else { throw BridgeJSONError.typeMismatch(expected: "\(T.self)") }
+        guard let v = T(raw) else { throw BridgeJSONError.invalidValue("\(T.self): \(raw)") }
+        return v
     }
 
-    /// 키 순서를 고정하려고 키를 정렬해 쓴다.
-    mutating func writeObject<T>(_ items: [String: T], writeItem: (T, inout BridgeJSONWriter) -> Void) {
-        result.append("{")
-        for (i, key) in items.keys.sorted().enumerated() {
-            self.key(key, isFirst: i == 0)
-            writeItem(items[key]!, &self)
-        }
-        result.append("}")
+    /// 10진 문자열 정수(`Int64`·`UInt64`). 범위 밖이면 실패한다.
+    fileprivate func bridgeIntegerString<T: FixedWidthInteger>(_ type: T.Type) throws -> T {
+        guard case .string(let raw) = self else { throw BridgeJSONError.typeMismatch(expected: "\(T.self) string") }
+        guard let v = T(raw) else { throw BridgeJSONError.invalidValue("\(T.self): \(raw)") }
+        return v
+    }
+
+    fileprivate func bridgeDouble() throws -> Double {
+        guard case .number(let raw) = self else { throw BridgeJSONError.typeMismatch(expected: "Double") }
+        guard let v = Double(raw) else { throw BridgeJSONError.invalidValue("Double: \(raw)") }
+        return v
+    }
+
+    fileprivate func bridgeArray() throws -> [JSONValue] {
+        guard case .array(let v) = self else { throw BridgeJSONError.typeMismatch(expected: "Array") }
+        return v
+    }
+
+    fileprivate func bridgeObject(_ typeName: String) throws -> [String: JSONValue] {
+        guard case .object(let v) = self else { throw BridgeJSONError.typeMismatch(expected: typeName) }
+        return v
+    }
+
+    /// `null`이면 nil.
+    fileprivate var bridgeNonNull: JSONValue? {
+        self == .null ? nil : self
     }
 }
 
-private enum BridgeJSONValue: Equatable {
-    case null
-    case bool(Bool)
-    case number(String)
-    case string(String)
-    case array([BridgeJSONValue])
-    case object([String: BridgeJSONValue])
-
-    func asBool() throws -> Bool {
-        guard case .bool(let v) = self else { throw BridgeJSONError.expectedBool("Bool") }
-        return v
-    }
-
-    func asInt() throws -> Int {
-        guard case .number(let raw) = self, let v = Int(raw) else { throw BridgeJSONError.expectedNumber("Int") }
-        return v
-    }
-
-    func asInt64() throws -> Int64 {
-        guard case .number(let raw) = self, let v = Int64(raw) else { throw BridgeJSONError.expectedNumber("Int64") }
-        return v
-    }
-
-    func asDouble() throws -> Double {
-        guard case .number(let raw) = self, let v = Double(raw) else { throw BridgeJSONError.expectedNumber("Double") }
-        return v
-    }
-
-    func asString() throws -> String {
-        guard case .string(let v) = self else { throw BridgeJSONError.expectedString("String") }
-        return v
-    }
-
-    func asArray() throws -> [BridgeJSONValue] {
-        guard case .array(let v) = self else { throw BridgeJSONError.expectedArray("Array") }
-        return v
-    }
-
-    func asObject() throws -> [String: BridgeJSONValue] {
-        guard case .object(let v) = self else { throw BridgeJSONError.expectedObject("Dictionary") }
-        return v
-    }
-
-    /// 범위를 벗어나거나 정수가 아니면 실패한다(손실 변환 금지).
-    func asInteger<T: FixedWidthInteger>(_ type: T.Type) throws -> T {
-        guard case .number(let raw) = self, let v = T(raw) else { throw BridgeJSONError.expectedNumber(String(describing: T.self)) }
-        return v
-    }
+fileprivate func bridgeField(_ map: [String: JSONValue], _ key: String) throws -> JSONValue {
+    guard let value = map[key] else { throw BridgeJSONError.missingField(key) }
+    return value
 }
 
-private struct BridgeJSONParser {
-    private let bytes: [UInt8]
-    private var idx: Int = 0
+/// NaN·무한대는 JSON에 쓸 수 없다. 상태에 넣은 쪽의 계약 위반이다.
+fileprivate func bridgeNumber(_ value: Double) -> JSONValue {
+    precondition(value.isFinite, "bridge-gen: \(value) cannot be encoded as JSON")
+    return .number(String(value))
+}
 
-    static func parse(_ text: String) throws -> BridgeJSONValue {
-        var parser = BridgeJSONParser(bytes: Array(text.utf8))
-        let val = try parser.parseValue()
-        parser.skipWhitespace()
-        guard parser.idx == parser.bytes.count else { throw BridgeJSONError.invalidJSON }
-        return val
-    }
+fileprivate func bridgeMapped<T>(_ value: T?, _ typeName: String) throws -> T {
+    guard let value else { throw BridgeJSONError.invalidValue(typeName) }
+    return value
+}
 
-    private mutating func skipWhitespace() {
-        while idx < bytes.count {
-            switch bytes[idx] {
-            case 0x20, 0x09, 0x0A, 0x0D: idx += 1
-            default: return
-            }
-        }
+/// 키가 문자열인 JSON 객체 → 딕셔너리.
+fileprivate func bridgeKeyedObject<K: Hashable, V>(
+    _ json: JSONValue,
+    key: (String) throws -> K,
+    value: (JSONValue) throws -> V
+) throws -> [K: V] {
+    var result: [K: V] = [:]
+    for (rawKey, rawValue) in try json.bridgeObject("Dictionary") {
+        let k = try key(rawKey)
+        guard result[k] == nil else { throw BridgeJSONError.duplicateKey(rawKey) }
+        result[k] = try value(rawValue)
     }
+    return result
+}
 
-    private mutating func parseValue() throws -> BridgeJSONValue {
-        skipWhitespace()
-        guard idx < bytes.count else { throw BridgeJSONError.invalidJSON }
-        switch bytes[idx] {
-        case 0x7B: return try parseObject()
-        case 0x5B: return try parseArray()
-        case 0x22: return .string(try parseString())
-        case 0x74:
-            guard matchLiteral("true") else { throw BridgeJSONError.invalidJSON }
-            return .bool(true)
-        case 0x66:
-            guard matchLiteral("false") else { throw BridgeJSONError.invalidJSON }
-            return .bool(false)
-        case 0x6E:
-            guard matchLiteral("null") else { throw BridgeJSONError.invalidJSON }
-            return .null
-        default:
-            return try parseNumber()
-        }
+/// `[{"key": k, "value": v}]` → 딕셔너리. 같은 키가 두 번 나오면 실패한다.
+fileprivate func bridgeEntries<K: Hashable, V>(
+    _ json: JSONValue,
+    key: (JSONValue) throws -> K,
+    value: (JSONValue) throws -> V
+) throws -> [K: V] {
+    var result: [K: V] = [:]
+    for entry in try json.bridgeArray() {
+        let map = try entry.bridgeObject("Dictionary entry")
+        let k = try key(try bridgeField(map, "key"))
+        guard result[k] == nil else { throw BridgeJSONError.duplicateKey(String(describing: k)) }
+        result[k] = try value(try bridgeField(map, "value"))
     }
+    return result
+}
 
-    private mutating func matchLiteral(_ lit: String) -> Bool {
-        let utf8 = Array(lit.utf8)
-        guard idx + utf8.count <= bytes.count else { return false }
-        for i in 0..<utf8.count where bytes[idx + i] != utf8[i] { return false }
-        idx += utf8.count
-        return true
-    }
-
-    private mutating func parseObject() throws -> BridgeJSONValue {
-        idx += 1
-        var map: [String: BridgeJSONValue] = [:]
-        skipWhitespace()
-        if idx < bytes.count, bytes[idx] == 0x7D { idx += 1; return .object(map) }
-        while true {
-            skipWhitespace()
-            let key = try parseString()
-            skipWhitespace()
-            guard idx < bytes.count, bytes[idx] == 0x3A else { throw BridgeJSONError.invalidJSON }
-            idx += 1
-            map[key] = try parseValue()
-            skipWhitespace()
-            guard idx < bytes.count else { throw BridgeJSONError.invalidJSON }
-            if bytes[idx] == 0x7D { idx += 1; return .object(map) }
-            guard bytes[idx] == 0x2C else { throw BridgeJSONError.invalidJSON }
-            idx += 1
-        }
-    }
-
-    private mutating func parseArray() throws -> BridgeJSONValue {
-        idx += 1
-        var items: [BridgeJSONValue] = []
-        skipWhitespace()
-        if idx < bytes.count, bytes[idx] == 0x5D { idx += 1; return .array(items) }
-        while true {
-            items.append(try parseValue())
-            skipWhitespace()
-            guard idx < bytes.count else { throw BridgeJSONError.invalidJSON }
-            if bytes[idx] == 0x5D { idx += 1; return .array(items) }
-            guard bytes[idx] == 0x2C else { throw BridgeJSONError.invalidJSON }
-            idx += 1
-        }
-    }
-
-    private mutating func parseString() throws -> String {
-        guard idx < bytes.count, bytes[idx] == 0x22 else { throw BridgeJSONError.invalidJSON }
-        idx += 1
-        var out: [UInt8] = []
-        while idx < bytes.count {
-            let b = bytes[idx]
-            idx += 1
-            if b == 0x22 {
-                guard let s = String(bytes: out, encoding: .utf8) else { throw BridgeJSONError.invalidJSON }
-                return s
-            }
-            if b == 0x5C {
-                guard idx < bytes.count else { throw BridgeJSONError.invalidJSON }
-                let esc = bytes[idx]
-                idx += 1
-                switch esc {
-                case 0x22: out.append(0x22)
-                case 0x5C: out.append(0x5C)
-                case 0x2F: out.append(0x2F)
-                case 0x62: out.append(0x08)
-                case 0x66: out.append(0x0C)
-                case 0x6E: out.append(0x0A)
-                case 0x72: out.append(0x0D)
-                case 0x74: out.append(0x09)
-                case 0x75:
-                    guard idx + 4 <= bytes.count,
-                          let hex = String(bytes: bytes[idx..<(idx + 4)], encoding: .utf8),
-                          let code = UInt32(hex, radix: 16),
-                          let scalar = UnicodeScalar(code) else {
-                        throw BridgeJSONError.invalidJSON
-                    }
-                    idx += 4
-                    out.append(contentsOf: String(scalar).utf8)
-                default: throw BridgeJSONError.invalidJSON
-                }
-            } else {
-                out.append(b)
-            }
-        }
-        throw BridgeJSONError.invalidJSON
-    }
-
-    private mutating func parseNumber() throws -> BridgeJSONValue {
-        let start = idx
-        while idx < bytes.count {
-            let b = bytes[idx]
-            let isNum = (b >= 0x30 && b <= 0x39) || b == 0x2D || b == 0x2B || b == 0x2E || b == 0x65 || b == 0x45
-            if !isNum { break }
-            idx += 1
-        }
-        guard idx > start, let raw = String(bytes: bytes[start..<idx], encoding: .utf8) else {
-            throw BridgeJSONError.invalidJSON
-        }
-        return .number(raw)
-    }
+fileprivate func bridgeEncodeEntries<K, V>(
+    _ pairs: [(key: K, value: V)],
+    key: (K) -> JSONValue,
+    value: (V) -> JSONValue
+) -> JSONValue {
+    .array(pairs.map { .object(["key": key($0.key), "value": value($0.value)]) })
 }
 """#
 
-/// Foundation 타입(`Date`·`URL`·`UUID`·`Data`)을 쓸 때만 넣는다. Wasm·Android는 FoundationEssentials를 쓴다.
+/// Foundation 타입(`Date`·`URL`·`UUID`·`Data`·`Decimal`)을 쓸 때만 넣는다. Wasm·Android는 FoundationEssentials를 쓴다.
 let foundationImport = """
 #if canImport(FoundationEssentials)
 import FoundationEssentials
@@ -279,34 +126,51 @@ import Foundation
 let foundationModules: Set<String> = ["Foundation", "FoundationEssentials"]
 
 let runtimeFoundationHelpers = #"""
-extension BridgeJSONWriter {
-    /// epoch 밀리초 정수로 쓴다.
-    mutating func writeDate(_ v: Date) {
-        writeInt64(Int64((v.timeIntervalSince1970 * 1000).rounded()))
-    }
+/// epoch 밀리초 정수로 쓴다.
+fileprivate func bridgeDate(_ v: Date) -> JSONValue {
+    .number(String(Int64((v.timeIntervalSince1970 * 1000).rounded())))
 }
 
-extension BridgeJSONValue {
-    func asDate() throws -> Date {
-        Date(timeIntervalSince1970: try asDouble() / 1000)
+extension JSONValue {
+    fileprivate func bridgeDate() throws -> Date {
+        Date(timeIntervalSince1970: try bridgeDouble() / 1000)
     }
 
-    func asURL() throws -> URL {
-        let raw = try asString()
+    fileprivate func bridgeURL() throws -> URL {
+        let raw = try bridgeString()
         guard let v = URL(string: raw) else { throw BridgeJSONError.invalidValue("URL: \(raw)") }
         return v
     }
 
-    func asUUID() throws -> UUID {
-        let raw = try asString()
+    fileprivate func bridgeUUID() throws -> UUID {
+        let raw = try bridgeString()
         guard let v = UUID(uuidString: raw) else { throw BridgeJSONError.invalidValue("UUID: \(raw)") }
         return v
     }
 
-    func asData() throws -> Data {
-        let raw = try asString()
+    fileprivate func bridgeData() throws -> Data {
+        let raw = try bridgeString()
         guard let v = Data(base64Encoded: raw) else { throw BridgeJSONError.invalidValue("Data(Base64)") }
         return v
+    }
+
+    /// `-?[0-9]+(\.[0-9]+)?`만 받는다. `Decimal(string:)`은 앞부분만 읽고 나머지를 버리므로 먼저 문법을 확인한다.
+    fileprivate func bridgeDecimal() throws -> Decimal {
+        let raw = try bridgeString()
+        guard Self.isDecimalLiteral(raw), let v = Decimal(string: raw) else {
+            throw BridgeJSONError.invalidValue("Decimal: \(raw)")
+        }
+        return v
+    }
+
+    private static func isDecimalLiteral(_ raw: String) -> Bool {
+        var digits = raw.utf8[...]
+        if digits.first == UInt8(ascii: "-") { digits = digits.dropFirst() }
+        let parts = digits.split(separator: UInt8(ascii: "."), omittingEmptySubsequences: false)
+        guard (1...2).contains(parts.count) else { return false }
+        return parts.allSatisfy { part in
+            !part.isEmpty && part.allSatisfy { $0 >= UInt8(ascii: "0") && $0 <= UInt8(ascii: "9") }
+        }
     }
 }
 """#

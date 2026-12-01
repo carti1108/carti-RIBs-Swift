@@ -1,0 +1,39 @@
+{
+  "amount": "12345678901234567890.123",
+  "badge": { "kind": "label", "text": "새 글", "until": null },
+  "big": "9000000000",
+  "blob": "AAEC+g==",
+  "byChannel": { "email": 1, "push_notification": 2 },
+  "byId": [
+    { "key": "-1", "value": { "color": 9, "name": "neg" } },
+    { "key": "9000000000", "value": { "color": 3, "name": "swift" } }
+  ],
+  "byPriority": [
+    { "key": 0, "value": "low" },
+    { "key": 6, "value": "high" }
+  ],
+  "channel": "push_notification",
+  "counts": { "a": 1, "b": 2 },
+  "createdAt": 1700000000123,
+  "flag": true,
+  "history": [{ "kind": "none" }, { "kind": "count", "value": 3 }],
+  "huge": "18446744073709551615",
+  "id": "6F9619FF-8B86-D011-B42D-00C04FC964FF",
+  "labels": ["a", "b", "c"],
+  "link": "https://example.com/a?b=1",
+  "medium": 70000,
+  "mood": "busy",
+  "nested": { "x": [{ "color": 0, "name": "t" }, null] },
+  "optionalLink": null,
+  "plain": 42,
+  "priority": 5,
+  "ratio": 0.5,
+  "score": 1.25,
+  "small": -300,
+  "tags": [{ "color": 3, "name": "swift" }],
+  "tiny": -8,
+  "title": "줄\n바꿈 \"따옴표\"",
+  "ubyte": 255,
+  "uint": 4000000000,
+  "ushort": 65535
+}

@@ -26,25 +26,31 @@
         { "name": "blob", "type": { "primitive": "Data" } },
         { "name": "tags", "type": { "array": { "named": "Tag" } } },
         { "name": "labels", "type": { "set": { "primitive": "String" } } },
-        { "name": "counts", "type": { "dictionary": { "primitive": "Int" } } },
-        { "name": "nested", "type": { "dictionary": { "array": { "optional": { "named": "Tag" } } } } },
+        { "name": "counts", "type": { "dictionary": { "key": { "primitive": "String" }, "value": { "primitive": "Int" } } } },
+        { "name": "nested", "type": { "dictionary": { "key": { "primitive": "String" }, "value": { "array": { "optional": { "named": "Tag" } } } } } },
         { "name": "optionalLink", "type": { "optional": { "primitive": "URL" } } },
         { "name": "priority", "type": { "named": "Priority" } },
         { "name": "channel", "type": { "named": "Channel" } },
         { "name": "mood", "type": { "named": "Mood" } },
         { "name": "badge", "type": { "named": "Badge" } },
-        { "name": "history", "type": { "array": { "named": "Badge" } } }
+        { "name": "history", "type": { "array": { "named": "Badge" } } },
+        { "name": "huge", "type": { "primitive": "UInt64" } },
+        { "name": "amount", "type": { "primitive": "Decimal" } },
+        { "name": "byChannel", "type": { "dictionary": { "key": { "named": "Channel" }, "value": { "primitive": "Int" } } } },
+        { "name": "byPriority", "type": { "dictionary": { "key": { "named": "Priority" }, "value": { "primitive": "String" } } } },
+        { "name": "byId", "type": { "dictionary": { "key": { "primitive": "Int64" }, "value": { "named": "Tag" } } } }
       ],
       "actions": [
         { "name": "refresh", "params": [] },
         { "name": "pick", "params": [{ "label": "id", "name": "id", "type": { "primitive": "UUID" } }, { "label": "at", "name": "at", "type": { "primitive": "Date" } }] },
         { "name": "setPriority", "params": [{ "label": null, "name": "value", "type": { "named": "Priority" } }] },
         { "name": "setChannel", "params": [{ "label": null, "name": "value", "type": { "named": "Channel" } }] },
-        { "name": "update", "params": [{ "label": "tags", "name": "tags", "type": { "array": { "named": "Tag" } } }, { "label": "counts", "name": "counts", "type": { "optional": { "dictionary": { "primitive": "Int" } } } }] },
+        { "name": "update", "params": [{ "label": "tags", "name": "tags", "type": { "array": { "named": "Tag" } } }, { "label": "counts", "name": "counts", "type": { "optional": { "dictionary": { "key": { "primitive": "String" }, "value": { "primitive": "Int" } } } } }] },
         { "name": "upload", "params": [{ "label": null, "name": "value", "type": { "primitive": "Data" } }] },
         { "name": "open", "params": [{ "label": null, "name": "value", "type": { "primitive": "URL" } }] },
         { "name": "mark", "params": [{ "label": null, "name": "arg0", "type": { "named": "Badge" } }, { "label": "labels", "name": "labels", "type": { "set": { "primitive": "String" } } }] },
-        { "name": "resize", "params": [{ "label": "width", "name": "width", "type": { "primitive": "UInt16" } }, { "label": "height", "name": "height", "type": { "primitive": "Int8" } }, { "label": "scale", "name": "scale", "type": { "primitive": "Float" } }] }
+        { "name": "resize", "params": [{ "label": "width", "name": "width", "type": { "primitive": "UInt16" } }, { "label": "height", "name": "height", "type": { "primitive": "Int8" } }, { "label": "scale", "name": "scale", "type": { "primitive": "Float" } }] },
+        { "name": "transfer", "params": [{ "label": "amount", "name": "amount", "type": { "primitive": "Decimal" } }, { "label": "to", "name": "to", "type": { "primitive": "Int64" } }] }
       ]
     }
   ],

@@ -1,0 +1,13 @@
+[
+  { "kind": "refresh" },
+  { "kind": "pick", "id": "6F9619FF-8B86-D011-B42D-00C04FC964FF", "at": 1700000000123 },
+  { "kind": "setPriority", "value": 6 },
+  { "kind": "setChannel", "value": "push_notification" },
+  { "kind": "update", "tags": [{ "color": 1, "name": "a" }], "counts": { "x": 2 } },
+  { "kind": "update", "tags": [], "counts": null },
+  { "kind": "upload", "value": "AAEC+g==" },
+  { "kind": "open", "value": "https://example.com/a" },
+  { "kind": "mark", "arg0": { "kind": "count", "value": 2 }, "labels": ["a", "b"] },
+  { "kind": "resize", "width": 640, "height": -1, "scale": 1.5 },
+  { "kind": "transfer", "amount": "-0.05", "to": "-9223372036854775808" }
+]

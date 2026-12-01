@@ -4,350 +4,211 @@ import FoundationEssentials
 #else
 import Foundation
 #endif
+import enum RIBsChannel.JSONValue
 import BridgeGenSampleInterface
 
-enum BridgeJSONError: Error {
-    case invalidJSON
-    case expectedObject(String)
-    case expectedString(String)
-    case expectedNumber(String)
-    case expectedBool(String)
-    case expectedArray(String)
+enum BridgeJSONError: Error, Equatable {
+    case typeMismatch(expected: String)
     case missingField(String)
     case unknownCase(String)
     case invalidValue(String)
+    case duplicateKey(String)
 }
 
-private struct BridgeJSONWriter {
-    var result: String = ""
-
-    mutating func beginObject() { result.append("{") }
-    mutating func endObject() { result.append("}") }
-
-    mutating func key(_ name: String, isFirst: Bool) {
-        if !isFirst { result.append(",") }
-        writeString(name)
-        result.append(":")
+extension JSONValue {
+    fileprivate func bridgeBool() throws -> Bool {
+        guard case .bool(let v) = self else { throw BridgeJSONError.typeMismatch(expected: "Bool") }
+        return v
     }
 
-    mutating func writeNull() { result.append("null") }
-    mutating func writeBool(_ v: Bool) { result.append(v ? "true" : "false") }
-    mutating func writeInt(_ v: Int) { result.append(String(v)) }
-    mutating func writeInt64(_ v: Int64) { result.append(String(v)) }
-    mutating func writeInteger<T: FixedWidthInteger>(_ v: T) { result.append(String(v)) }
-    mutating func writeDouble(_ v: Double) { result.append(String(v)) }
-
-    mutating func writeString(_ s: String) {
-        result.append("\"")
-        for scalar in s.unicodeScalars {
-            switch scalar.value {
-            case 0x22: result.append("\\\"")
-            case 0x5C: result.append("\\\\")
-            case 0x08: result.append("\\b")
-            case 0x0C: result.append("\\f")
-            case 0x0A: result.append("\\n")
-            case 0x0D: result.append("\\r")
-            case 0x09: result.append("\\t")
-            case 0x00..<0x20:
-                let hex = String(scalar.value, radix: 16)
-                result.append("\\u" + String(repeating: "0", count: 4 - hex.count) + hex)
-            default:
-                result.unicodeScalars.append(scalar)
-            }
-        }
-        result.append("\"")
+    fileprivate func bridgeString() throws -> String {
+        guard case .string(let v) = self else { throw BridgeJSONError.typeMismatch(expected: "String") }
+        return v
     }
 
-    mutating func writeArray<T>(_ items: [T], writeItem: (T, inout BridgeJSONWriter) -> Void) {
-        result.append("[")
-        for (i, item) in items.enumerated() {
-            if i > 0 { result.append(",") }
-            writeItem(item, &self)
-        }
-        result.append("]")
+    /// JSON 정수. 소수·지수 표기나 범위 밖이면 실패한다.
+    fileprivate func bridgeInteger<T: FixedWidthInteger>(_ type: T.Type) throws -> T {
+        guard case .number(let raw) = self else { throw BridgeJSONError.typeMismatch(expected: "\(T.self)") }
+        guard let v = T(raw) else { throw BridgeJSONError.invalidValue("\(T.self): \(raw)") }
+        return v
     }
 
-    /// 키 순서를 고정하려고 키를 정렬해 쓴다.
-    mutating func writeObject<T>(_ items: [String: T], writeItem: (T, inout BridgeJSONWriter) -> Void) {
-        result.append("{")
-        for (i, key) in items.keys.sorted().enumerated() {
-            self.key(key, isFirst: i == 0)
-            writeItem(items[key]!, &self)
-        }
-        result.append("}")
+    /// 10진 문자열 정수(`Int64`·`UInt64`). 범위 밖이면 실패한다.
+    fileprivate func bridgeIntegerString<T: FixedWidthInteger>(_ type: T.Type) throws -> T {
+        guard case .string(let raw) = self else { throw BridgeJSONError.typeMismatch(expected: "\(T.self) string") }
+        guard let v = T(raw) else { throw BridgeJSONError.invalidValue("\(T.self): \(raw)") }
+        return v
+    }
+
+    fileprivate func bridgeDouble() throws -> Double {
+        guard case .number(let raw) = self else { throw BridgeJSONError.typeMismatch(expected: "Double") }
+        guard let v = Double(raw) else { throw BridgeJSONError.invalidValue("Double: \(raw)") }
+        return v
+    }
+
+    fileprivate func bridgeArray() throws -> [JSONValue] {
+        guard case .array(let v) = self else { throw BridgeJSONError.typeMismatch(expected: "Array") }
+        return v
+    }
+
+    fileprivate func bridgeObject(_ typeName: String) throws -> [String: JSONValue] {
+        guard case .object(let v) = self else { throw BridgeJSONError.typeMismatch(expected: typeName) }
+        return v
+    }
+
+    /// `null`이면 nil.
+    fileprivate var bridgeNonNull: JSONValue? {
+        self == .null ? nil : self
     }
 }
 
-private enum BridgeJSONValue: Equatable {
-    case null
-    case bool(Bool)
-    case number(String)
-    case string(String)
-    case array([BridgeJSONValue])
-    case object([String: BridgeJSONValue])
-
-    func asBool() throws -> Bool {
-        guard case .bool(let v) = self else { throw BridgeJSONError.expectedBool("Bool") }
-        return v
-    }
-
-    func asInt() throws -> Int {
-        guard case .number(let raw) = self, let v = Int(raw) else { throw BridgeJSONError.expectedNumber("Int") }
-        return v
-    }
-
-    func asInt64() throws -> Int64 {
-        guard case .number(let raw) = self, let v = Int64(raw) else { throw BridgeJSONError.expectedNumber("Int64") }
-        return v
-    }
-
-    func asDouble() throws -> Double {
-        guard case .number(let raw) = self, let v = Double(raw) else { throw BridgeJSONError.expectedNumber("Double") }
-        return v
-    }
-
-    func asString() throws -> String {
-        guard case .string(let v) = self else { throw BridgeJSONError.expectedString("String") }
-        return v
-    }
-
-    func asArray() throws -> [BridgeJSONValue] {
-        guard case .array(let v) = self else { throw BridgeJSONError.expectedArray("Array") }
-        return v
-    }
-
-    func asObject() throws -> [String: BridgeJSONValue] {
-        guard case .object(let v) = self else { throw BridgeJSONError.expectedObject("Dictionary") }
-        return v
-    }
-
-    /// 범위를 벗어나거나 정수가 아니면 실패한다(손실 변환 금지).
-    func asInteger<T: FixedWidthInteger>(_ type: T.Type) throws -> T {
-        guard case .number(let raw) = self, let v = T(raw) else { throw BridgeJSONError.expectedNumber(String(describing: T.self)) }
-        return v
-    }
+fileprivate func bridgeField(_ map: [String: JSONValue], _ key: String) throws -> JSONValue {
+    guard let value = map[key] else { throw BridgeJSONError.missingField(key) }
+    return value
 }
 
-private struct BridgeJSONParser {
-    private let bytes: [UInt8]
-    private var idx: Int = 0
-
-    static func parse(_ text: String) throws -> BridgeJSONValue {
-        var parser = BridgeJSONParser(bytes: Array(text.utf8))
-        let val = try parser.parseValue()
-        parser.skipWhitespace()
-        guard parser.idx == parser.bytes.count else { throw BridgeJSONError.invalidJSON }
-        return val
-    }
-
-    private mutating func skipWhitespace() {
-        while idx < bytes.count {
-            switch bytes[idx] {
-            case 0x20, 0x09, 0x0A, 0x0D: idx += 1
-            default: return
-            }
-        }
-    }
-
-    private mutating func parseValue() throws -> BridgeJSONValue {
-        skipWhitespace()
-        guard idx < bytes.count else { throw BridgeJSONError.invalidJSON }
-        switch bytes[idx] {
-        case 0x7B: return try parseObject()
-        case 0x5B: return try parseArray()
-        case 0x22: return .string(try parseString())
-        case 0x74:
-            guard matchLiteral("true") else { throw BridgeJSONError.invalidJSON }
-            return .bool(true)
-        case 0x66:
-            guard matchLiteral("false") else { throw BridgeJSONError.invalidJSON }
-            return .bool(false)
-        case 0x6E:
-            guard matchLiteral("null") else { throw BridgeJSONError.invalidJSON }
-            return .null
-        default:
-            return try parseNumber()
-        }
-    }
-
-    private mutating func matchLiteral(_ lit: String) -> Bool {
-        let utf8 = Array(lit.utf8)
-        guard idx + utf8.count <= bytes.count else { return false }
-        for i in 0..<utf8.count where bytes[idx + i] != utf8[i] { return false }
-        idx += utf8.count
-        return true
-    }
-
-    private mutating func parseObject() throws -> BridgeJSONValue {
-        idx += 1
-        var map: [String: BridgeJSONValue] = [:]
-        skipWhitespace()
-        if idx < bytes.count, bytes[idx] == 0x7D { idx += 1; return .object(map) }
-        while true {
-            skipWhitespace()
-            let key = try parseString()
-            skipWhitespace()
-            guard idx < bytes.count, bytes[idx] == 0x3A else { throw BridgeJSONError.invalidJSON }
-            idx += 1
-            map[key] = try parseValue()
-            skipWhitespace()
-            guard idx < bytes.count else { throw BridgeJSONError.invalidJSON }
-            if bytes[idx] == 0x7D { idx += 1; return .object(map) }
-            guard bytes[idx] == 0x2C else { throw BridgeJSONError.invalidJSON }
-            idx += 1
-        }
-    }
-
-    private mutating func parseArray() throws -> BridgeJSONValue {
-        idx += 1
-        var items: [BridgeJSONValue] = []
-        skipWhitespace()
-        if idx < bytes.count, bytes[idx] == 0x5D { idx += 1; return .array(items) }
-        while true {
-            items.append(try parseValue())
-            skipWhitespace()
-            guard idx < bytes.count else { throw BridgeJSONError.invalidJSON }
-            if bytes[idx] == 0x5D { idx += 1; return .array(items) }
-            guard bytes[idx] == 0x2C else { throw BridgeJSONError.invalidJSON }
-            idx += 1
-        }
-    }
-
-    private mutating func parseString() throws -> String {
-        guard idx < bytes.count, bytes[idx] == 0x22 else { throw BridgeJSONError.invalidJSON }
-        idx += 1
-        var out: [UInt8] = []
-        while idx < bytes.count {
-            let b = bytes[idx]
-            idx += 1
-            if b == 0x22 {
-                guard let s = String(bytes: out, encoding: .utf8) else { throw BridgeJSONError.invalidJSON }
-                return s
-            }
-            if b == 0x5C {
-                guard idx < bytes.count else { throw BridgeJSONError.invalidJSON }
-                let esc = bytes[idx]
-                idx += 1
-                switch esc {
-                case 0x22: out.append(0x22)
-                case 0x5C: out.append(0x5C)
-                case 0x2F: out.append(0x2F)
-                case 0x62: out.append(0x08)
-                case 0x66: out.append(0x0C)
-                case 0x6E: out.append(0x0A)
-                case 0x72: out.append(0x0D)
-                case 0x74: out.append(0x09)
-                case 0x75:
-                    guard idx + 4 <= bytes.count,
-                          let hex = String(bytes: bytes[idx..<(idx + 4)], encoding: .utf8),
-                          let code = UInt32(hex, radix: 16),
-                          let scalar = UnicodeScalar(code) else {
-                        throw BridgeJSONError.invalidJSON
-                    }
-                    idx += 4
-                    out.append(contentsOf: String(scalar).utf8)
-                default: throw BridgeJSONError.invalidJSON
-                }
-            } else {
-                out.append(b)
-            }
-        }
-        throw BridgeJSONError.invalidJSON
-    }
-
-    private mutating func parseNumber() throws -> BridgeJSONValue {
-        let start = idx
-        while idx < bytes.count {
-            let b = bytes[idx]
-            let isNum = (b >= 0x30 && b <= 0x39) || b == 0x2D || b == 0x2B || b == 0x2E || b == 0x65 || b == 0x45
-            if !isNum { break }
-            idx += 1
-        }
-        guard idx > start, let raw = String(bytes: bytes[start..<idx], encoding: .utf8) else {
-            throw BridgeJSONError.invalidJSON
-        }
-        return .number(raw)
-    }
+/// NaN·무한대는 JSON에 쓸 수 없다. 상태에 넣은 쪽의 계약 위반이다.
+fileprivate func bridgeNumber(_ value: Double) -> JSONValue {
+    precondition(value.isFinite, "bridge-gen: \(value) cannot be encoded as JSON")
+    return .number(String(value))
 }
 
-extension BridgeJSONWriter {
-    /// epoch 밀리초 정수로 쓴다.
-    mutating func writeDate(_ v: Date) {
-        writeInt64(Int64((v.timeIntervalSince1970 * 1000).rounded()))
-    }
+fileprivate func bridgeMapped<T>(_ value: T?, _ typeName: String) throws -> T {
+    guard let value else { throw BridgeJSONError.invalidValue(typeName) }
+    return value
 }
 
-extension BridgeJSONValue {
-    func asDate() throws -> Date {
-        Date(timeIntervalSince1970: try asDouble() / 1000)
+/// 키가 문자열인 JSON 객체 → 딕셔너리.
+fileprivate func bridgeKeyedObject<K: Hashable, V>(
+    _ json: JSONValue,
+    key: (String) throws -> K,
+    value: (JSONValue) throws -> V
+) throws -> [K: V] {
+    var result: [K: V] = [:]
+    for (rawKey, rawValue) in try json.bridgeObject("Dictionary") {
+        let k = try key(rawKey)
+        guard result[k] == nil else { throw BridgeJSONError.duplicateKey(rawKey) }
+        result[k] = try value(rawValue)
+    }
+    return result
+}
+
+/// `[{"key": k, "value": v}]` → 딕셔너리. 같은 키가 두 번 나오면 실패한다.
+fileprivate func bridgeEntries<K: Hashable, V>(
+    _ json: JSONValue,
+    key: (JSONValue) throws -> K,
+    value: (JSONValue) throws -> V
+) throws -> [K: V] {
+    var result: [K: V] = [:]
+    for entry in try json.bridgeArray() {
+        let map = try entry.bridgeObject("Dictionary entry")
+        let k = try key(try bridgeField(map, "key"))
+        guard result[k] == nil else { throw BridgeJSONError.duplicateKey(String(describing: k)) }
+        result[k] = try value(try bridgeField(map, "value"))
+    }
+    return result
+}
+
+fileprivate func bridgeEncodeEntries<K, V>(
+    _ pairs: [(key: K, value: V)],
+    key: (K) -> JSONValue,
+    value: (V) -> JSONValue
+) -> JSONValue {
+    .array(pairs.map { .object(["key": key($0.key), "value": value($0.value)]) })
+}
+
+/// epoch 밀리초 정수로 쓴다.
+fileprivate func bridgeDate(_ v: Date) -> JSONValue {
+    .number(String(Int64((v.timeIntervalSince1970 * 1000).rounded())))
+}
+
+extension JSONValue {
+    fileprivate func bridgeDate() throws -> Date {
+        Date(timeIntervalSince1970: try bridgeDouble() / 1000)
     }
 
-    func asURL() throws -> URL {
-        let raw = try asString()
+    fileprivate func bridgeURL() throws -> URL {
+        let raw = try bridgeString()
         guard let v = URL(string: raw) else { throw BridgeJSONError.invalidValue("URL: \(raw)") }
         return v
     }
 
-    func asUUID() throws -> UUID {
-        let raw = try asString()
+    fileprivate func bridgeUUID() throws -> UUID {
+        let raw = try bridgeString()
         guard let v = UUID(uuidString: raw) else { throw BridgeJSONError.invalidValue("UUID: \(raw)") }
         return v
     }
 
-    func asData() throws -> Data {
-        let raw = try asString()
+    fileprivate func bridgeData() throws -> Data {
+        let raw = try bridgeString()
         guard let v = Data(base64Encoded: raw) else { throw BridgeJSONError.invalidValue("Data(Base64)") }
         return v
     }
-}
 
-private func encodeTag(_ value: Tag, into writer: inout BridgeJSONWriter) {
-    writer.beginObject()
-    writer.key("name", isFirst: true)
-    writer.writeString(value.name)
-    writer.key("color", isFirst: false)
-    writer.writeInteger(value.color)
-    writer.endObject()
-}
+    /// `-?[0-9]+(\.[0-9]+)?`만 받는다. `Decimal(string:)`은 앞부분만 읽고 나머지를 버리므로 먼저 문법을 확인한다.
+    fileprivate func bridgeDecimal() throws -> Decimal {
+        let raw = try bridgeString()
+        guard Self.isDecimalLiteral(raw), let v = Decimal(string: raw) else {
+            throw BridgeJSONError.invalidValue("Decimal: \(raw)")
+        }
+        return v
+    }
 
-private func decodeTag(from json: BridgeJSONValue) throws -> Tag {
-    guard case .object(let map) = json else { throw BridgeJSONError.expectedObject("Tag") }
-    let name = try { () -> String in guard let raw = map["name"] else { throw BridgeJSONError.missingField("name") }; return try raw.asString() }()
-    let color = try { () -> UInt8 in guard let raw = map["color"] else { throw BridgeJSONError.missingField("color") }; return try raw.asInteger(UInt8.self) }()
-    return Tag(name: name, color: color)
-}
-
-private func encodePriority(_ value: Priority, into writer: inout BridgeJSONWriter) {
-    writer.writeInt(value.rawValue)
-}
-
-private func decodePriority(from json: BridgeJSONValue) throws -> Priority {
-    let raw = try json.asInt()
-    guard let value = Priority(rawValue: raw) else { throw BridgeJSONError.unknownCase(String(describing: raw)) }
-    return value
-}
-
-private func encodeChannel(_ value: Channel, into writer: inout BridgeJSONWriter) {
-    writer.writeString(value.rawValue)
-}
-
-private func decodeChannel(from json: BridgeJSONValue) throws -> Channel {
-    let raw = try json.asString()
-    guard let value = Channel(rawValue: raw) else { throw BridgeJSONError.unknownCase(String(describing: raw)) }
-    return value
-}
-
-private func encodeMood(_ value: Mood, into writer: inout BridgeJSONWriter) {
-    switch value {
-    case .calm:
-        writer.writeString("calm")
-    case .busy:
-        writer.writeString("busy")
+    private static func isDecimalLiteral(_ raw: String) -> Bool {
+        var digits = raw.utf8[...]
+        if digits.first == UInt8(ascii: "-") { digits = digits.dropFirst() }
+        let parts = digits.split(separator: UInt8(ascii: "."), omittingEmptySubsequences: false)
+        guard (1...2).contains(parts.count) else { return false }
+        return parts.allSatisfy { part in
+            !part.isEmpty && part.allSatisfy { $0 >= UInt8(ascii: "0") && $0 <= UInt8(ascii: "9") }
+        }
     }
 }
 
-private func decodeMood(from json: BridgeJSONValue) throws -> Mood {
-    guard case .string(let raw) = json else { throw BridgeJSONError.expectedString("Mood") }
+private func encodeTag(_ value: Tag) -> JSONValue {
+    .object([
+        "name": .string(value.name),
+        "color": .number(String(value.color)),
+    ])
+}
+
+private func decodeTag(_ json: JSONValue) throws -> Tag {
+    let map = try json.bridgeObject("Tag")
+    return Tag(
+        name: try (try bridgeField(map, "name")).bridgeString(),
+        color: try (try bridgeField(map, "color")).bridgeInteger(UInt8.self)
+    )
+}
+
+private func encodePriority(_ value: Priority) -> JSONValue {
+    .number(String(value.rawValue))
+}
+
+private func decodePriority(_ json: JSONValue) throws -> Priority {
+    let raw = try json.bridgeInteger(Int.self)
+    guard let value = Priority(rawValue: raw) else { throw BridgeJSONError.unknownCase(String(raw)) }
+    return value
+}
+
+private func encodeChannel(_ value: Channel) -> JSONValue {
+    .string(value.rawValue)
+}
+
+private func decodeChannel(_ json: JSONValue) throws -> Channel {
+    let raw = try json.bridgeString()
+    guard let value = Channel(rawValue: raw) else { throw BridgeJSONError.unknownCase(String(raw)) }
+    return value
+}
+
+private func encodeMood(_ value: Mood) -> JSONValue {
+    switch value {
+    case .calm: return .string("calm")
+    case .busy: return .string("busy")
+    }
+}
+
+private func decodeMood(_ json: JSONValue) throws -> Mood {
+    let raw = try json.bridgeString()
     switch raw {
     case "calm": return .calm
     case "busy": return .busy
@@ -355,152 +216,226 @@ private func decodeMood(from json: BridgeJSONValue) throws -> Mood {
     }
 }
 
-private func encodeBadge(_ value: Badge, into writer: inout BridgeJSONWriter) {
+private func encodeBadge(_ value: Badge) -> JSONValue {
     switch value {
-    case .none:
-        writer.beginObject()
-        writer.key("kind", isFirst: true)
-        writer.writeString("none")
-        writer.endObject()
+    case .none: return .object(["kind": .string("none")])
     case .count(let value):
-        writer.beginObject()
-        writer.key("kind", isFirst: true)
-        writer.writeString("count")
-        writer.key("value", isFirst: false)
-        writer.writeInteger(value)
-        writer.endObject()
+        return .object([
+            "kind": .string("count"),
+            "value": .number(String(value)),
+        ])
     case .label(let text, let until):
-        writer.beginObject()
-        writer.key("kind", isFirst: true)
-        writer.writeString("label")
-        writer.key("text", isFirst: false)
-        writer.writeString(text)
-        writer.key("until", isFirst: false)
-        if let v = until { writer.writeDate(v) } else { writer.writeNull() }
-        writer.endObject()
+        return .object([
+            "kind": .string("label"),
+            "text": .string(text),
+            "until": (until).map { item in bridgeDate(item) } ?? .null,
+        ])
     }
 }
 
-private func decodeBadge(from json: BridgeJSONValue) throws -> Badge {
-    guard case .object(let map) = json, case .string(let kind)? = map["kind"] else {
-        throw BridgeJSONError.expectedObject("Badge")
-    }
+private func decodeBadge(_ json: JSONValue) throws -> Badge {
+    let map = try json.bridgeObject("Badge")
+    let kind = try bridgeField(map, "kind").bridgeString()
     switch kind {
     case "none": return .none
     case "count":
-        let value = try { () -> Int32 in guard let raw = map["value"] else { throw BridgeJSONError.missingField("value") }; return try raw.asInteger(Int32.self) }()
-        return .count(value)
+        return .count(
+            try (try bridgeField(map, "value")).bridgeInteger(Int32.self)
+        )
     case "label":
-        let text = try { () -> String in guard let raw = map["text"] else { throw BridgeJSONError.missingField("text") }; return try raw.asString() }()
-        let until = try { () -> Date? in guard let raw = map["until"], raw != .null else { return nil }; return try raw.asDate() }()
-        return .label(text: text, until: until)
+        return .label(
+            text: try (try bridgeField(map, "text")).bridgeString(),
+            until: try (map["until"] ?? .null).bridgeNonNull.map { item in try item.bridgeDate() }
+        )
     default: throw BridgeJSONError.unknownCase(kind)
     }
 }
 
-private func encodeSampleViewState(_ value: SampleViewState, into writer: inout BridgeJSONWriter) {
-    writer.beginObject()
-    writer.key("tiny", isFirst: true)
-    writer.writeInteger(value.tiny)
-    writer.key("small", isFirst: false)
-    writer.writeInteger(value.small)
-    writer.key("medium", isFirst: false)
-    writer.writeInteger(value.medium)
-    writer.key("big", isFirst: false)
-    writer.writeInt64(value.big)
-    writer.key("plain", isFirst: false)
-    writer.writeInt(value.plain)
-    writer.key("ubyte", isFirst: false)
-    writer.writeInteger(value.ubyte)
-    writer.key("ushort", isFirst: false)
-    writer.writeInteger(value.ushort)
-    writer.key("uint", isFirst: false)
-    writer.writeInteger(value.uint)
-    writer.key("ratio", isFirst: false)
-    writer.writeDouble(Double(value.ratio))
-    writer.key("score", isFirst: false)
-    writer.writeDouble(value.score)
-    writer.key("flag", isFirst: false)
-    writer.writeBool(value.flag)
-    writer.key("title", isFirst: false)
-    writer.writeString(value.title)
-    writer.key("createdAt", isFirst: false)
-    writer.writeDate(value.createdAt)
-    writer.key("link", isFirst: false)
-    writer.writeString(value.link.absoluteString)
-    writer.key("id", isFirst: false)
-    writer.writeString(value.id.uuidString)
-    writer.key("blob", isFirst: false)
-    writer.writeString(value.blob.base64EncodedString())
-    writer.key("tags", isFirst: false)
-    writer.writeArray(value.tags) { item, w in encodeTag(item, into: &w) }
-    writer.key("labels", isFirst: false)
-    writer.writeArray(value.labels.sorted()) { item, w in w.writeString(item) }
-    writer.key("counts", isFirst: false)
-    writer.writeObject(value.counts) { item, w in w.writeInt(item) }
-    writer.key("nested", isFirst: false)
-    writer.writeObject(value.nested) { item, w in w.writeArray(item) { item, w in if let v = item { encodeTag(v, into: &w) } else { w.writeNull() } } }
-    writer.key("optionalLink", isFirst: false)
-    if let v = value.optionalLink { writer.writeString(v.absoluteString) } else { writer.writeNull() }
-    writer.key("priority", isFirst: false)
-    encodePriority(value.priority, into: &writer)
-    writer.key("channel", isFirst: false)
-    encodeChannel(value.channel, into: &writer)
-    writer.key("mood", isFirst: false)
-    encodeMood(value.mood, into: &writer)
-    writer.key("badge", isFirst: false)
-    encodeBadge(value.badge, into: &writer)
-    writer.key("history", isFirst: false)
-    writer.writeArray(value.history) { item, w in encodeBadge(item, into: &w) }
-    writer.endObject()
+func encodeSampleViewState(_ value: SampleViewState) -> JSONValue {
+    .object([
+        "tiny": .number(String(value.tiny)),
+        "small": .number(String(value.small)),
+        "medium": .number(String(value.medium)),
+        "big": .string(String(value.big)),
+        "plain": .number(String(value.plain)),
+        "ubyte": .number(String(value.ubyte)),
+        "ushort": .number(String(value.ushort)),
+        "uint": .number(String(value.uint)),
+        "ratio": bridgeNumber(Double(value.ratio)),
+        "score": bridgeNumber(value.score),
+        "flag": .bool(value.flag),
+        "title": .string(value.title),
+        "createdAt": bridgeDate(value.createdAt),
+        "link": .string(value.link.absoluteString),
+        "id": .string(value.id.uuidString),
+        "blob": .string(value.blob.base64EncodedString()),
+        "tags": .array(value.tags.map { item in encodeTag(item) }),
+        "labels": .array(value.labels.sorted().map { item in .string(item) }),
+        "counts": .object(value.counts.mapValues { item in .number(String(item)) }),
+        "nested": .object(value.nested.mapValues { item in .array(item.map { item in (item).map { item in encodeTag(item) } ?? .null }) }),
+        "optionalLink": (value.optionalLink).map { item in .string(item.absoluteString) } ?? .null,
+        "priority": encodePriority(value.priority),
+        "channel": encodeChannel(value.channel),
+        "mood": encodeMood(value.mood),
+        "badge": encodeBadge(value.badge),
+        "history": .array(value.history.map { item in encodeBadge(item) }),
+        "huge": .string(String(value.huge)),
+        "amount": .string(value.amount.description),
+        "byChannel": .object(Dictionary(uniqueKeysWithValues: value.byChannel.map { entry in (entry.key.rawValue, .number(String(entry.value))) })),
+        "byPriority": bridgeEncodeEntries(value.byPriority.sorted { $0.key.rawValue < $1.key.rawValue }, key: { item in encodePriority(item) }, value: { item in .string(item) }),
+        "byId": bridgeEncodeEntries(value.byId.sorted { $0.key < $1.key }, key: { item in .string(String(item)) }, value: { item in encodeTag(item) }),
+    ])
+}
+
+func decodeSampleViewState(_ json: JSONValue) throws -> SampleViewState {
+    let map = try json.bridgeObject("SampleViewState")
+    return SampleViewState(
+        tiny: try (try bridgeField(map, "tiny")).bridgeInteger(Int8.self),
+        small: try (try bridgeField(map, "small")).bridgeInteger(Int16.self),
+        medium: try (try bridgeField(map, "medium")).bridgeInteger(Int32.self),
+        big: try (try bridgeField(map, "big")).bridgeIntegerString(Int64.self),
+        plain: try (try bridgeField(map, "plain")).bridgeInteger(Int.self),
+        ubyte: try (try bridgeField(map, "ubyte")).bridgeInteger(UInt8.self),
+        ushort: try (try bridgeField(map, "ushort")).bridgeInteger(UInt16.self),
+        uint: try (try bridgeField(map, "uint")).bridgeInteger(UInt32.self),
+        ratio: Float(try (try bridgeField(map, "ratio")).bridgeDouble()),
+        score: try (try bridgeField(map, "score")).bridgeDouble(),
+        flag: try (try bridgeField(map, "flag")).bridgeBool(),
+        title: try (try bridgeField(map, "title")).bridgeString(),
+        createdAt: try (try bridgeField(map, "createdAt")).bridgeDate(),
+        link: try (try bridgeField(map, "link")).bridgeURL(),
+        id: try (try bridgeField(map, "id")).bridgeUUID(),
+        blob: try (try bridgeField(map, "blob")).bridgeData(),
+        tags: try (try bridgeField(map, "tags")).bridgeArray().map { item in try decodeTag(item) },
+        labels: Set(try (try bridgeField(map, "labels")).bridgeArray().map { item in try item.bridgeString() }),
+        counts: try bridgeKeyedObject((try bridgeField(map, "counts")), key: { $0 }, value: { item in try item.bridgeInteger(Int.self) }),
+        nested: try bridgeKeyedObject((try bridgeField(map, "nested")), key: { $0 }, value: { item in try item.bridgeArray().map { item in try item.bridgeNonNull.map { item in try decodeTag(item) } } }),
+        optionalLink: try (map["optionalLink"] ?? .null).bridgeNonNull.map { item in try item.bridgeURL() },
+        priority: try decodePriority((try bridgeField(map, "priority"))),
+        channel: try decodeChannel((try bridgeField(map, "channel"))),
+        mood: try decodeMood((try bridgeField(map, "mood"))),
+        badge: try decodeBadge((try bridgeField(map, "badge"))),
+        history: try (try bridgeField(map, "history")).bridgeArray().map { item in try decodeBadge(item) },
+        huge: try (try bridgeField(map, "huge")).bridgeIntegerString(UInt64.self),
+        amount: try (try bridgeField(map, "amount")).bridgeDecimal(),
+        byChannel: try bridgeKeyedObject((try bridgeField(map, "byChannel")), key: { item in try decodeChannel(JSONValue.string(item)) }, value: { item in try item.bridgeInteger(Int.self) }),
+        byPriority: try bridgeEntries((try bridgeField(map, "byPriority")), key: { item in try decodePriority(item) }, value: { item in try item.bridgeString() }),
+        byId: try bridgeEntries((try bridgeField(map, "byId")), key: { item in try item.bridgeIntegerString(Int64.self) }, value: { item in try decodeTag(item) })
+    )
+}
+
+func encodeSampleViewAction(_ value: SampleViewAction) -> JSONValue {
+    switch value {
+    case .refresh: return .object(["kind": .string("refresh")])
+    case .pick(let id, let at):
+        return .object([
+            "kind": .string("pick"),
+            "id": .string(id.uuidString),
+            "at": bridgeDate(at),
+        ])
+    case .setPriority(let value):
+        return .object([
+            "kind": .string("setPriority"),
+            "value": encodePriority(value),
+        ])
+    case .setChannel(let value):
+        return .object([
+            "kind": .string("setChannel"),
+            "value": encodeChannel(value),
+        ])
+    case .update(let tags, let counts):
+        return .object([
+            "kind": .string("update"),
+            "tags": .array(tags.map { item in encodeTag(item) }),
+            "counts": (counts).map { item in .object(item.mapValues { item in .number(String(item)) }) } ?? .null,
+        ])
+    case .upload(let value):
+        return .object([
+            "kind": .string("upload"),
+            "value": .string(value.base64EncodedString()),
+        ])
+    case .open(let value):
+        return .object([
+            "kind": .string("open"),
+            "value": .string(value.absoluteString),
+        ])
+    case .mark(let arg0, let labels):
+        return .object([
+            "kind": .string("mark"),
+            "arg0": encodeBadge(arg0),
+            "labels": .array(labels.sorted().map { item in .string(item) }),
+        ])
+    case .resize(let width, let height, let scale):
+        return .object([
+            "kind": .string("resize"),
+            "width": .number(String(width)),
+            "height": .number(String(height)),
+            "scale": bridgeNumber(Double(scale)),
+        ])
+    case .transfer(let amount, let to):
+        return .object([
+            "kind": .string("transfer"),
+            "amount": .string(amount.description),
+            "to": .string(String(to)),
+        ])
+    }
 }
 
 func encodeSampleViewStateJSON(_ value: SampleViewState) -> String {
-    var writer = BridgeJSONWriter()
-    encodeSampleViewState(value, into: &writer)
-    return writer.result
+    encodeSampleViewState(value).serialized
 }
 
-private func decodeSampleViewAction(from json: BridgeJSONValue) throws -> SampleViewAction {
-    guard case .object(let map) = json, case .string(let kind)? = map["kind"] else {
-        throw BridgeJSONError.expectedObject("SampleViewAction")
-    }
+func decodeSampleViewAction(_ json: JSONValue) throws -> SampleViewAction {
+    let map = try json.bridgeObject("SampleViewAction")
+    let kind = try bridgeField(map, "kind").bridgeString()
     switch kind {
     case "refresh": return .refresh
     case "pick":
-        let id = try { () -> UUID in guard let raw = map["id"] else { throw BridgeJSONError.missingField("id") }; return try raw.asUUID() }()
-        let at = try { () -> Date in guard let raw = map["at"] else { throw BridgeJSONError.missingField("at") }; return try raw.asDate() }()
-        return .pick(id: id, at: at)
+        return .pick(
+            id: try (try bridgeField(map, "id")).bridgeUUID(),
+            at: try (try bridgeField(map, "at")).bridgeDate()
+        )
     case "setPriority":
-        let value = try { () -> Priority in guard let raw = map["value"] else { throw BridgeJSONError.missingField("value") }; return try decodePriority(from: raw) }()
-        return .setPriority(value)
+        return .setPriority(
+            try decodePriority((try bridgeField(map, "value")))
+        )
     case "setChannel":
-        let value = try { () -> Channel in guard let raw = map["value"] else { throw BridgeJSONError.missingField("value") }; return try decodeChannel(from: raw) }()
-        return .setChannel(value)
+        return .setChannel(
+            try decodeChannel((try bridgeField(map, "value")))
+        )
     case "update":
-        let tags = try { () -> [Tag] in guard let raw = map["tags"] else { throw BridgeJSONError.missingField("tags") }; return try raw.asArray().map { item in try decodeTag(from: item) } }()
-        let counts = try { () -> [String: Int]? in guard let raw = map["counts"], raw != .null else { return nil }; return try raw.asObject().mapValues { item in try item.asInt() } }()
-        return .update(tags: tags, counts: counts)
+        return .update(
+            tags: try (try bridgeField(map, "tags")).bridgeArray().map { item in try decodeTag(item) },
+            counts: try (map["counts"] ?? .null).bridgeNonNull.map { item in try bridgeKeyedObject(item, key: { $0 }, value: { item in try item.bridgeInteger(Int.self) }) }
+        )
     case "upload":
-        let value = try { () -> Data in guard let raw = map["value"] else { throw BridgeJSONError.missingField("value") }; return try raw.asData() }()
-        return .upload(value)
+        return .upload(
+            try (try bridgeField(map, "value")).bridgeData()
+        )
     case "open":
-        let value = try { () -> URL in guard let raw = map["value"] else { throw BridgeJSONError.missingField("value") }; return try raw.asURL() }()
-        return .open(value)
+        return .open(
+            try (try bridgeField(map, "value")).bridgeURL()
+        )
     case "mark":
-        let arg0 = try { () -> Badge in guard let raw = map["arg0"] else { throw BridgeJSONError.missingField("arg0") }; return try decodeBadge(from: raw) }()
-        let labels = try { () -> Set<String> in guard let raw = map["labels"] else { throw BridgeJSONError.missingField("labels") }; return Set(try raw.asArray().map { item in try item.asString() }) }()
-        return .mark(arg0, labels: labels)
+        return .mark(
+            try decodeBadge((try bridgeField(map, "arg0"))),
+            labels: Set(try (try bridgeField(map, "labels")).bridgeArray().map { item in try item.bridgeString() })
+        )
     case "resize":
-        let width = try { () -> UInt16 in guard let raw = map["width"] else { throw BridgeJSONError.missingField("width") }; return try raw.asInteger(UInt16.self) }()
-        let height = try { () -> Int8 in guard let raw = map["height"] else { throw BridgeJSONError.missingField("height") }; return try raw.asInteger(Int8.self) }()
-        let scale = try { () -> Float in guard let raw = map["scale"] else { throw BridgeJSONError.missingField("scale") }; return Float(try raw.asDouble()) }()
-        return .resize(width: width, height: height, scale: scale)
+        return .resize(
+            width: try (try bridgeField(map, "width")).bridgeInteger(UInt16.self),
+            height: try (try bridgeField(map, "height")).bridgeInteger(Int8.self),
+            scale: Float(try (try bridgeField(map, "scale")).bridgeDouble())
+        )
+    case "transfer":
+        return .transfer(
+            amount: try (try bridgeField(map, "amount")).bridgeDecimal(),
+            to: try (try bridgeField(map, "to")).bridgeIntegerString(Int64.self)
+        )
     default: throw BridgeJSONError.unknownCase(kind)
     }
 }
 
 func decodeSampleViewActionJSON(_ json: String) throws -> SampleViewAction {
-    let value = try BridgeJSONParser.parse(json)
-    return try decodeSampleViewAction(from: value)
+    try decodeSampleViewAction(JSONValue.parse(json))
 }

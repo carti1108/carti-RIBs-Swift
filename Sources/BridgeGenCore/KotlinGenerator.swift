@@ -59,7 +59,7 @@ public enum KotlinGenerator {
         lines.append("data class \(name)(")
         for (idx, field) in fields.enumerated() {
             let comma = idx < fields.count - 1 ? "," : ""
-            lines.append("    val \(field.name): \(ktType(field.type))\(comma)")
+            lines.append("    val \(field.name): \(ktType(field.type, schema: schema))\(comma)")
         }
         lines.append(") {")
         lines.append("    fun toJson(): JSONObject = JSONObject().apply {")
@@ -94,7 +94,7 @@ public enum KotlinGenerator {
                 lines.append("    data class \(caseName)(")
                 for (idx, p) in c.params.enumerated() {
                     let comma = idx < c.params.count - 1 ? "," : ""
-                    lines.append("        val \(p.name): \(ktType(p.type))\(comma)")
+                    lines.append("        val \(p.name): \(ktType(p.type, schema: schema))\(comma)")
                 }
                 lines.append("    ) : \(name) {")
                 lines.append("        override fun toJson(): JSONObject = JSONObject().apply {")
@@ -131,4 +131,24 @@ public enum KotlinGenerator {
 
 private let runtimeHelpers = """
 private fun bridgeIsNull(value: Any?): Boolean = value == null || value == JSONObject.NULL
+
+/** JSON 정수를 범위 안의 `Long`으로 읽는다. 소수나 범위 밖이면 실패한다(손실 변환 금지). */
+private fun bridgeInteger(value: Any?, min: Long, max: Long): Long {
+    val exact = when (val number = value as Number) {
+        is Int, is Long, is Short, is Byte -> number.toLong()
+        else -> java.math.BigDecimal(number.toString()).longValueExact()
+    }
+    require(exact in min..max) { "Integer out of range: $exact" }
+    return exact
+}
+
+/** 같은 키가 두 번 나오면 실패한다. */
+private fun <K, V> bridgeUniqueMap(pairs: List<Pair<K, V>>): Map<K, V> {
+    val result = LinkedHashMap<K, V>()
+    for ((key, value) in pairs) {
+        require(!result.containsKey(key)) { "Duplicate key: $key" }
+        result[key] = value
+    }
+    return result
+}
 """

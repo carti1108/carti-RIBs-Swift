@@ -11,6 +11,8 @@ struct Options {
     var kotlinOut: String?
     var kotlinPackage: String?
     var schemaOut: String?
+    /// 사용자 타입의 wire 형태와 언어별 변환(#43). 형식은 `TypeMap.parse` 참고.
+    var typeMap: String?
     var checkOnly: Bool = false
 }
 
@@ -36,6 +38,7 @@ func parseOptions(_ args: [String]) -> Options? {
         case "--kotlin-out": options.kotlinOut = value
         case "--kotlin-package": options.kotlinPackage = value
         case "--schema-out": options.schemaOut = value
+        case "--type-map": options.typeMap = value
         default: return nil
         }
         i += 2
@@ -88,7 +91,7 @@ func run() throws -> Int32 {
         Usage: bridge-gen --features-dir <dir> [--core-dir <dir> ...]
           [--module-prefix <prefix>] [--extra-import <module> ...]
           [--swift-out <file>] [--ts-out <file>]
-          [--kotlin-out <file> --kotlin-package <pkg>] [--schema-out <file>] [--check]
+          [--kotlin-out <file> --kotlin-package <pkg>] [--schema-out <file>] [--type-map <json>] [--check]
         """
         FileHandle.standardError.write(Data((usage + "\n").utf8))
         return 2
@@ -120,10 +123,16 @@ func run() throws -> Int32 {
         ))
     }
 
+    var typeMap: [String: TypeMapping] = [:]
+    if let path = options.typeMap {
+        typeMap = try TypeMap.parse(try String(contentsOfFile: path, encoding: .utf8))
+    }
+
     let schema = try ContractParser.parseSchema(
         features: featureInputs,
         modelSources: modelSources,
-        extraImports: options.extraImports
+        extraImports: options.extraImports,
+        typeMap: typeMap
     )
 
     var allOk = true

@@ -1,91 +1,132 @@
-/// Swift 타입 하나를 생성 코덱의 인코딩·디코딩 식으로 바꾸는 규칙. wire 규칙(#43)을 바꿀 때 고치는 곳이다.
+/// Swift 타입 하나를 생성 코덱의 인코딩·디코딩 식으로 바꾸는 규칙(wire v1, `docs/wire-format.md`).
 extension SwiftChannelGenerator {
-    static func swiftEncodeExpr(_ expr: String, type: BridgeType, schema: BridgeSchema, writer: String = "writer") -> String {
+    /// Swift 값 식 `expr`을 `JSONValue` 식으로 바꾼다.
+    static func swiftEncodeExpr(_ expr: String, type: BridgeType, schema: BridgeSchema) -> String {
         switch type {
-        case .primitive(.bool): return "\(writer).writeBool(\(expr))"
-        case .primitive(.int): return "\(writer).writeInt(\(expr))"
-        case .primitive(.int64): return "\(writer).writeInt64(\(expr))"
-        case .primitive(.int8), .primitive(.int16), .primitive(.int32),
+        case .primitive(.bool): return ".bool(\(expr))"
+        case .primitive(.int), .primitive(.int8), .primitive(.int16), .primitive(.int32),
              .primitive(.uint8), .primitive(.uint16), .primitive(.uint32):
-            return "\(writer).writeInteger(\(expr))"
-        case .primitive(.float): return "\(writer).writeDouble(Double(\(expr)))"
-        case .primitive(.double): return "\(writer).writeDouble(\(expr))"
-        case .primitive(.string): return "\(writer).writeString(\(expr))"
-        case .primitive(.date): return "\(writer).writeDate(\(expr))"
-        case .primitive(.url): return "\(writer).writeString(\(expr).absoluteString)"
-        case .primitive(.uuid): return "\(writer).writeString(\(expr).uuidString)"
-        case .primitive(.data): return "\(writer).writeString(\(expr).base64EncodedString())"
+            return ".number(String(\(expr)))"
+        case .primitive(.int64), .primitive(.uint64): return ".string(String(\(expr)))"
+        case .primitive(.float): return "bridgeNumber(Double(\(expr)))"
+        case .primitive(.double): return "bridgeNumber(\(expr))"
+        case .primitive(.string): return ".string(\(expr))"
+        case .primitive(.decimal): return ".string(\(expr).description)"
+        case .primitive(.date): return "bridgeDate(\(expr))"
+        case .primitive(.url): return ".string(\(expr).absoluteString)"
+        case .primitive(.uuid): return ".string(\(expr).uuidString)"
+        case .primitive(.data): return ".string(\(expr).base64EncodedString())"
         case .optional(let inner):
-            return "if let v = \(expr) { \(swiftEncodeExpr("v", type: inner, schema: schema, writer: writer)) } else { \(writer).writeNull() }"
+            return "(\(expr)).map { item in \(swiftEncodeExpr("item", type: inner, schema: schema)) } ?? .null"
         case .array(let inner):
-            return "\(writer).writeArray(\(expr)) { item, w in \(swiftEncodeExpr("item", type: inner, schema: schema, writer: "w")) }"
+            return ".array(\(expr).map { item in \(swiftEncodeExpr("item", type: inner, schema: schema)) })"
         case .set(let inner):
-            return "\(writer).writeArray(\(sortedSetExpr(expr, element: inner, schema: schema))) { item, w in \(swiftEncodeExpr("item", type: inner, schema: schema, writer: "w")) }"
-        case .dictionary(let inner):
-            return "\(writer).writeObject(\(expr)) { item, w in \(swiftEncodeExpr("item", type: inner, schema: schema, writer: "w")) }"
-        case .named(let fullName):
-            return "encode\(swiftFuncSuffix(for: fullName))(\(expr), into: &\(writer))"
-        }
-    }
-
-    /// 같은 상태가 늘 같은 JSON이 되도록 `Set`을 정렬해 배열로 바꾸는 식.
-    /// 순서를 정할 수 있는 원소(숫자, 문자열, 날짜, URL·UUID, raw 값 enum)만 정렬하고, 나머지는 `Set` 순서대로 둔다.
-    static func sortedSetExpr(_ expr: String, element: BridgeType, schema: BridgeSchema) -> String {
-        switch element {
-        case .primitive(.bool), .primitive(.data):
-            return "Array(\(expr))"
-        case .primitive(.url):
-            return "\(expr).sorted { $0.absoluteString < $1.absoluteString }"
-        case .primitive(.uuid):
-            return "\(expr).sorted { $0.uuidString < $1.uuidString }"
-        case .primitive:
-            return "\(expr).sorted()"
-        case .named(let fullName):
-            if case .enum(let e) = schema.namedTypes[fullName], e.rawType != nil {
-                return "\(expr).sorted { $0.rawValue < $1.rawValue }"
+            return ".array(\(sortedSetExpr(expr, element: inner, schema: schema)).map { item in \(swiftEncodeExpr("item", type: inner, schema: schema)) })"
+        case .dictionary(let key, let value):
+            let encodeValue = swiftEncodeExpr("item", type: value, schema: schema)
+            switch schema.dictionaryShape(key: key) {
+            case .object:
+                return ".object(\(expr).mapValues { item in \(encodeValue) })"
+            case .stringEnumObject:
+                let encodeEntryValue = swiftEncodeExpr("entry.value", type: value, schema: schema)
+                return ".object(Dictionary(uniqueKeysWithValues: \(expr).map { entry in (entry.key.rawValue, \(encodeEntryValue)) }))"
+            case .entries:
+                let encodeKey = swiftEncodeExpr("item", type: key, schema: schema)
+                return "bridgeEncodeEntries(\(sortedEntriesExpr(expr, key: key, schema: schema)), key: { item in \(encodeKey) }, value: { item in \(encodeValue) })"
             }
-            return "Array(\(expr))"
-        case .optional, .array, .set, .dictionary:
-            return "Array(\(expr))"
-        }
-    }
-
-    static func swiftDecodeField(key: String, type: BridgeType, schema: BridgeSchema) -> String {
-        switch type {
-        case .optional(let inner):
-            let innerDecode = swiftDecodeValue("raw", type: inner, schema: schema)
-            return "try { () -> \(swiftTypeName(type)) in guard let raw = map[\"\(key)\"], raw != .null else { return nil }; return \(innerDecode) }()"
-        default:
-            let innerDecode = swiftDecodeValue("raw", type: type, schema: schema)
-            return "try { () -> \(swiftTypeName(type)) in guard let raw = map[\"\(key)\"] else { throw BridgeJSONError.missingField(\"\(key)\") }; return \(innerDecode) }()"
-        }
-    }
-
-    static func swiftDecodeValue(_ varName: String, type: BridgeType, schema: BridgeSchema) -> String {
-        switch type {
-        case .primitive(.bool): return "try \(varName).asBool()"
-        case .primitive(.int): return "try \(varName).asInt()"
-        case .primitive(.int64): return "try \(varName).asInt64()"
-        case .primitive(.int8), .primitive(.int16), .primitive(.int32),
-             .primitive(.uint8), .primitive(.uint16), .primitive(.uint32):
-            return "try \(varName).asInteger(\(swiftTypeName(type)).self)"
-        case .primitive(.float): return "Float(try \(varName).asDouble())"
-        case .primitive(.double): return "try \(varName).asDouble()"
-        case .primitive(.string): return "try \(varName).asString()"
-        case .primitive(.date): return "try \(varName).asDate()"
-        case .primitive(.url): return "try \(varName).asURL()"
-        case .primitive(.uuid): return "try \(varName).asUUID()"
-        case .primitive(.data): return "try \(varName).asData()"
-        case .optional(let inner):
-            return "\(varName) == .null ? nil : \(swiftDecodeValue(varName, type: inner, schema: schema))"
-        case .array(let inner):
-            return "try \(varName).asArray().map { item in \(swiftDecodeValue("item", type: inner, schema: schema)) }"
-        case .set(let inner):
-            return "Set(try \(varName).asArray().map { item in \(swiftDecodeValue("item", type: inner, schema: schema)) })"
-        case .dictionary(let inner):
-            return "try \(varName).asObject().mapValues { item in \(swiftDecodeValue("item", type: inner, schema: schema)) }"
         case .named(let fullName):
-            return "try decode\(swiftFuncSuffix(for: fullName))(from: \(varName))"
+            return "encode\(swiftFuncSuffix(for: fullName))(\(expr))"
+        case .mapped(let name):
+            guard let mapping = schema.typeMappings[name] else { preconditionFailure("missing type mapping for \(name)") }
+            let wire = mapping.swiftEncode.applyingTemplate(to: expr)
+            switch mapping.wire {
+            case .string: return ".string(\(wire))"
+            case .number: return "bridgeNumber(\(wire))"
+            case .bool: return ".bool(\(wire))"
+            }
+        }
+    }
+
+    /// 같은 상태가 늘 같은 JSON이 되도록 정렬할 수 있는 원소(숫자, 문자열, 날짜, URL·UUID, raw 값 enum)를 정렬한다.
+    static func sortedSetExpr(_ expr: String, element: BridgeType, schema: BridgeSchema) -> String {
+        guard let key = sortKey(element, schema: schema) else { return "Array(\(expr))" }
+        return key.isEmpty ? "\(expr).sorted()" : "\(expr).sorted { $0\(key) < $1\(key) }"
+    }
+
+    static func sortedEntriesExpr(_ expr: String, key: BridgeType, schema: BridgeSchema) -> String {
+        guard let sortKey = sortKey(key, schema: schema) else { return "\(expr).map { $0 }" }
+        return "\(expr).sorted { $0.key\(sortKey) < $1.key\(sortKey) }"
+    }
+
+    /// 정렬에 쓸 접미 식. 빈 문자열이면 값 자체를 비교하고, nil이면 정렬하지 않는다.
+    private static func sortKey(_ type: BridgeType, schema: BridgeSchema) -> String? {
+        switch type {
+        case .primitive(.bool), .primitive(.data): return nil
+        case .primitive(.url): return ".absoluteString"
+        case .primitive(.uuid): return ".uuidString"
+        case .primitive: return ""
+        case .named(let fullName):
+            if case .enum(let e) = schema.namedTypes[fullName], e.rawType != nil { return ".rawValue" }
+            return nil
+        case .optional, .array, .set, .dictionary, .mapped:
+            return nil
+        }
+    }
+
+    /// 구조체 필드·enum 연관값 하나를 `map`에서 읽는 식. Optional은 키가 없어도 된다.
+    static func swiftDecodeField(key: String, type: BridgeType, schema: BridgeSchema) -> String {
+        if case .optional = type {
+            return swiftDecodeValue("(map[\"\(key)\"] ?? .null)", type: type, schema: schema)
+        }
+        return swiftDecodeValue("(try bridgeField(map, \"\(key)\"))", type: type, schema: schema)
+    }
+
+    /// `JSONValue` 식 `value`를 Swift 값으로 바꾸는 식. 식 앞에 `try`가 붙는다.
+    static func swiftDecodeValue(_ value: String, type: BridgeType, schema: BridgeSchema) -> String {
+        switch type {
+        case .primitive(.bool): return "try \(value).bridgeBool()"
+        case .primitive(.int), .primitive(.int8), .primitive(.int16), .primitive(.int32),
+             .primitive(.uint8), .primitive(.uint16), .primitive(.uint32):
+            return "try \(value).bridgeInteger(\(swiftTypeName(type)).self)"
+        case .primitive(.int64), .primitive(.uint64):
+            return "try \(value).bridgeIntegerString(\(swiftTypeName(type)).self)"
+        case .primitive(.float): return "Float(try \(value).bridgeDouble())"
+        case .primitive(.double): return "try \(value).bridgeDouble()"
+        case .primitive(.string): return "try \(value).bridgeString()"
+        case .primitive(.decimal): return "try \(value).bridgeDecimal()"
+        case .primitive(.date): return "try \(value).bridgeDate()"
+        case .primitive(.url): return "try \(value).bridgeURL()"
+        case .primitive(.uuid): return "try \(value).bridgeUUID()"
+        case .primitive(.data): return "try \(value).bridgeData()"
+        case .optional(let inner):
+            return "try \(value).bridgeNonNull.map { item in \(swiftDecodeValue("item", type: inner, schema: schema)) }"
+        case .array(let inner):
+            return "try \(value).bridgeArray().map { item in \(swiftDecodeValue("item", type: inner, schema: schema)) }"
+        case .set(let inner):
+            return "Set(try \(value).bridgeArray().map { item in \(swiftDecodeValue("item", type: inner, schema: schema)) })"
+        case .dictionary(let key, let valueType):
+            let decodeValue = swiftDecodeValue("item", type: valueType, schema: schema)
+            switch schema.dictionaryShape(key: key) {
+            case .object:
+                return "try bridgeKeyedObject(\(value), key: { $0 }, value: { item in \(decodeValue) })"
+            case .stringEnumObject:
+                let decodeKey = swiftDecodeValue("JSONValue.string(item)", type: key, schema: schema)
+                return "try bridgeKeyedObject(\(value), key: { item in \(decodeKey) }, value: { item in \(decodeValue) })"
+            case .entries:
+                let decodeKey = swiftDecodeValue("item", type: key, schema: schema)
+                return "try bridgeEntries(\(value), key: { item in \(decodeKey) }, value: { item in \(decodeValue) })"
+            }
+        case .named(let fullName):
+            return "try decode\(swiftFuncSuffix(for: fullName))(\(value))"
+        case .mapped(let name):
+            guard let mapping = schema.typeMappings[name] else { preconditionFailure("missing type mapping for \(name)") }
+            let wire: String
+            switch mapping.wire {
+            case .string: wire = "try \(value).bridgeString()"
+            case .number: wire = "try \(value).bridgeDouble()"
+            case .bool: wire = "try \(value).bridgeBool()"
+            }
+            return "try bridgeMapped(\(mapping.swiftDecode.applyingTemplate(to: wire)), \"\(name)\")"
         }
     }
 
@@ -95,8 +136,8 @@ extension SwiftChannelGenerator {
         case .optional(let inner): return "\(swiftTypeName(inner))?"
         case .array(let inner): return "[\(swiftTypeName(inner))]"
         case .set(let inner): return "Set<\(swiftTypeName(inner))>"
-        case .dictionary(let inner): return "[String: \(swiftTypeName(inner))]"
-        case .named(let fullName): return fullName
+        case .dictionary(let key, let value): return "[\(swiftTypeName(key)): \(swiftTypeName(value))]"
+        case .named(let fullName), .mapped(let fullName): return fullName
         }
     }
 

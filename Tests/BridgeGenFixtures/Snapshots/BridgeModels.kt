@@ -16,7 +16,7 @@ data class Tag(
     companion object {
         fun fromJson(json: JSONObject): Tag = Tag(
             name = (json.opt("name") as String),
-            color = (json.opt("color") as Number).toInt().toUByte()
+            color = bridgeInteger(json.opt("color"), 0, UByte.MAX_VALUE.toLong()).toUByte()
         )
     }
 }
@@ -83,8 +83,8 @@ sealed interface Badge {
     companion object {
         fun fromJson(json: JSONObject): Badge = when (val kind = json.getString("kind")) {
             "none" -> None
-            "count" -> Count(value = (json.opt("value") as Number).toInt())
-            "label" -> Label(text = (json.opt("text") as String), until = json.opt("until").let { v0 -> if (bridgeIsNull(v0)) null else (v0 as Number).toLong() })
+            "count" -> Count(value = bridgeInteger(json.opt("value"), Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt())
+            "label" -> Label(text = (json.opt("text") as String), until = json.opt("until").let { v0 -> if (bridgeIsNull(v0)) null else bridgeInteger(v0, Long.MIN_VALUE, Long.MAX_VALUE) })
             else -> error("Unknown Badge kind: $kind")
         }
     }
@@ -116,13 +116,18 @@ data class SampleViewState(
     val channel: Channel,
     val mood: Mood,
     val badge: Badge,
-    val history: List<Badge>
+    val history: List<Badge>,
+    val huge: ULong,
+    val amount: java.math.BigDecimal,
+    val byChannel: Map<Channel, Int>,
+    val byPriority: Map<Priority, String>,
+    val byId: Map<Long, Tag>
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("tiny", tiny)
         put("small", small)
         put("medium", medium)
-        put("big", big)
+        put("big", big.toString())
         put("plain", plain)
         put("ubyte", ubyte.toInt())
         put("ushort", ushort.toInt())
@@ -145,36 +150,46 @@ data class SampleViewState(
         put("mood", mood.rawValue)
         put("badge", badge.toJson())
         put("history", JSONArray().apply { history.forEach { x0 -> put(x0.toJson()) } })
+        put("huge", huge.toString())
+        put("amount", amount.toPlainString())
+        put("byChannel", JSONObject().apply { byChannel.forEach { (k0, x0) -> put(k0.rawValue, x0) } })
+        put("byPriority", JSONArray().apply { byPriority.forEach { (k0, x0) -> put(JSONObject().put("key", k0.rawValue).put("value", x0)) } })
+        put("byId", JSONArray().apply { byId.forEach { (k0, x0) -> put(JSONObject().put("key", k0.toString()).put("value", x0.toJson())) } })
     }
 
     companion object {
         fun fromJson(json: JSONObject): SampleViewState = SampleViewState(
-            tiny = (json.opt("tiny") as Number).toByte(),
-            small = (json.opt("small") as Number).toShort(),
-            medium = (json.opt("medium") as Number).toInt(),
-            big = (json.opt("big") as Number).toLong(),
-            plain = (json.opt("plain") as Number).toInt(),
-            ubyte = (json.opt("ubyte") as Number).toInt().toUByte(),
-            ushort = (json.opt("ushort") as Number).toInt().toUShort(),
-            uint = (json.opt("uint") as Number).toLong().toUInt(),
+            tiny = bridgeInteger(json.opt("tiny"), Byte.MIN_VALUE.toLong(), Byte.MAX_VALUE.toLong()).toByte(),
+            small = bridgeInteger(json.opt("small"), Short.MIN_VALUE.toLong(), Short.MAX_VALUE.toLong()).toShort(),
+            medium = bridgeInteger(json.opt("medium"), Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt(),
+            big = (json.opt("big") as String).toLong(),
+            plain = bridgeInteger(json.opt("plain"), Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt(),
+            ubyte = bridgeInteger(json.opt("ubyte"), 0, UByte.MAX_VALUE.toLong()).toUByte(),
+            ushort = bridgeInteger(json.opt("ushort"), 0, UShort.MAX_VALUE.toLong()).toUShort(),
+            uint = bridgeInteger(json.opt("uint"), 0, UInt.MAX_VALUE.toLong()).toUInt(),
             ratio = (json.opt("ratio") as Number).toFloat(),
             score = (json.opt("score") as Number).toDouble(),
             flag = (json.opt("flag") as Boolean),
             title = (json.opt("title") as String),
-            createdAt = (json.opt("createdAt") as Number).toLong(),
+            createdAt = bridgeInteger(json.opt("createdAt"), Long.MIN_VALUE, Long.MAX_VALUE),
             link = (json.opt("link") as String),
             id = (json.opt("id") as String),
             blob = (json.opt("blob") as String),
             tags = (json.opt("tags") as JSONArray).let { a0 -> List(a0.length()) { i0 -> Tag.fromJson(a0.get(i0) as JSONObject) } },
             labels = (json.opt("labels") as JSONArray).let { a0 -> List(a0.length()) { i0 -> (a0.get(i0) as String) } }.toSet(),
-            counts = (json.opt("counts") as JSONObject).let { o0 -> o0.keys().asSequence().associateWith { k0 -> (o0.get(k0) as Number).toInt() } },
+            counts = (json.opt("counts") as JSONObject).let { o0 -> o0.keys().asSequence().associateWith { k0 -> bridgeInteger(o0.get(k0), Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt() } },
             nested = (json.opt("nested") as JSONObject).let { o0 -> o0.keys().asSequence().associateWith { k0 -> (o0.get(k0) as JSONArray).let { a1 -> List(a1.length()) { i1 -> a1.get(i1).let { v2 -> if (bridgeIsNull(v2)) null else Tag.fromJson(v2 as JSONObject) } } } } },
             optionalLink = json.opt("optionalLink").let { v0 -> if (bridgeIsNull(v0)) null else (v0 as String) },
-            priority = Priority.fromJsonValue((json.opt("priority") as Number).toInt()),
+            priority = Priority.fromJsonValue(bridgeInteger(json.opt("priority"), Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt()),
             channel = Channel.fromJsonValue((json.opt("channel") as String)),
             mood = Mood.fromJsonValue((json.opt("mood") as String)),
             badge = Badge.fromJson(json.opt("badge") as JSONObject),
-            history = (json.opt("history") as JSONArray).let { a0 -> List(a0.length()) { i0 -> Badge.fromJson(a0.get(i0) as JSONObject) } }
+            history = (json.opt("history") as JSONArray).let { a0 -> List(a0.length()) { i0 -> Badge.fromJson(a0.get(i0) as JSONObject) } },
+            huge = (json.opt("huge") as String).toULong(),
+            amount = java.math.BigDecimal(json.opt("amount") as String),
+            byChannel = (json.opt("byChannel") as JSONObject).let { o0 -> bridgeUniqueMap(o0.keys().asSequence().map { k0 -> Channel.fromJsonValue((k0 as String)) to bridgeInteger(o0.get(k0), Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt() }.toList()) },
+            byPriority = (json.opt("byPriority") as JSONArray).let { a0 -> bridgeUniqueMap(List(a0.length()) { i0 -> (a0.get(i0) as JSONObject).let { e0 -> Priority.fromJsonValue(bridgeInteger(e0.get("key"), Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt()) to (e0.get("value") as String) } }) },
+            byId = (json.opt("byId") as JSONArray).let { a0 -> bridgeUniqueMap(List(a0.length()) { i0 -> (a0.get(i0) as JSONObject).let { e0 -> (e0.get("key") as String).toLong() to Tag.fromJson(e0.get("value") as JSONObject) } }) }
         )
     }
 }
@@ -259,21 +274,52 @@ sealed interface SampleViewAction {
             put("scale", scale)
         }
     }
+    data class Transfer(
+        val amount: java.math.BigDecimal,
+        val to: Long
+    ) : SampleViewAction {
+        override fun toJson(): JSONObject = JSONObject().apply {
+            put("kind", "transfer")
+            put("amount", amount.toPlainString())
+            put("to", to.toString())
+        }
+    }
 
     companion object {
         fun fromJson(json: JSONObject): SampleViewAction = when (val kind = json.getString("kind")) {
             "refresh" -> Refresh
-            "pick" -> Pick(id = (json.opt("id") as String), at = (json.opt("at") as Number).toLong())
-            "setPriority" -> SetPriority(value = Priority.fromJsonValue((json.opt("value") as Number).toInt()))
+            "pick" -> Pick(id = (json.opt("id") as String), at = bridgeInteger(json.opt("at"), Long.MIN_VALUE, Long.MAX_VALUE))
+            "setPriority" -> SetPriority(value = Priority.fromJsonValue(bridgeInteger(json.opt("value"), Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt()))
             "setChannel" -> SetChannel(value = Channel.fromJsonValue((json.opt("value") as String)))
-            "update" -> Update(tags = (json.opt("tags") as JSONArray).let { a0 -> List(a0.length()) { i0 -> Tag.fromJson(a0.get(i0) as JSONObject) } }, counts = json.opt("counts").let { v0 -> if (bridgeIsNull(v0)) null else (v0 as JSONObject).let { o1 -> o1.keys().asSequence().associateWith { k1 -> (o1.get(k1) as Number).toInt() } } })
+            "update" -> Update(tags = (json.opt("tags") as JSONArray).let { a0 -> List(a0.length()) { i0 -> Tag.fromJson(a0.get(i0) as JSONObject) } }, counts = json.opt("counts").let { v0 -> if (bridgeIsNull(v0)) null else (v0 as JSONObject).let { o1 -> o1.keys().asSequence().associateWith { k1 -> bridgeInteger(o1.get(k1), Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt() } } })
             "upload" -> Upload(value = (json.opt("value") as String))
             "open" -> Open(value = (json.opt("value") as String))
             "mark" -> Mark(arg0 = Badge.fromJson(json.opt("arg0") as JSONObject), labels = (json.opt("labels") as JSONArray).let { a0 -> List(a0.length()) { i0 -> (a0.get(i0) as String) } }.toSet())
-            "resize" -> Resize(width = (json.opt("width") as Number).toInt().toUShort(), height = (json.opt("height") as Number).toByte(), scale = (json.opt("scale") as Number).toFloat())
+            "resize" -> Resize(width = bridgeInteger(json.opt("width"), 0, UShort.MAX_VALUE.toLong()).toUShort(), height = bridgeInteger(json.opt("height"), Byte.MIN_VALUE.toLong(), Byte.MAX_VALUE.toLong()).toByte(), scale = (json.opt("scale") as Number).toFloat())
+            "transfer" -> Transfer(amount = java.math.BigDecimal(json.opt("amount") as String), to = (json.opt("to") as String).toLong())
             else -> error("Unknown SampleViewAction kind: $kind")
         }
     }
 }
 
 private fun bridgeIsNull(value: Any?): Boolean = value == null || value == JSONObject.NULL
+
+/** JSON 정수를 범위 안의 `Long`으로 읽는다. 소수나 범위 밖이면 실패한다(손실 변환 금지). */
+private fun bridgeInteger(value: Any?, min: Long, max: Long): Long {
+    val exact = when (val number = value as Number) {
+        is Int, is Long, is Short, is Byte -> number.toLong()
+        else -> java.math.BigDecimal(number.toString()).longValueExact()
+    }
+    require(exact in min..max) { "Integer out of range: $exact" }
+    return exact
+}
+
+/** 같은 키가 두 번 나오면 실패한다. */
+private fun <K, V> bridgeUniqueMap(pairs: List<Pair<K, V>>): Map<K, V> {
+    val result = LinkedHashMap<K, V>()
+    for ((key, value) in pairs) {
+        require(!result.containsKey(key)) { "Duplicate key: $key" }
+        result[key] = value
+    }
+    return result
+}

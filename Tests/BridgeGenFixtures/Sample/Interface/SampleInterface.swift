@@ -66,13 +66,22 @@ public struct SampleViewState: Equatable, Sendable {
     public var mood: Mood
     public var badge: Badge
     public var history: [Badge]
+    public var huge: UInt64
+    public var amount: Decimal
+    /// String raw 값 enum 키: raw 값을 키로 한 객체.
+    public var byChannel: [Channel: Int]
+    /// Int raw 값 enum 키: `[{key, value}]` 배열.
+    public var byPriority: [Priority: String]
+    /// 문자열이 아닌 키: `[{key, value}]` 배열.
+    public var byId: [Int64: Tag]
 
     public init(
         tiny: Int8, small: Int16, medium: Int32, big: Int64, plain: Int,
         ubyte: UInt8, ushort: UInt16, uint: UInt32, ratio: Float, score: Double,
         flag: Bool, title: String, createdAt: Date, link: URL, id: UUID, blob: Data,
         tags: [Tag], labels: Set<String>, counts: [String: Int], nested: [String: [Tag?]],
-        optionalLink: URL?, priority: Priority, channel: Channel, mood: Mood, badge: Badge, history: [Badge]
+        optionalLink: URL?, priority: Priority, channel: Channel, mood: Mood, badge: Badge, history: [Badge],
+        huge: UInt64, amount: Decimal, byChannel: [Channel: Int], byPriority: [Priority: String], byId: [Int64: Tag]
     ) {
         self.tiny = tiny
         self.small = small
@@ -100,6 +109,11 @@ public struct SampleViewState: Equatable, Sendable {
         self.mood = mood
         self.badge = badge
         self.history = history
+        self.huge = huge
+        self.amount = amount
+        self.byChannel = byChannel
+        self.byPriority = byPriority
+        self.byId = byId
     }
 }
 
@@ -113,6 +127,7 @@ public enum SampleViewAction: Equatable, Sendable {
     case open(URL)
     case mark(Badge, labels: Set<String>)
     case resize(width: UInt16, height: Int8, scale: Float)
+    case transfer(amount: Decimal, to: Int64)
 }
 
 /// 화면 계약이 닿지 않으므로 생성 대상이 아니다. 지원하지 않는 필드가 있어도 생성이 성공해야 한다.

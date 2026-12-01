@@ -5,13 +5,18 @@ public enum BridgePrimitive: String, Equatable, Sendable, CaseIterable {
     case int8 = "Int8"
     case int16 = "Int16"
     case int32 = "Int32"
+    /// wire에서는 10진 문자열이다(JS number의 정밀도 2^53을 넘으므로).
     case int64 = "Int64"
     case uint8 = "UInt8"
     case uint16 = "UInt16"
     case uint32 = "UInt32"
+    /// wire에서는 10진 문자열이다.
+    case uint64 = "UInt64"
     case float = "Float"
     case double = "Double"
     case string = "String"
+    /// wire에서는 `description` 문자열이다(소수점은 `.`, 지수 없음).
+    case decimal = "Decimal"
     /// epoch 밀리초 정수로 보낸다.
     case date = "Date"
     /// `absoluteString`으로 보낸다.
@@ -24,7 +29,7 @@ public enum BridgePrimitive: String, Equatable, Sendable, CaseIterable {
     /// Foundation(또는 FoundationEssentials)이 있어야 다룰 수 있는 타입인지.
     public var needsFoundation: Bool {
         switch self {
-        case .date, .url, .uuid, .data: true
+        case .date, .url, .uuid, .data, .decimal: true
         default: false
         }
     }
@@ -36,16 +41,45 @@ public indirect enum BridgeType: Equatable, Sendable {
     case array(BridgeType)
     /// `Set<T>`. JSON 배열로 보낸다.
     case set(BridgeType)
-    /// `[String: V]`. JSON 객체로 보낸다.
-    case dictionary(BridgeType)
+    /// `[K: V]`. 키가 `String`·String raw 값 enum이면 JSON 객체, 그 밖이면 `[{key, value}]` 배열로 보낸다.
+    case dictionary(key: BridgeType, value: BridgeType)
     case named(String)
+    /// `--type-map`으로 wire 형태를 정한 사용자 타입. 값은 Swift 타입 이름이다.
+    case mapped(String)
 
     /// 이 타입 안에 Foundation 타입이 있는지.
     public var needsFoundation: Bool {
         switch self {
         case .primitive(let p): p.needsFoundation
-        case .optional(let inner), .array(let inner), .set(let inner), .dictionary(let inner): inner.needsFoundation
-        case .named: false
+        case .optional(let inner), .array(let inner), .set(let inner): inner.needsFoundation
+        case .dictionary(let key, let value): key.needsFoundation || value.needsFoundation
+        case .named, .mapped: false
+        }
+    }
+}
+
+/// 딕셔너리를 wire에 쓰는 방식.
+public enum DictionaryWireShape: Equatable, Sendable {
+    /// `String` 키. JSON 객체.
+    case object
+    /// String raw 값 enum 키. 키가 raw 값인 JSON 객체.
+    case stringEnumObject(enumName: String)
+    /// 그 밖의 키. `[{"key": k, "value": v}]` 배열.
+    case entries
+}
+
+extension BridgeSchema {
+    public func dictionaryShape(key: BridgeType) -> DictionaryWireShape {
+        switch key {
+        case .primitive(.string):
+            return .object
+        case .named(let fullName):
+            if case .enum(let e) = namedTypes[fullName], e.rawType == .string {
+                return .stringEnumObject(enumName: fullName)
+            }
+            return .entries
+        default:
+            return .entries
         }
     }
 }
@@ -179,17 +213,21 @@ public struct BridgeSchema: Equatable, Sendable {
     public let namedTypes: [String: NamedTypeSpec]
     public let orderedTypeNames: [String]
     public let importedModules: [String]
+    /// 계약이 실제로 쓰는 `--type-map` 항목.
+    public let typeMappings: [String: TypeMapping]
 
     public init(
         features: [FeatureSpec],
         namedTypes: [String: NamedTypeSpec],
         orderedTypeNames: [String],
-        importedModules: [String]
+        importedModules: [String],
+        typeMappings: [String: TypeMapping] = [:]
     ) {
         self.features = features
         self.namedTypes = namedTypes
         self.orderedTypeNames = orderedTypeNames
         self.importedModules = importedModules
+        self.typeMappings = typeMappings
     }
 
     /// 생성 코드가 Foundation을 가져와야 하는지.
@@ -226,7 +264,7 @@ public enum BridgeGenError: Error, Equatable, CustomStringConvertible {
         case .unresolvedType(let context, let typeName):
             return "\(context): 타입 '\(typeName)' 정의를 찾을 수 없습니다."
         case .unsupportedDictionaryKey(let context, let keyType):
-            return "\(context): 딕셔너리 키는 String만 지원합니다('\(keyType)')."
+            return "\(context): 딕셔너리 키 '\(keyType)'를 쓸 수 없습니다. 기본 타입·값 타입만 키가 될 수 있습니다."
         case .unsupportedRawValue(let context, let rawValue):
             return "\(context): raw 값 '\(rawValue)'을 해석할 수 없습니다. 문자열·정수 리터럴만 지원합니다."
         }

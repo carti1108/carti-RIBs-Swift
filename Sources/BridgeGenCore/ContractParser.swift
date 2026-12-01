@@ -23,7 +23,8 @@ public enum ContractParser {
     public static func parseSchema(
         features inputs: [FeatureInput],
         modelSources: [String],
-        extraImports: [String] = []
+        extraImports: [String] = [],
+        typeMap: [String: TypeMapping] = [:]
     ) throws -> BridgeSchema {
         var declarations: [String: TypeDeclaration] = [:]
         var imports: Set<String> = Set(extraImports)
@@ -64,6 +65,7 @@ public enum ContractParser {
                         field.type,
                         scope: [stateName],
                         available: declarations,
+                        typeMap: typeMap,
                         context: "\(input.featureName).\(field.name)"
                     )
                 )
@@ -80,6 +82,7 @@ public enum ContractParser {
                                 p.type,
                                 scope: [actionName],
                                 available: declarations,
+                                typeMap: typeMap,
                                 context: "\(input.featureName).\(c.name).\(p.name)"
                             )
                         )
@@ -102,13 +105,19 @@ public enum ContractParser {
         var usedTypes: [String: NamedTypeSpec] = [:]
         var orderedNames: [String] = []
         var visiting: Set<String> = []
+        var usedMappings: [String: TypeMapping] = [:]
 
         func visitType(_ type: BridgeType, context: String) throws {
             switch type {
             case .primitive:
                 return
-            case .optional(let inner), .array(let inner), .set(let inner), .dictionary(let inner):
+            case .mapped(let name):
+                usedMappings[name] = typeMap[name]
+            case .optional(let inner), .array(let inner), .set(let inner):
                 try visitType(inner, context: context)
+            case .dictionary(let key, let value):
+                try visitType(key, context: context)
+                try visitType(value, context: context)
             case .named(let fullName):
                 if usedTypes[fullName] != nil || visiting.contains(fullName) { return }
                 guard let declaration = declarations[fullName] else {
@@ -121,7 +130,7 @@ public enum ContractParser {
                 switch spec {
                 case .struct(let s):
                     let fields = try s.fields.map { f -> ValueField in
-                        let resolved = try resolveType(f.type, scope: scope, available: declarations, context: "\(fullName).\(f.name)")
+                        let resolved = try resolveType(f.type, scope: scope, available: declarations, typeMap: typeMap, context: "\(fullName).\(f.name)")
                         try visitType(resolved, context: "\(fullName).\(f.name)")
                         return ValueField(name: f.name, type: resolved)
                     }
@@ -129,7 +138,7 @@ public enum ContractParser {
                 case .enum(let e):
                     let cases = try e.cases.map { c -> EnumCaseSpec in
                         let params = try c.params.map { p -> EnumParam in
-                            let resolved = try resolveType(p.type, scope: scope, available: declarations, context: "\(fullName).\(c.name).\(p.name)")
+                            let resolved = try resolveType(p.type, scope: scope, available: declarations, typeMap: typeMap, context: "\(fullName).\(c.name).\(p.name)")
                             try visitType(resolved, context: "\(fullName).\(c.name).\(p.name)")
                             return EnumParam(label: p.label, name: p.name, type: resolved)
                         }
@@ -159,7 +168,8 @@ public enum ContractParser {
             features: parsedFeatures,
             namedTypes: usedTypes,
             orderedTypeNames: orderedNames,
-            importedModules: imports.sorted()
+            importedModules: imports.sorted(),
+            typeMappings: usedMappings
         )
     }
 
@@ -327,11 +337,15 @@ public enum ContractParser {
         throw BridgeGenError.unsupportedType(context: context, typeName: typeSyntax.trimmedDescription)
     }
 
+    /// 키는 기본 타입이나 이름 있는 타입(값 타입·`--type-map` 타입)만 된다. 컬렉션·Optional 키는 막는다.
     private static func parseDictionary(key: TypeSyntax, value: TypeSyntax, context: String) throws -> BridgeType {
-        guard key.trimmedDescription == BridgePrimitive.string.rawValue else {
+        let keyType = try parseSyntaxType(key, context: context)
+        switch keyType {
+        case .primitive, .named, .mapped:
+            return .dictionary(key: keyType, value: try parseSyntaxType(value, context: context))
+        case .optional, .array, .set, .dictionary:
             throw BridgeGenError.unsupportedDictionaryKey(context: context, keyType: key.trimmedDescription)
         }
-        return .dictionary(try parseSyntaxType(value, context: context))
     }
 
     /// `enum X: String`·`enum X: Int`의 raw 타입. Swift 규칙상 raw 타입은 상속 목록 맨 앞이다.
@@ -373,20 +387,28 @@ public enum ContractParser {
         _ type: BridgeType,
         scope: [String],
         available: [String: TypeDeclaration],
+        typeMap: [String: TypeMapping],
         context: String
     ) throws -> BridgeType {
+        func resolve(_ inner: BridgeType) throws -> BridgeType {
+            try resolveType(inner, scope: scope, available: available, typeMap: typeMap, context: context)
+        }
         switch type {
-        case .primitive:
+        case .primitive, .mapped:
             return type
         case .optional(let inner):
-            return .optional(try resolveType(inner, scope: scope, available: available, context: context))
+            return .optional(try resolve(inner))
         case .array(let inner):
-            return .array(try resolveType(inner, scope: scope, available: available, context: context))
+            return .array(try resolve(inner))
         case .set(let inner):
-            return .set(try resolveType(inner, scope: scope, available: available, context: context))
-        case .dictionary(let inner):
-            return .dictionary(try resolveType(inner, scope: scope, available: available, context: context))
+            return .set(try resolve(inner))
+        case .dictionary(let key, let value):
+            return .dictionary(key: try resolve(key), value: try resolve(value))
         case .named(let rawName):
+            // `--type-map`이 선언보다 우선한다. 계약 쪽 타입을 그대로 두고 wire 형태만 바꾸려는 것이다.
+            if typeMap[rawName] != nil {
+                return .mapped(rawName)
+            }
             for end in stride(from: scope.count, through: 0, by: -1) {
                 let candidate = (Array(scope.prefix(end)) + [rawName]).joined(separator: ".")
                 if available[candidate] != nil {
