@@ -18,6 +18,8 @@ val swiftSdkBundle = "swift-6.4.2-RELEASE_android.artifactbundle"
 val swiftPackageDir = rootDir.resolve("swift")
 val swiftJniLibsDir = layout.buildDirectory.dir("swiftJniLibs")
 val swiftLibraryName = "TodoModularBridge"
+val wireFixturesDir = rootDir.resolve("../../../Fixtures/wire").canonicalFile
+val wireFixtureModels = rootDir.resolve("../../../Tests/BridgeGenFixtures/Snapshots").canonicalFile
 
 // swift-java(JNI 모드)가 `swift build` 중에 만드는 Java 바인딩 소스와, 그 소스가 기대는 swiftkit-core jar.
 val swiftJavaGeneratedDir =
@@ -64,6 +66,12 @@ android {
 
     sourceSets["main"].jniLibs.directories.add(swiftJniLibsDir.get().asFile.path)
     sourceSets["main"].java.directories.add(swiftJavaGeneratedDir.path)
+    // 공용 wire 픽스처 테스트(#43): 테스트용 계약의 Kotlin 생성물을 테스트 소스로 컴파일한다.
+    sourceSets["test"].kotlin.directories.add(wireFixtureModels.path)
+}
+
+tasks.withType<Test>().configureEach {
+    systemProperty("wireFixtures", wireFixturesDir.path)
 }
 
 fun swiftSdkRoot(): File {
@@ -130,4 +138,6 @@ dependencies {
     api(libs.androidx.compose.material3)
     api(libs.androidx.activity.compose)
     api(libs.androidx.lifecycle.viewmodel.compose)
+    testImplementation(libs.junit)
+    testImplementation(libs.org.json)
 }

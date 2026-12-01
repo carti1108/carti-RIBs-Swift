@@ -2,7 +2,8 @@
 
 /** 목록 한 줄. 뷰가 정의하고 어댑터가 채운다. */
 export type TodoListItem = {
-  id: number;
+  /** 항목을 가리키는 불투명한 값. 화면은 비교·키로만 쓴다. */
+  id: string;
   title: string;
   isDone: boolean;
 };
@@ -12,7 +13,7 @@ type Props = {
   isLoading: boolean;
   errorMessage: string | null;
   notice: string | null;
-  onSelect: (id: number) => void;
+  onSelect: (id: string) => void;
   onRetry: () => void;
   /** 끌어다 놓거나 고른 텍스트 파일의 이름과 내용. 받는 방법은 뷰가 다루고 결과 하나만 넘긴다(#31). */
   onFileReceived: (name: string, text: string) => void;

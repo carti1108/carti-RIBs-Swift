@@ -9,18 +9,9 @@ enum AppChannelScreens {
         {
             channel.makeScreen(
                 feature: "LoggedOut",
-                encodeState: { json(encodeLoggedOutViewStateJSON($0)) },
-                decodeAction: { try decodeLoggedOutViewActionJSON($0.serialized) }
+                encodeState: encodeLoggedOutViewState,
+                decodeAction: decodeLoggedOutViewAction
             )
-        }
-    }
-
-    /// bridge-gen 코덱이 낸 JSON 문자열을 채널 값으로 바꾼다. 실패는 생성기 버그다.
-    private static func json(_ text: String) -> JSONValue {
-        do {
-            return try JSONValue.parse(text)
-        } catch {
-            preconditionFailure("bridge-gen codec produced invalid JSON: \(text)")
         }
     }
 }

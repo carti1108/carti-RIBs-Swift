@@ -10,14 +10,14 @@ data class Todo(
     val isDone: Boolean
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
-        put("id", id)
+        put("id", id.toString())
         put("title", title)
         put("isDone", isDone)
     }
 
     companion object {
         fun fromJson(json: JSONObject): Todo = Todo(
-            id = (json.opt("id") as Number).toLong(),
+            id = (json.opt("id") as String).toLong(),
             title = (json.opt("title") as String),
             isDone = (json.opt("isDone") as Boolean)
         )
@@ -30,13 +30,13 @@ data class LoggedInViewState(
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("userName", userName)
-        put("sessionSeconds", sessionSeconds)
+        put("sessionSeconds", sessionSeconds.toString())
     }
 
     companion object {
         fun fromJson(json: JSONObject): LoggedInViewState = LoggedInViewState(
             userName = (json.opt("userName") as String),
-            sessionSeconds = (json.opt("sessionSeconds") as Number).toLong()
+            sessionSeconds = (json.opt("sessionSeconds") as String).toLong()
         )
     }
 }
@@ -176,7 +176,7 @@ sealed interface TodoListViewAction {
     ) : TodoListViewAction {
         override fun toJson(): JSONObject = JSONObject().apply {
             put("kind", "todoTapped")
-            put("id", id)
+            put("id", id.toString())
         }
     }
     data object RetryTapped : TodoListViewAction {
@@ -195,7 +195,7 @@ sealed interface TodoListViewAction {
 
     companion object {
         fun fromJson(json: JSONObject): TodoListViewAction = when (val kind = json.getString("kind")) {
-            "todoTapped" -> TodoTapped(id = (json.opt("id") as Number).toLong())
+            "todoTapped" -> TodoTapped(id = (json.opt("id") as String).toLong())
             "retryTapped" -> RetryTapped
             "fileReceived" -> FileReceived(name = (json.opt("name") as String), text = (json.opt("text") as String))
             else -> error("Unknown TodoListViewAction kind: $kind")
@@ -204,3 +204,23 @@ sealed interface TodoListViewAction {
 }
 
 private fun bridgeIsNull(value: Any?): Boolean = value == null || value == JSONObject.NULL
+
+/** JSON 정수를 범위 안의 `Long`으로 읽는다. 소수나 범위 밖이면 실패한다(손실 변환 금지). */
+private fun bridgeInteger(value: Any?, min: Long, max: Long): Long {
+    val exact = when (val number = value as Number) {
+        is Int, is Long, is Short, is Byte -> number.toLong()
+        else -> java.math.BigDecimal(number.toString()).longValueExact()
+    }
+    require(exact in min..max) { "Integer out of range: $exact" }
+    return exact
+}
+
+/** 같은 키가 두 번 나오면 실패한다. */
+private fun <K, V> bridgeUniqueMap(pairs: List<Pair<K, V>>): Map<K, V> {
+    val result = LinkedHashMap<K, V>()
+    for ((key, value) in pairs) {
+        require(!result.containsKey(key)) { "Duplicate key: $key" }
+        result[key] = value
+    }
+    return result
+}
