@@ -12,6 +12,7 @@ let package = Package(
         .library(name: "RIBsUIKit", targets: ["RIBsUIKit"]),
         .library(name: "RIBsWeb", targets: ["RIBsWeb"]),
         .library(name: "RIBsAndroid", targets: ["RIBsAndroid"]),
+        .library(name: "RIBsChannel", targets: ["RIBsChannel"]),
         .library(name: "LoginShared", targets: ["LoginShared"]),
         .plugin(name: "NewRib", targets: ["NewRib"]),
         .plugin(name: "BridgeGen", targets: ["BridgeGen"]),
@@ -39,6 +40,8 @@ let package = Package(
             ]
         ),
         .target(name: "RIBsAndroid", dependencies: ["RIBs", "CRIBsAndroid"]),
+        // Web·Android 호스트와 코어를 잇는 단일 JSON 채널(ADR-0037). 표준 라이브러리만 쓴다.
+        .target(name: "RIBsChannel"),
         .target(name: "LoginShared", dependencies: ["RIBs"], path: "Samples/LoginShared/Sources"),
         .target(
             name: "BridgeGenCore",
@@ -71,6 +74,7 @@ let package = Package(
         .testTarget(name: "RIBsUIKitTests", dependencies: ["RIBsUIKit"]),
         .testTarget(name: "RIBsWebTests", dependencies: ["RIBsWeb"]),
         .testTarget(name: "RIBsAndroidTests", dependencies: ["RIBsAndroid"]),
+        .testTarget(name: "RIBsChannelTests", dependencies: ["RIBsChannel"]),
         .testTarget(name: "BridgeGenTests", dependencies: ["BridgeGenCore"]),
         // new-rib이 만든 뼈대를 임시 패키지에서 실제로 빌드·테스트한다.
         .testTarget(name: "NewRibTests"),

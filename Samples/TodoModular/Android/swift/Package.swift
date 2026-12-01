@@ -12,6 +12,7 @@ import PackageDescription
 
 let ribs: Target.Dependency = .product(name: "RIBs", package: "RIBs")
 let ribsAndroid: Target.Dependency = .product(name: "RIBsAndroid", package: "RIBs")
+let ribsChannel: Target.Dependency = .product(name: "RIBsChannel", package: "RIBs")
 let features = ["LoggedOut", "LoggedIn", "TodoList", "TodoDetail"]
 
 func shared(_ name: String) -> Target.Dependency { .product(name: name, package: "TodoModularShared") }
@@ -19,7 +20,7 @@ func shared(_ name: String) -> Target.Dependency { .product(name: name, package:
 let featureTargets: [Target] = features.map { name in
     .target(
         name: "Feature\(name)Android",
-        dependencies: [ribs, ribsAndroid, "TodoAndroidSupport", shared("TodoCore"), shared("Feature\(name)Interface")]
+        dependencies: [ribs, ribsAndroid, ribsChannel, "TodoAndroidSupport", shared("TodoCore"), shared("Feature\(name)Interface")]
     )
 }
 
@@ -39,7 +40,7 @@ let package = Package(
         .target(
             name: "TodoModularAndroid",
             dependencies: [
-                ribs, ribsAndroid, "TodoAndroidSupport",
+                ribs, ribsAndroid, ribsChannel, "TodoAndroidSupport",
                 shared("TodoCore"), shared("TodoCoreTesting"), shared("TodoData"), shared("TodoAppRoot"),
             ]
                 + features.flatMap { name -> [Target.Dependency] in
@@ -52,7 +53,7 @@ let package = Package(
         .target(
             name: "TodoModularBridge",
             dependencies: [
-                "TodoModularAndroid", "TodoAndroidSupport", ribsAndroid, shared("TodoCore"), shared("TodoData"),
+                "TodoModularAndroid", "TodoAndroidSupport", ribsAndroid, ribsChannel, shared("TodoCore"), shared("TodoData"),
                 .product(name: "SwiftJava", package: "swift-java"),
             ] + features.map { .target(name: "Feature\($0)Android") },
             exclude: ["swift-java.config"],
@@ -60,7 +61,7 @@ let package = Package(
         ),
         .testTarget(
             name: "TodoModularAndroidTests",
-            dependencies: ["TodoModularAndroid", "TodoAndroidSupport", ribs, shared("TodoCore"), shared("TodoCoreTesting"), shared("TodoData")]
+            dependencies: ["TodoModularAndroid", "TodoAndroidSupport", ribs, ribsChannel, shared("TodoCore"), shared("TodoCoreTesting"), shared("TodoData")]
                 + features.map { .target(name: "Feature\($0)Android") }
         ),
     ] + featureTargets,

@@ -17,6 +17,24 @@ public enum DOMBuilder {
         if let text { node.textContent = .string(text) }
         return node
     }
+
+    /// 채널 화면의 자리를 JS 호스트가 찾을 수 있게 둔다(ADR-0037, 배치는 #46 전까지 Swift 슬롯이 정한다).
+    /// 호스트는 `mount`를 받으면 `[data-screen-id="<id>"]`로 요소를 찾는다. 문서 밖이면 찾을 수 없으므로
+    /// 숨긴 보관 영역(`#ribsChannelParking`)에 넣어 둔다. 슬롯이 `appendChild`하면 그 자리로 옮겨진다.
+    public static func prepareChannelHost(_ element: JSObject, screenId: String) {
+        _ = element.setAttribute!("data-screen-id", screenId)
+        guard element.isConnected.boolean != true else { return }
+        _ = parking.appendChild!(element)
+    }
+
+    private static var parking: JSObject {
+        let document = JSObject.global.document.object!
+        if let existing = document.getElementById!("ribsChannelParking").object { return existing }
+        let node = element("div", id: "ribsChannelParking")
+        node.hidden = .boolean(true)
+        _ = document.body.object!.appendChild!(node)
+        return node
+    }
 }
 
 /// `WebScreenSlot`을 구독해 지금 화면의 요소만 `container` 안에 둔다.

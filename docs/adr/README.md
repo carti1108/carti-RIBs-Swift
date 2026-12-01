@@ -38,3 +38,4 @@
 | [0034](ADR-0034-write-requests-auth-and-problem-details.md) | 쓰기 요청과 인증 헤더는 공유 코드가 만들고, 전송 계층은 메서드·헤더·본문을 그대로 보낸다 | 채택 (401 경로와 토큰 갱신은 ADR-0036으로 넓힘) |
 | [0035](ADR-0035-platform-input-as-view-action.md) | 클립보드·파일 같은 플랫폼 입력은 뷰가 다루고, 결과 하나만 `ViewAction`으로 넘긴다 | 채택 |
 | [0036](ADR-0036-unauthorized-path-and-token-refresh.md) | 401은 저장소 오류 `unauthorized`로 피처에 올리고, 토큰 갱신은 `BearerTokenTransport`가 한 번만 한다 | 채택 |
+| [0037](ADR-0037-single-json-channel-per-app.md) | Web·Android 호스트와 코어는 앱당 채널 하나로 JSON 메시지를 주고받는다 | 채택 |

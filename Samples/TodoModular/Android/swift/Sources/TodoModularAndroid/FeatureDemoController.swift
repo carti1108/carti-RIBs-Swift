@@ -32,6 +32,7 @@ public final class FeatureDemoController: RibController {
     public let authService: any AuthService
     private let clock: any TodoClock
     private let stack: RenderStack
+    private let loggedOutChannelScreen: LoggedOutAndroidViewFactory.ChannelScreenMaker
     private let root: HostRootScreen
     private let parent = TestParentRouter()
     private var router: (any ViewableRouting)?
@@ -40,11 +41,13 @@ public final class FeatureDemoController: RibController {
         feature: DemoFeature,
         authService: any AuthService,
         clock: any TodoClock = TaskSleepClock(),
+        loggedOutChannelScreen: @escaping LoggedOutAndroidViewFactory.ChannelScreenMaker,
         sink: @escaping (String) -> Void
     ) {
         self.feature = feature
         self.authService = authService
         self.clock = clock
+        self.loggedOutChannelScreen = loggedOutChannelScreen
         stack = RenderStack(sink: sink)
         root = HostRootScreen(context: stack.context)
     }
@@ -85,7 +88,7 @@ public final class FeatureDemoController: RibController {
         let context = stack.context
         switch feature {
         case .loggedOut:
-            return LoggedOutBuilder(dependency: self, viewFactory: LoggedOutAndroidViewFactory(context: context))
+            return LoggedOutBuilder(dependency: self, viewFactory: LoggedOutAndroidViewFactory(context: context, makeChannelScreen: loggedOutChannelScreen))
                 .build(listener: self)
         case .loggedIn:
             let dependency = FakeLoggedInDependency(

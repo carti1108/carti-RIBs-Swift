@@ -7,7 +7,8 @@ import org.swift.swiftkit.core.SwiftArena
 
 /**
  * Swift 라이브러리(libTodoModularBridge.so)와의 손으로 쓴 JNI 경계(ADR-0021). Swift 쪽 짝은 `swift/Sources/TodoModularBridge/JNI.swift`다.
- * 시작·종료·뒤로 가기·상태 저장·화면 트리(구조)만 맡는다. 화면의 상태와 입력은 swift-java가 만든 화면별 핸들로 오간다.
+ * 시작·종료·뒤로 가기·상태 저장·화면 트리(구조)와 앱 채널의 문자열 두 방향(ADR-0037)을 맡는다.
+ * 화면의 상태와 입력은 앱 채널([AppChannel]), 화면별 채널, swift-java가 만든 핸들로 오간다.
  *
  * - 라이브러리 로드와 메인 Looper 연결을 포함해 모든 호출은 UI(메인) 스레드에서 한다. `init`이 이를 확인한다.
  * - Swift는 `MainActor.assumeIsolated`로 이를 확인한다.
@@ -65,6 +66,7 @@ object SwiftBridge {
         nativeStop()
         renderListener = null
         screenListeners.clear()
+        AppChannel.clear()
         uninstallHttpTransport()
     }
 
@@ -84,6 +86,11 @@ object SwiftBridge {
             kind.toByteArray(Charsets.UTF_8),
             actionJson.toByteArray(Charsets.UTF_8),
         )
+    }
+
+    /** 앱 채널의 호스트 → 코어 메시지. [AppChannel]이 부른다. */
+    fun sendChannelMessage(message: String) {
+        nativeChannelReceive(message.toByteArray(Charsets.UTF_8))
     }
 
     /**
@@ -119,6 +126,12 @@ object SwiftBridge {
         screenListeners[screenId]?.invoke(stateJson.toString(Charsets.UTF_8))
     }
 
+    /** Swift가 앱 채널 메시지를 보낼 때 JNI로 부른다. */
+    @JvmStatic
+    fun onChannelMessage(message: ByteArray) {
+        AppChannel.receive(message.toString(Charsets.UTF_8))
+    }
+
     private external fun nativeAttachMainLooper(): Boolean
     private external fun nativeIsMainQueueDraining(): Boolean
     private external fun nativeStart(savedState: ByteArray?, loginDelayMillis: Long): Boolean
@@ -129,4 +142,5 @@ object SwiftBridge {
     private external fun nativeAttachScreen(screenId: Long, kind: ByteArray)
     private external fun nativeDetachScreen(screenId: Long, kind: ByteArray)
     private external fun nativeDispatchAction(screenId: Long, kind: ByteArray, actionJson: ByteArray)
+    private external fun nativeChannelReceive(message: ByteArray)
 }

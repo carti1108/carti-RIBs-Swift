@@ -5,16 +5,17 @@ import JavaScriptKit
 // 데모는 자기 피처의 뷰 하나만 받는다. 데모 페이지는 다른 피처의 JS를 불러오지 않는다.
 
 @JS func startTodoApp(
-    loggedOutView: any ChannelViewBridge,
+    channelHost: any ChannelHostBridge,
     loggedInView: any ChannelViewBridge,
     todoListView: any ChannelViewBridge,
     todoDetailView: any ChannelViewBridge
 ) {
-    nonisolated(unsafe) let (loggedOutView, loggedInView, todoListView, todoDetailView) =
-        (loggedOutView, loggedInView, todoListView, todoDetailView)
+    nonisolated(unsafe) let (channelHost, loggedInView, todoListView, todoDetailView) =
+        (channelHost, loggedInView, todoListView, todoDetailView)
     MainActor.assumeIsolated {
+        let channel = AppChannel.start(host: channelHost)
         TodoWebApp.start(viewFactory: WebViewFactory(
-            loggedOut: ViewMounts.loggedOut(loggedOutView),
+            loggedOut: ViewMounts.loggedOut(channel),
             loggedIn: ViewMounts.loggedIn(loggedInView),
             todoList: ViewMounts.todoList(todoListView),
             todoDetail: ViewMounts.todoDetail(todoDetailView)
@@ -22,9 +23,12 @@ import JavaScriptKit
     }
 }
 
-@JS func startLoggedOutDemo(view: any ChannelViewBridge) {
-    nonisolated(unsafe) let view = view
-    MainActor.assumeIsolated { FeatureDemo.start { $0.loggedOut(ViewMounts.loggedOut(view)) } }
+@JS func startLoggedOutDemo(channelHost: any ChannelHostBridge) {
+    nonisolated(unsafe) let channelHost = channelHost
+    MainActor.assumeIsolated {
+        let channel = AppChannel.start(host: channelHost)
+        FeatureDemo.start { $0.loggedOut(ViewMounts.loggedOut(channel)) }
+    }
 }
 
 @JS func startLoggedInDemo(view: any ChannelViewBridge) {
