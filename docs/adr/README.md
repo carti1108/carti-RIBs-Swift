@@ -39,3 +39,4 @@
 | [0035](ADR-0035-platform-input-as-view-action.md) | 클립보드·파일 같은 플랫폼 입력은 뷰가 다루고, 결과 하나만 `ViewAction`으로 넘긴다 | 채택 |
 | [0036](ADR-0036-unauthorized-path-and-token-refresh.md) | 401은 저장소 오류 `unauthorized`로 피처에 올리고, 토큰 갱신은 `BearerTokenTransport`가 한 번만 한다 | 채택 |
 | [0037](ADR-0037-single-json-channel-per-app.md) | Web·Android 호스트와 코어는 앱당 채널 하나로 JSON 메시지를 주고받는다 | 채택 |
+| [0038](ADR-0038-wire-v1-value-rules.md) | wire v1 값 규칙: 64비트 정수·Decimal은 문자열, 키 종류별 딕셔너리 모양, 사용자 타입 매핑 | 채택 |

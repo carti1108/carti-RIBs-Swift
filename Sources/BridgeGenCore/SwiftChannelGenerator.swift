@@ -1,3 +1,9 @@
+/// 계약에서 Swift 코덱을 만든다. 값은 `RIBsChannel.JSONValue`로 오가고, 형식은 `docs/wire-format.md`(v1)를 따른다.
+///
+/// 피처마다 다음을 만든다.
+/// - `encode<Feature>ViewState(_:) -> JSONValue`, `decode<Feature>ViewAction(_: JSONValue) throws`
+/// - 반대 방향 `decode<Feature>ViewState`, `encode<Feature>ViewAction`(호스트 흉내·픽스처 테스트용)
+/// - 화면별 문자열 채널용 `encode<Feature>ViewStateJSON(_:) -> String`, `decode<Feature>ViewActionJSON(_: String) throws`
 public enum SwiftChannelGenerator {
     public static func generate(schema: BridgeSchema) -> String {
         var lines: [String] = []
@@ -6,6 +12,8 @@ public enum SwiftChannelGenerator {
         if needsFoundation {
             lines.append(foundationImport)
         }
+        // `Channel` 같은 계약 타입 이름과 겹치지 않도록 JSONValue 하나만 가져온다.
+        lines.append("import enum RIBsChannel.JSONValue")
         for mod in schema.importedModules where !foundationModules.contains(mod) || !needsFoundation {
             lines.append("import \(mod)")
         }
@@ -22,46 +30,45 @@ public enum SwiftChannelGenerator {
             let fnSuffix = swiftFuncSuffix(for: fullName)
             switch spec {
             case .struct(let s):
-                emitStructEncoder(fnName: "encode\(fnSuffix)", swiftType: fullName, fields: s.fields, schema: schema, into: &lines)
+                emitStructEncoder(fnName: "encode\(fnSuffix)", swiftType: fullName, fields: s.fields, schema: schema, access: "private", into: &lines)
                 lines.append("")
-                emitStructDecoder(fnName: "decode\(fnSuffix)", swiftType: fullName, fields: s.fields, schema: schema, into: &lines)
+                emitStructDecoder(fnName: "decode\(fnSuffix)", swiftType: fullName, fields: s.fields, schema: schema, access: "private", into: &lines)
                 lines.append("")
             case .enum(let e):
-                emitEnumEncoder(fnName: "encode\(fnSuffix)", swiftType: fullName, spec: e, schema: schema, into: &lines)
+                emitEnumEncoder(fnName: "encode\(fnSuffix)", swiftType: fullName, spec: e, schema: schema, access: "private", into: &lines)
                 lines.append("")
-                emitEnumDecoder(fnName: "decode\(fnSuffix)", swiftType: fullName, spec: e, schema: schema, into: &lines)
+                emitEnumDecoder(fnName: "decode\(fnSuffix)", swiftType: fullName, spec: e, schema: schema, access: "private", into: &lines)
                 lines.append("")
             }
         }
 
         for feature in schema.features {
-            emitStructEncoder(
-                fnName: "encode\(feature.stateTypeName)",
-                swiftType: feature.stateTypeName,
-                fields: feature.stateFields,
-                schema: schema,
-                into: &lines
-            )
+            let state = feature.stateTypeName
+            let action = feature.actionTypeName
+            let actionSpec = EnumSpec(fullName: action, simpleName: action, cases: feature.actions)
+            emitStructEncoder(fnName: "encode\(state)", swiftType: state, fields: feature.stateFields, schema: schema, access: "", into: &lines)
             lines.append("")
-            lines.append("func encode\(feature.stateTypeName)JSON(_ value: \(feature.stateTypeName)) -> String {")
-            lines.append("    var writer = BridgeJSONWriter()")
-            lines.append("    encode\(feature.stateTypeName)(value, into: &writer)")
-            lines.append("    return writer.result")
+            emitStructDecoder(fnName: "decode\(state)", swiftType: state, fields: feature.stateFields, schema: schema, access: "", into: &lines)
+            lines.append("")
+            emitEnumEncoder(fnName: "encode\(action)", swiftType: action, spec: actionSpec, schema: schema, access: "", forceTaggedObject: true, into: &lines)
+            lines.append("")
+            lines.append("func encode\(state)JSON(_ value: \(state)) -> String {")
+            lines.append("    encode\(state)(value).serialized")
             lines.append("}")
             lines.append("")
 
             emitEnumDecoder(
-                fnName: "decode\(feature.actionTypeName)",
-                swiftType: feature.actionTypeName,
-                spec: EnumSpec(fullName: feature.actionTypeName, simpleName: feature.actionTypeName, cases: feature.actions),
+                fnName: "decode\(action)",
+                swiftType: action,
+                spec: actionSpec,
                 schema: schema,
+                access: "",
                 forceTaggedObject: true,
                 into: &lines
             )
             lines.append("")
-            lines.append("func decode\(feature.actionTypeName)JSON(_ json: String) throws -> \(feature.actionTypeName) {")
-            lines.append("    let value = try BridgeJSONParser.parse(json)")
-            lines.append("    return try decode\(feature.actionTypeName)(from: value)")
+            lines.append("func decode\(action)JSON(_ json: String) throws -> \(action) {")
+            lines.append("    try decode\(action)(JSONValue.parse(json))")
             lines.append("}")
             lines.append("")
         }
@@ -69,20 +76,29 @@ public enum SwiftChannelGenerator {
         return lines.joined(separator: "\n")
     }
 
+    private static func declaration(_ access: String) -> String {
+        access.isEmpty ? "func" : "\(access) func"
+    }
+
     private static func emitStructEncoder(
         fnName: String,
         swiftType: String,
         fields: [ValueField],
         schema: BridgeSchema,
+        access: String,
         into lines: inout [String]
     ) {
-        lines.append("private func \(fnName)(_ value: \(swiftType), into writer: inout BridgeJSONWriter) {")
-        lines.append("    writer.beginObject()")
-        for (idx, field) in fields.enumerated() {
-            lines.append("    writer.key(\"\(field.name)\", isFirst: \(idx == 0))")
-            lines.append("    \(swiftEncodeExpr("value.\(field.name)", type: field.type, schema: schema))")
+        lines.append("\(declaration(access)) \(fnName)(_ value: \(swiftType)) -> JSONValue {")
+        guard !fields.isEmpty else {
+            lines.append("    .object([:])")
+            lines.append("}")
+            return
         }
-        lines.append("    writer.endObject()")
+        lines.append("    .object([")
+        for field in fields {
+            lines.append("        \"\(field.name)\": \(swiftEncodeExpr("value.\(field.name)", type: field.type, schema: schema)),")
+        }
+        lines.append("    ])")
         lines.append("}")
     }
 
@@ -91,16 +107,20 @@ public enum SwiftChannelGenerator {
         swiftType: String,
         fields: [ValueField],
         schema: BridgeSchema,
+        access: String,
         into lines: inout [String]
     ) {
-        lines.append("private func \(fnName)(from json: BridgeJSONValue) throws -> \(swiftType) {")
-        lines.append("    guard case .object(let map) = json else { throw BridgeJSONError.expectedObject(\"\(swiftType)\") }")
-        for field in fields {
-            let decodeExpr = swiftDecodeField(key: field.name, type: field.type, schema: schema)
-            lines.append("    let \(field.name) = \(decodeExpr)")
+        lines.append("\(declaration(access)) \(fnName)(_ json: JSONValue) throws -> \(swiftType) {")
+        lines.append("    let map = try json.bridgeObject(\"\(swiftType)\")")
+        if fields.isEmpty {
+            lines.append("    _ = map")
         }
-        let initArgs = fields.map { "\($0.name): \($0.name)" }.joined(separator: ", ")
-        lines.append("    return \(swiftType)(\(initArgs))")
+        lines.append("    return \(swiftType)(")
+        for (idx, field) in fields.enumerated() {
+            let comma = idx < fields.count - 1 ? "," : ""
+            lines.append("        \(field.name): \(swiftDecodeField(key: field.name, type: field.type, schema: schema))\(comma)")
+        }
+        lines.append("    )")
         lines.append("}")
     }
 
@@ -109,41 +129,31 @@ public enum SwiftChannelGenerator {
         swiftType: String,
         spec: EnumSpec,
         schema: BridgeSchema,
+        access: String,
+        forceTaggedObject: Bool = false,
         into lines: inout [String]
     ) {
-        lines.append("private func \(fnName)(_ value: \(swiftType), into writer: inout BridgeJSONWriter) {")
-        if let rawType = spec.rawType {
-            let write = rawType == .int ? "writeInt" : "writeString"
-            lines.append("    writer.\(write)(value.rawValue)")
+        lines.append("\(declaration(access)) \(fnName)(_ value: \(swiftType)) -> JSONValue {")
+        if let rawType = spec.rawType, !forceTaggedObject {
+            lines.append(rawType == .int ? "    .number(String(value.rawValue))" : "    .string(value.rawValue)")
             lines.append("}")
             return
         }
         lines.append("    switch value {")
-        if spec.isSimple {
-            for c in spec.cases {
-                lines.append("    case .\(c.name):")
-                lines.append("        writer.writeString(\"\(c.name)\")")
-            }
-        } else {
-            for c in spec.cases {
-                if c.params.isEmpty {
-                    lines.append("    case .\(c.name):")
-                    lines.append("        writer.beginObject()")
-                    lines.append("        writer.key(\"kind\", isFirst: true)")
-                    lines.append("        writer.writeString(\"\(c.name)\")")
-                    lines.append("        writer.endObject()")
-                } else {
-                    let bindings = c.params.map { "let \($0.name)" }.joined(separator: ", ")
-                    lines.append("    case .\(c.name)(\(bindings)):")
-                    lines.append("        writer.beginObject()")
-                    lines.append("        writer.key(\"kind\", isFirst: true)")
-                    lines.append("        writer.writeString(\"\(c.name)\")")
-                    for p in c.params {
-                        lines.append("        writer.key(\"\(p.name)\", isFirst: false)")
-                        lines.append("        \(swiftEncodeExpr(p.name, type: p.type, schema: schema))")
-                    }
-                    lines.append("        writer.endObject()")
+        for c in spec.cases {
+            if spec.isSimple && !forceTaggedObject {
+                lines.append("    case .\(c.name): return .string(\"\(c.name)\")")
+            } else if c.params.isEmpty {
+                lines.append("    case .\(c.name): return .object([\"kind\": .string(\"\(c.name)\")])")
+            } else {
+                let bindings = c.params.map { "let \($0.name)" }.joined(separator: ", ")
+                lines.append("    case .\(c.name)(\(bindings)):")
+                lines.append("        return .object([")
+                lines.append("            \"kind\": .string(\"\(c.name)\"),")
+                for p in c.params {
+                    lines.append("            \"\(p.name)\": \(swiftEncodeExpr(p.name, type: p.type, schema: schema)),")
                 }
+                lines.append("        ])")
             }
         }
         lines.append("    }")
@@ -155,17 +165,18 @@ public enum SwiftChannelGenerator {
         swiftType: String,
         spec: EnumSpec,
         schema: BridgeSchema,
+        access: String,
         forceTaggedObject: Bool = false,
         into lines: inout [String]
     ) {
-        lines.append("private func \(fnName)(from json: BridgeJSONValue) throws -> \(swiftType) {")
+        lines.append("\(declaration(access)) \(fnName)(_ json: JSONValue) throws -> \(swiftType) {")
         if let rawType = spec.rawType, !forceTaggedObject {
-            let read = rawType == .int ? "try json.asInt()" : "try json.asString()"
+            let read = rawType == .int ? "try json.bridgeInteger(Int.self)" : "try json.bridgeString()"
             lines.append("    let raw = \(read)")
-            lines.append("    guard let value = \(swiftType)(rawValue: raw) else { throw BridgeJSONError.unknownCase(String(describing: raw)) }")
+            lines.append("    guard let value = \(swiftType)(rawValue: raw) else { throw BridgeJSONError.unknownCase(String(raw)) }")
             lines.append("    return value")
         } else if spec.isSimple && !forceTaggedObject {
-            lines.append("    guard case .string(let raw) = json else { throw BridgeJSONError.expectedString(\"\(swiftType)\") }")
+            lines.append("    let raw = try json.bridgeString()")
             lines.append("    switch raw {")
             for c in spec.cases {
                 lines.append("    case \"\(c.name)\": return .\(c.name)")
@@ -173,25 +184,23 @@ public enum SwiftChannelGenerator {
             lines.append("    default: throw BridgeJSONError.unknownCase(raw)")
             lines.append("    }")
         } else {
-            lines.append("    guard case .object(let map) = json, case .string(let kind)? = map[\"kind\"] else {")
-            lines.append("        throw BridgeJSONError.expectedObject(\"\(swiftType)\")")
-            lines.append("    }")
+            lines.append("    let map = try json.bridgeObject(\"\(swiftType)\")")
+            lines.append("    let kind = try bridgeField(map, \"kind\").bridgeString()")
             lines.append("    switch kind {")
             for c in spec.cases {
                 if c.params.isEmpty {
                     lines.append("    case \"\(c.name)\": return .\(c.name)")
                 } else {
-                    lines.append("    case \"\(c.name)\":")
-                    for p in c.params {
-                        lines.append("        let \(p.name) = \(swiftDecodeField(key: p.name, type: p.type, schema: schema))")
-                    }
                     let args = c.params.map { p -> String in
-                        if let label = p.label {
-                            return "\(label): \(p.name)"
-                        }
-                        return p.name
-                    }.joined(separator: ", ")
-                    lines.append("        return .\(c.name)(\(args))")
+                        let decode = swiftDecodeField(key: p.name, type: p.type, schema: schema)
+                        return p.label.map { "\($0): \(decode)" } ?? decode
+                    }
+                    lines.append("    case \"\(c.name)\":")
+                    lines.append("        return .\(c.name)(")
+                    for (idx, arg) in args.enumerated() {
+                        lines.append("            \(arg)\(idx < args.count - 1 ? "," : "")")
+                    }
+                    lines.append("        )")
                 }
             }
             lines.append("    default: throw BridgeJSONError.unknownCase(kind)")

@@ -1,6 +1,6 @@
 import { ReactScreen } from "../../support/react-screen";
 import type { ChannelHandle, ChannelViewBridge } from "../../support/swift";
-import type { TodoListViewAction, TodoListViewState } from "../../support/generated/view-state";
+import type { Int64, TodoListViewAction, TodoListViewState } from "../../support/generated/view-state";
 import { TodoListView } from "./view";
 
 function send(handle: ChannelHandle, action: TodoListViewAction): void {
@@ -25,7 +25,8 @@ export class TodoListAdapter implements ChannelViewBridge {
         isLoading={state.isLoading}
         errorMessage={state.errorMessage}
         notice={state.notice}
-        onSelect={(id) => send(handle, { kind: "todoTapped", id })}
+        // 순수 뷰는 상태에서 받은 id를 그대로 돌려준다. 브랜드만 다시 붙인다.
+        onSelect={(id) => send(handle, { kind: "todoTapped", id: id as Int64 })}
         onRetry={() => send(handle, { kind: "retryTapped" })}
         onFileReceived={(name, text) => send(handle, { kind: "fileReceived", name, text })}
       />

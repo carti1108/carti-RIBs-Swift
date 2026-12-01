@@ -32,10 +32,10 @@ struct UnsupportedTypeTests {
         #expect(error?.description.contains(reason) == true)
     }
 
-    @Test func 문자열이아닌키의딕셔너리가상태에있을때_스키마를만들면_키타입오류를내는지() {
+    @Test func 컬렉션키의딕셔너리가상태에있을때_스키마를만들면_키타입오류를내는지() {
         // when / then
-        #expect(throws: BridgeGenError.unsupportedDictionaryKey(context: "ProbeViewState.field", keyType: "Int")) {
-            try parse(stateField: "[Int: String]")
+        #expect(throws: BridgeGenError.unsupportedDictionaryKey(context: "ProbeViewState.field", keyType: "[Int]")) {
+            try parse(stateField: "[[Int]: String]")
         }
     }
 

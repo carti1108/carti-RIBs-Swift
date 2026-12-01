@@ -46,6 +46,8 @@ let package = Package(
         .target(
             name: "BridgeGenCore",
             dependencies: [
+                // `--type-map` JSON을 Foundation 없이 읽는다.
+                "RIBsChannel",
                 .product(name: "SwiftParser", package: "swift-syntax"),
                 .product(name: "SwiftSyntax", package: "swift-syntax"),
             ]
@@ -81,7 +83,7 @@ let package = Package(
         .testTarget(name: "LoginSharedTests", dependencies: ["LoginShared"], path: "Samples/LoginShared/Tests"),
         // bridge-gen 지원 타입을 모두 담은 계약과, 그 계약에서 생성한 Swift 코덱을 실제로 컴파일해 돌리는 테스트.
         .target(name: "BridgeGenSampleInterface", path: "Tests/BridgeGenFixtures/Sample/Interface"),
-        .testTarget(name: "BridgeGenRoundTripTests", dependencies: ["BridgeGenSampleInterface"]),
+        .testTarget(name: "BridgeGenRoundTripTests", dependencies: ["BridgeGenSampleInterface", "RIBsChannel"]),
     ],
     swiftLanguageModes: [.v6]
 )

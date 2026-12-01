@@ -1,0 +1,13 @@
+[
+  { "kind": "resize", "width": 70000, "height": 1, "scale": 1 },
+  { "kind": "resize", "width": 1, "height": 200, "scale": 1 },
+  { "kind": "resize", "width": -1, "height": 1, "scale": 1 },
+  { "kind": "resize", "width": 1.5, "height": 1, "scale": 1 },
+  { "kind": "setPriority", "value": 3 },
+  { "kind": "setChannel", "value": "push" },
+  { "kind": "transfer", "amount": "1", "to": 5 },
+  { "kind": "transfer", "amount": "1", "to": "9223372036854775808" },
+  { "kind": "transfer", "amount": "12abc", "to": "1" },
+  { "kind": "resize", "width": 1, "scale": 1 },
+  { "kind": "explode" }
+]

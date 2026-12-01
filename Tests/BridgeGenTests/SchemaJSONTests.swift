@@ -33,7 +33,7 @@ struct SchemaJSONTests {
               "hasChildSlots": false,
               "stateFields": [
                 { "name": "items", "type": { "array": { "named": "Item" } } },
-                { "name": "counts", "type": { "dictionary": { "named": "Level" } } }
+                { "name": "counts", "type": { "dictionary": { "key": { "primitive": "String" }, "value": { "named": "Level" } } } }
               ],
               "actions": [
                 { "name": "select", "params": [{ "label": null, "name": "index", "type": { "primitive": "Int" } }] },

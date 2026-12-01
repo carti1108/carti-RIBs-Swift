@@ -37,7 +37,8 @@ export class LoggedInAdapter implements ChannelViewBridge {
     this.#screen.render((handle) => (
       <LoggedInView
         userName={state.userName}
-        sessionSeconds={state.sessionSeconds}
+        // 경과 초라 number 범위를 넘지 않는다.
+        sessionSeconds={Number(state.sessionSeconds)}
         onLogout={() => send(handle, { kind: "logoutTapped" })}
       >
         {content ? <ChildSlot content={content} /> : null}

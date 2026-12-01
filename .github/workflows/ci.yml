@@ -39,6 +39,7 @@ jobs:
               - 'Package.swift'
               - 'Sources/**'
               - 'Plugins/**'
+              - 'Fixtures/**'
               - '!**/*.md'
             library:
               - *all
@@ -108,6 +109,20 @@ jobs:
       - name: TodoModular 공유 패키지 빌드·테스트
         working-directory: Samples/TodoModular/Shared
         run: swift build && swift test
+      # 체크인한 샘플 생성물이 지금 생성기 출력과 같은지 본다(#43).
+      - name: 샘플 bridge-gen 생성물 확인
+        run: |
+          S=Samples/TodoModular
+          A="--features-dir $S/Shared/Features --core-dir $S/Shared/Core/Sources"
+          swift run bridge-gen $A --check \
+            --swift-out $S/Web/Sources/TodoModularWeb/Generated/BridgeCodec.swift \
+            --ts-out $S/Web/support/generated/view-state.ts
+          swift run bridge-gen $A --check \
+            --extra-import FeatureLoggedInAndroid --extra-import FeatureLoggedOutAndroid \
+            --extra-import FeatureTodoDetailAndroid --extra-import FeatureTodoListAndroid \
+            --swift-out $S/Android/swift/Sources/TodoModularBridge/Generated/BridgeCodec.swift \
+            --kotlin-out $S/Android/bridge/src/main/kotlin/com/carti/ribs/samples/todomodular/generated/BridgeModels.kt \
+            --kotlin-package com.carti.ribs.samples.todomodular.generated
 
   # 공개 API 덤프 비교(ADR-0011). 덤프 표현은 Xcode의 Swift 버전에 따라 달라질 수 있어(docs/building.md)
   # 덤프를 만든 Xcode와 러너의 Xcode가 다르면 API가 같아도 실패한다.
@@ -155,6 +170,7 @@ jobs:
         run: |
           swift package --swift-sdk "$WASM_SDK" js
           npm ci
+          npm run test:wire
           npm run test:e2e
       - name: WebLogin e2e
         working-directory: Samples/WebLogin
@@ -267,6 +283,9 @@ jobs:
         run: |
           (cd Samples/TodoModular/Android && ./gradlew assembleDebug assembleDebugAndroidTest -PswiftAbis=x86_64)
           (cd Samples/AndroidLogin && ./gradlew assembleDebug assembleDebugAndroidTest -PswiftAbis=x86_64)
+      - name: wire 픽스처 Kotlin 테스트
+        working-directory: Samples/TodoModular/Android
+        run: ./gradlew :bridge:testDebugUnitTest -PswiftAbis=x86_64
       - name: KVM 허용
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

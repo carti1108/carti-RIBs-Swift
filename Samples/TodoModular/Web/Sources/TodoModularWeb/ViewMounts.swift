@@ -13,8 +13,8 @@ enum ViewMounts {
         LoggedOutWebViewFactory {
             channel.makeScreen(
                 feature: "LoggedOut",
-                encodeState: { AppChannel.json(encodeLoggedOutViewStateJSON($0)) },
-                decodeAction: { try decodeLoggedOutViewActionJSON($0.serialized) }
+                encodeState: encodeLoggedOutViewState,
+                decodeAction: decodeLoggedOutViewAction
             )
         }
     }

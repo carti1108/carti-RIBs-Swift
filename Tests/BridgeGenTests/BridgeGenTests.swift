@@ -43,7 +43,7 @@ struct BridgeGenTests {
         let swiftCode = SwiftChannelGenerator.generate(schema: schema)
         #expect(swiftCode.contains("func encodeTodoListViewStateJSON(_ value: TodoListViewState) -> String"))
         #expect(swiftCode.contains("func decodeTodoListViewActionJSON(_ json: String) throws -> TodoListViewAction"))
-        #expect(swiftCode.contains("case .string(let kind)? = map[\"kind\"]"))
+        #expect(swiftCode.contains("let kind = try bridgeField(map, \"kind\").bridgeString()"))
 
         let tsCode = TypeScriptGenerator.generate(schema: schema)
         #expect(tsCode.contains("export type Todo = {"))
