@@ -10,7 +10,9 @@ public enum TypeScriptGenerator {
             switch spec {
             case .enum(let e):
                 if e.isSimple {
-                    let cases = e.cases.map { "\"\($0.name)\"" }.joined(separator: " | ")
+                    let cases = e.cases.map { c in
+                        e.rawType == .int ? e.wireValue(of: c) : "\"\(e.wireValue(of: c))\""
+                    }.joined(separator: " | ")
                     lines.append("export type \(tsName) = \(cases);")
                 } else {
                     lines.append("export type \(tsName) =")
@@ -61,12 +63,23 @@ public enum TypeScriptGenerator {
     private static func tsType(_ type: BridgeType, schema: BridgeSchema) -> String {
         switch type {
         case .primitive(.bool): return "boolean"
-        case .primitive(.int), .primitive(.int64), .primitive(.double): return "number"
-        case .primitive(.string): return "string"
+        // Date는 epoch 밀리초 숫자다.
+        case .primitive(.int), .primitive(.int8), .primitive(.int16), .primitive(.int32), .primitive(.int64),
+             .primitive(.uint8), .primitive(.uint16), .primitive(.uint32),
+             .primitive(.float), .primitive(.double), .primitive(.date):
+            return "number"
+        // URL·UUID는 문자열, Data는 Base64 문자열이다.
+        case .primitive(.string), .primitive(.url), .primitive(.uuid), .primitive(.data): return "string"
         case .optional(let inner): return "\(tsType(inner, schema: schema)) | null"
-        case .array(let inner): return "\(tsType(inner, schema: schema))[]"
+        case .array(let inner), .set(let inner): return "\(wrapUnion(tsType(inner, schema: schema)))[]"
+        case .dictionary(let inner): return "Record<string, \(tsType(inner, schema: schema))>"
         case .named(let fullName): return tsTypeName(for: fullName)
         }
+    }
+
+    /// `string | null`처럼 유니언이면 배열 표기 앞에 괄호로 묶는다.
+    private static func wrapUnion(_ type: String) -> String {
+        type.contains(" | ") ? "(\(type))" : type
     }
 
     private static func tsTypeName(for fullName: String) -> String {

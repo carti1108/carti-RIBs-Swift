@@ -75,6 +75,9 @@ let package = Package(
         // new-rib이 만든 뼈대를 임시 패키지에서 실제로 빌드·테스트한다.
         .testTarget(name: "NewRibTests"),
         .testTarget(name: "LoginSharedTests", dependencies: ["LoginShared"], path: "Samples/LoginShared/Tests"),
+        // bridge-gen 지원 타입을 모두 담은 계약과, 그 계약에서 생성한 Swift 코덱을 실제로 컴파일해 돌리는 테스트.
+        .target(name: "BridgeGenSampleInterface", path: "Tests/BridgeGenFixtures/Sample/Interface"),
+        .testTarget(name: "BridgeGenRoundTripTests", dependencies: ["BridgeGenSampleInterface"]),
     ],
     swiftLanguageModes: [.v6]
 )

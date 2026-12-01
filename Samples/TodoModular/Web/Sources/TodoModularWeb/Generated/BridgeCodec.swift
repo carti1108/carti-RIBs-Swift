@@ -14,6 +14,7 @@ enum BridgeJSONError: Error {
     case expectedArray(String)
     case missingField(String)
     case unknownCase(String)
+    case invalidValue(String)
 }
 
 private struct BridgeJSONWriter {
@@ -32,6 +33,7 @@ private struct BridgeJSONWriter {
     mutating func writeBool(_ v: Bool) { result.append(v ? "true" : "false") }
     mutating func writeInt(_ v: Int) { result.append(String(v)) }
     mutating func writeInt64(_ v: Int64) { result.append(String(v)) }
+    mutating func writeInteger<T: FixedWidthInteger>(_ v: T) { result.append(String(v)) }
     mutating func writeDouble(_ v: Double) { result.append(String(v)) }
 
     mutating func writeString(_ s: String) {
@@ -62,6 +64,16 @@ private struct BridgeJSONWriter {
             writeItem(item, &self)
         }
         result.append("]")
+    }
+
+    /// 키 순서를 고정하려고 키를 정렬해 쓴다.
+    mutating func writeObject<T>(_ items: [String: T], writeItem: (T, inout BridgeJSONWriter) -> Void) {
+        result.append("{")
+        for (i, key) in items.keys.sorted().enumerated() {
+            self.key(key, isFirst: i == 0)
+            writeItem(items[key]!, &self)
+        }
+        result.append("}")
     }
 }
 
@@ -100,6 +112,17 @@ private enum BridgeJSONValue: Equatable {
 
     func asArray() throws -> [BridgeJSONValue] {
         guard case .array(let v) = self else { throw BridgeJSONError.expectedArray("Array") }
+        return v
+    }
+
+    func asObject() throws -> [String: BridgeJSONValue] {
+        guard case .object(let v) = self else { throw BridgeJSONError.expectedObject("Dictionary") }
+        return v
+    }
+
+    /// 범위를 벗어나거나 정수가 아니면 실패한다(손실 변환 금지).
+    func asInteger<T: FixedWidthInteger>(_ type: T.Type) throws -> T {
+        guard case .number(let raw) = self, let v = T(raw) else { throw BridgeJSONError.expectedNumber(String(describing: T.self)) }
         return v
     }
 }

@@ -13,19 +13,25 @@ public struct FeatureInput: Sendable {
     }
 }
 
+/// 모델 소스에서 모은 타입 선언. 파싱은 화면 계약이 닿을 때 한다.
+enum TypeDeclaration {
+    case `struct`(StructDeclSyntax)
+    case `enum`(EnumDeclSyntax)
+}
+
 public enum ContractParser {
     public static func parseSchema(
         features inputs: [FeatureInput],
         modelSources: [String],
         extraImports: [String] = []
     ) throws -> BridgeSchema {
-        var rawTypes: [String: NamedTypeSpec] = [:]
+        var declarations: [String: TypeDeclaration] = [:]
         var imports: Set<String> = Set(extraImports)
 
         for source in modelSources {
             let tree = Parser.parse(source: source)
             collectImports(from: tree, into: &imports)
-            try collectNamedTypes(in: tree.statements, scope: [], into: &rawTypes)
+            collectNamedTypes(in: tree.statements, scope: [], into: &declarations)
         }
 
         var parsedFeatures: [FeatureSpec] = []
@@ -33,18 +39,20 @@ public enum ContractParser {
             let tree = Parser.parse(source: input.interfaceSource)
             collectImports(from: tree, into: &imports)
             imports.insert(input.interfaceModule)
-            try collectNamedTypes(in: tree.statements, scope: [], into: &rawTypes)
+            collectNamedTypes(in: tree.statements, scope: [], into: &declarations)
 
             let stateName = "\(input.featureName)ViewState"
             let actionName = "\(input.featureName)ViewAction"
             let controllableName = "\(input.featureName)ViewControllable"
 
-            guard case .struct(let stateSpec) = rawTypes[stateName] else {
+            guard case .struct(let stateDecl) = declarations[stateName] else {
                 throw BridgeGenError.missingViewState(feature: input.featureName)
             }
-            guard case .enum(let actionSpec) = rawTypes[actionName] else {
+            guard case .enum(let actionDecl) = declarations[actionName] else {
                 throw BridgeGenError.missingViewAction(feature: input.featureName)
             }
+            let stateSpec = try parseStruct(stateDecl, fullName: stateName)
+            let actionSpec = try parseEnum(actionDecl, fullName: actionName)
 
             let hasChildSlots = findProtocol(named: controllableName, in: tree.statements)?
                 .memberBlock.members.contains { $0.decl.is(FunctionDeclSyntax.self) } ?? false
@@ -55,7 +63,7 @@ public enum ContractParser {
                     type: try resolveType(
                         field.type,
                         scope: [stateName],
-                        available: rawTypes,
+                        available: declarations,
                         context: "\(input.featureName).\(field.name)"
                     )
                 )
@@ -71,7 +79,7 @@ public enum ContractParser {
                             type: try resolveType(
                                 p.type,
                                 scope: [actionName],
-                                available: rawTypes,
+                                available: declarations,
                                 context: "\(input.featureName).\(c.name).\(p.name)"
                             )
                         )
@@ -99,20 +107,21 @@ public enum ContractParser {
             switch type {
             case .primitive:
                 return
-            case .optional(let inner), .array(let inner):
+            case .optional(let inner), .array(let inner), .set(let inner), .dictionary(let inner):
                 try visitType(inner, context: context)
             case .named(let fullName):
                 if usedTypes[fullName] != nil || visiting.contains(fullName) { return }
-                guard let spec = rawTypes[fullName] else {
+                guard let declaration = declarations[fullName] else {
                     throw BridgeGenError.unresolvedType(context: context, typeName: fullName)
                 }
+                let spec = try parse(declaration, fullName: fullName)
                 visiting.insert(fullName)
                 let scope = fullName.split(separator: ".").map(String.init)
                 let resolvedSpec: NamedTypeSpec
                 switch spec {
                 case .struct(let s):
                     let fields = try s.fields.map { f -> ValueField in
-                        let resolved = try resolveType(f.type, scope: scope, available: rawTypes, context: "\(fullName).\(f.name)")
+                        let resolved = try resolveType(f.type, scope: scope, available: declarations, context: "\(fullName).\(f.name)")
                         try visitType(resolved, context: "\(fullName).\(f.name)")
                         return ValueField(name: f.name, type: resolved)
                     }
@@ -120,13 +129,13 @@ public enum ContractParser {
                 case .enum(let e):
                     let cases = try e.cases.map { c -> EnumCaseSpec in
                         let params = try c.params.map { p -> EnumParam in
-                            let resolved = try resolveType(p.type, scope: scope, available: rawTypes, context: "\(fullName).\(c.name).\(p.name)")
+                            let resolved = try resolveType(p.type, scope: scope, available: declarations, context: "\(fullName).\(c.name).\(p.name)")
                             try visitType(resolved, context: "\(fullName).\(c.name).\(p.name)")
                             return EnumParam(label: p.label, name: p.name, type: resolved)
                         }
-                        return EnumCaseSpec(name: c.name, params: params)
+                        return EnumCaseSpec(name: c.name, params: params, rawValue: c.rawValue)
                     }
-                    resolvedSpec = .enum(EnumSpec(fullName: e.fullName, simpleName: e.simpleName, cases: cases))
+                    resolvedSpec = .enum(EnumSpec(fullName: e.fullName, simpleName: e.simpleName, cases: cases, rawType: e.rawType))
                 }
                 visiting.remove(fullName)
                 usedTypes[fullName] = resolvedSpec
@@ -175,41 +184,59 @@ public enum ContractParser {
     private static func collectNamedTypes(
         in statements: CodeBlockItemListSyntax,
         scope: [String],
-        into target: inout [String: NamedTypeSpec]
-    ) throws {
+        into target: inout [String: TypeDeclaration]
+    ) {
         for item in statements {
-            try collectDecl(Syntax(item.item), scope: scope, into: &target)
+            collectDecl(Syntax(item.item), scope: scope, into: &target)
         }
     }
 
     private static func collectMemberTypes(
         in members: MemberBlockItemListSyntax,
         scope: [String],
-        into target: inout [String: NamedTypeSpec]
-    ) throws {
+        into target: inout [String: TypeDeclaration]
+    ) {
         for member in members {
-            try collectDecl(Syntax(member.decl), scope: scope, into: &target)
+            collectDecl(Syntax(member.decl), scope: scope, into: &target)
         }
     }
 
+    /// 선언만 모은다. 필드·case는 화면 계약에서 닿을 때 `parse(_:fullName:)`가 해석한다.
     private static func collectDecl(
         _ syntax: Syntax,
         scope: [String],
-        into target: inout [String: NamedTypeSpec]
-    ) throws {
+        into target: inout [String: TypeDeclaration]
+    ) {
         if let structDecl = syntax.as(StructDeclSyntax.self) {
             let name = structDecl.name.text
-            let fullName = (scope + [name]).joined(separator: ".")
-            let fields = try parseStructFields(structDecl, context: fullName)
-            target[fullName] = .struct(StructSpec(fullName: fullName, simpleName: name, fields: fields))
-            try collectMemberTypes(in: structDecl.memberBlock.members, scope: scope + [name], into: &target)
+            target[(scope + [name]).joined(separator: ".")] = .struct(structDecl)
+            collectMemberTypes(in: structDecl.memberBlock.members, scope: scope + [name], into: &target)
         } else if let enumDecl = syntax.as(EnumDeclSyntax.self) {
             let name = enumDecl.name.text
-            let fullName = (scope + [name]).joined(separator: ".")
-            let cases = try parseEnumCases(enumDecl, context: fullName)
-            target[fullName] = .enum(EnumSpec(fullName: fullName, simpleName: name, cases: cases))
-            try collectMemberTypes(in: enumDecl.memberBlock.members, scope: scope + [name], into: &target)
+            target[(scope + [name]).joined(separator: ".")] = .enum(enumDecl)
+            collectMemberTypes(in: enumDecl.memberBlock.members, scope: scope + [name], into: &target)
         }
+    }
+
+    private static func parse(_ declaration: TypeDeclaration, fullName: String) throws -> NamedTypeSpec {
+        switch declaration {
+        case .struct(let decl): .struct(try parseStruct(decl, fullName: fullName))
+        case .enum(let decl): .enum(try parseEnum(decl, fullName: fullName))
+        }
+    }
+
+    private static func parseStruct(_ decl: StructDeclSyntax, fullName: String) throws -> StructSpec {
+        StructSpec(fullName: fullName, simpleName: decl.name.text, fields: try parseStructFields(decl, context: fullName))
+    }
+
+    private static func parseEnum(_ decl: EnumDeclSyntax, fullName: String) throws -> EnumSpec {
+        let rawType = rawType(of: decl)
+        return EnumSpec(
+            fullName: fullName,
+            simpleName: decl.name.text,
+            cases: try parseEnumCases(decl, rawType: rawType, context: fullName),
+            rawType: rawType
+        )
     }
 
     private static func parseStructFields(
@@ -239,6 +266,7 @@ public enum ContractParser {
 
     private static func parseEnumCases(
         _ enumDecl: EnumDeclSyntax,
+        rawType: RawValueType?,
         context: String
     ) throws -> [EnumCaseSpec] {
         var cases: [EnumCaseSpec] = []
@@ -246,6 +274,9 @@ public enum ContractParser {
             guard let caseDecl = member.decl.as(EnumCaseDeclSyntax.self) else { continue }
             for element in caseDecl.elements {
                 let caseName = element.name.text
+                let raw = try rawType.map {
+                    try rawValue(of: element, rawType: $0, previous: cases.last?.rawValue, context: "\(context).\(caseName)")
+                }
                 var params: [EnumParam] = []
                 if let paramList = element.parameterClause?.parameters {
                     for (idx, param) in paramList.enumerated() {
@@ -257,7 +288,7 @@ public enum ContractParser {
                         params.append(EnumParam(label: label, name: paramName, type: type))
                     }
                 }
-                cases.append(EnumCaseSpec(name: caseName, params: params))
+                cases.append(EnumCaseSpec(name: caseName, params: params, rawValue: raw))
             }
         }
         return cases
@@ -270,13 +301,18 @@ public enum ContractParser {
         if let arr = typeSyntax.as(ArrayTypeSyntax.self) {
             return .array(try parseSyntaxType(arr.element, context: context))
         }
+        if let dict = typeSyntax.as(DictionaryTypeSyntax.self) {
+            return try parseDictionary(key: dict.key, value: dict.value, context: context)
+        }
         if let ident = typeSyntax.as(IdentifierTypeSyntax.self) {
             let name = ident.name.text
-            if name == "Optional", let arg = ident.genericArgumentClause?.arguments.first?.argument.as(TypeSyntax.self) {
-                return .optional(try parseSyntaxType(arg, context: context))
-            }
-            if name == "Array", let arg = ident.genericArgumentClause?.arguments.first?.argument.as(TypeSyntax.self) {
-                return .array(try parseSyntaxType(arg, context: context))
+            let genericArgs = ident.genericArgumentClause?.arguments.compactMap { $0.argument.as(TypeSyntax.self) } ?? []
+            switch (name, genericArgs.count) {
+            case ("Optional", 1): return .optional(try parseSyntaxType(genericArgs[0], context: context))
+            case ("Array", 1): return .array(try parseSyntaxType(genericArgs[0], context: context))
+            case ("Set", 1): return .set(try parseSyntaxType(genericArgs[0], context: context))
+            case ("Dictionary", 2): return try parseDictionary(key: genericArgs[0], value: genericArgs[1], context: context)
+            default: break
             }
             if let primitive = BridgePrimitive(rawValue: name) {
                 return .primitive(primitive)
@@ -291,10 +327,52 @@ public enum ContractParser {
         throw BridgeGenError.unsupportedType(context: context, typeName: typeSyntax.trimmedDescription)
     }
 
+    private static func parseDictionary(key: TypeSyntax, value: TypeSyntax, context: String) throws -> BridgeType {
+        guard key.trimmedDescription == BridgePrimitive.string.rawValue else {
+            throw BridgeGenError.unsupportedDictionaryKey(context: context, keyType: key.trimmedDescription)
+        }
+        return .dictionary(try parseSyntaxType(value, context: context))
+    }
+
+    /// `enum X: String`·`enum X: Int`의 raw 타입. Swift 규칙상 raw 타입은 상속 목록 맨 앞이다.
+    private static func rawType(of enumDecl: EnumDeclSyntax) -> RawValueType? {
+        guard let first = enumDecl.inheritanceClause?.inheritedTypes.first?.type.trimmedDescription else { return nil }
+        return RawValueType(rawValue: first)
+    }
+
+    /// case의 raw 값. 생략하면 String은 case 이름, Int는 앞 case 값 + 1(첫 case는 0)이다.
+    private static func rawValue(
+        of element: EnumCaseElementSyntax,
+        rawType: RawValueType,
+        previous: String?,
+        context: String
+    ) throws -> String {
+        guard let expr = element.rawValue?.value else {
+            switch rawType {
+            case .string: return element.name.text
+            case .int: return String((previous.flatMap { Int($0) } ?? -1) + 1)
+            }
+        }
+        switch rawType {
+        case .string:
+            guard let literal = expr.as(StringLiteralExprSyntax.self),
+                  literal.segments.count == 1,
+                  let segment = literal.segments.first?.as(StringSegmentSyntax.self) else {
+                throw BridgeGenError.unsupportedRawValue(context: context, rawValue: expr.trimmedDescription)
+            }
+            return segment.content.text
+        case .int:
+            guard let value = Int(expr.trimmedDescription) else {
+                throw BridgeGenError.unsupportedRawValue(context: context, rawValue: expr.trimmedDescription)
+            }
+            return String(value)
+        }
+    }
+
     private static func resolveType(
         _ type: BridgeType,
         scope: [String],
-        available: [String: NamedTypeSpec],
+        available: [String: TypeDeclaration],
         context: String
     ) throws -> BridgeType {
         switch type {
@@ -304,6 +382,10 @@ public enum ContractParser {
             return .optional(try resolveType(inner, scope: scope, available: available, context: context))
         case .array(let inner):
             return .array(try resolveType(inner, scope: scope, available: available, context: context))
+        case .set(let inner):
+            return .set(try resolveType(inner, scope: scope, available: available, context: context))
+        case .dictionary(let inner):
+            return .dictionary(try resolveType(inner, scope: scope, available: available, context: context))
         case .named(let rawName):
             for end in stride(from: scope.count, through: 0, by: -1) {
                 let candidate = (Array(scope.prefix(end)) + [rawName]).joined(separator: ".")
