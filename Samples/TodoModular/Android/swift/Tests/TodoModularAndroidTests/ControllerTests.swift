@@ -1,5 +1,6 @@
 import FeatureLoggedInAndroid
 import FeatureLoggedOutAndroid
+import RIBsChannel
 import FeatureTodoDetailAndroid
 import FeatureTodoListAndroid
 import RIBs
@@ -15,6 +16,26 @@ private func tree(_ controller: some RibController) throws -> RibState {
     try RibState(decoding: controller.encodedTree)
 }
 
+/// 코덱은 브리지 층에 있어 여기서는 쓰지 않는다. 테스트는 `LoggedOutAndroidScreen.send`로 입력을 넣는다.
+@MainActor
+private final class DiscardingChannelHost: ChannelHost {
+    func send(_ message: String) {}
+}
+
+private struct UnusedActionDecoder: Error {}
+
+@MainActor
+private func makeTestLoggedOutChannelScreen() -> LoggedOutAndroidViewFactory.ChannelScreenMaker {
+    let channel = Channel(host: DiscardingChannelHost())
+    return {
+        channel.makeScreen(
+            feature: "LoggedOut",
+            encodeState: { _ in .null },
+            decodeAction: { _ in throw UnusedActionDecoder() }
+        )
+    }
+}
+
 private func child(_ state: RibState?) -> RibState? { state?["child"]?.stateValue }
 private func kind(_ state: RibState?) -> String? { state?["kind"]?.stringValue }
 private func id(_ state: RibState?) throws -> Int64 { try #require(state?["id"]?.intValue) }
@@ -25,7 +46,7 @@ struct TodoAppControllerTests {
     private let controller: TodoAppController
 
     init() {
-        controller = TodoAppController(authService: auth, clock: ManualClock(), sink: { _ in })
+        controller = TodoAppController(authService: auth, clock: ManualClock(), loggedOutChannelScreen: makeTestLoggedOutChannelScreen(), sink: { _ in })
     }
 
     @Test func startsAtLoggedOutScreen() throws {
@@ -91,7 +112,7 @@ struct TodoAppControllerTests {
         let saved = try #require(controller.saveState())
         controller.stop()
 
-        let restored = TodoAppController(authService: FakeAuthService(), clock: ManualClock(), sink: { _ in })
+        let restored = TodoAppController(authService: FakeAuthService(), clock: ManualClock(), loggedOutChannelScreen: makeTestLoggedOutChannelScreen(), sink: { _ in })
         #expect(restored.start(savedState: saved))
         // 상세는 목록을 불러온 뒤에 열린다(ADR-0032).
         await runCurrent()
@@ -106,7 +127,7 @@ struct TodoAppControllerTests {
 @MainActor
 struct FeatureDemoControllerTests {
     private func makeDemo(_ feature: DemoFeature) -> FeatureDemoController {
-        FeatureDemoController(feature: feature, authService: FakeAuthService(), clock: ManualClock(), sink: { _ in })
+        FeatureDemoController(feature: feature, authService: FakeAuthService(), clock: ManualClock(), loggedOutChannelScreen: makeTestLoggedOutChannelScreen(), sink: { _ in })
     }
 
     @Test(arguments: [

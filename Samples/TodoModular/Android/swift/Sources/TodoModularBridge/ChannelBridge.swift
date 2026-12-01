@@ -1,18 +1,13 @@
 import FeatureLoggedInAndroid
-import FeatureLoggedOutAndroid
 import FeatureTodoDetailAndroid
 import FeatureTodoListAndroid
 
-/// 단일 채널 Android 브리지 라우터.
+/// 화면별 채널 Android 브리지 라우터. LoggedOut은 앱 채널(`AppChannel.swift`, ADR-0037)로 옮겼고 나머지는 #44에서 옮긴다.
 /// `kind` 문자열은 각 피처 `XxxAndroidViewFactory.kind`와 같고, `BridgeCodec.swift`의 인코더/디코더를 부른다.
 @MainActor
 enum AndroidScreenChannel {
     static func attach(screenID: Int64, kind: String, onState: @escaping @MainActor (String) -> Void) {
         switch kind {
-        case "loggedOut":
-            controller?.screen(id: screenID, as: LoggedOutAndroidScreen.self)?.attach {
-                onState(encodeLoggedOutViewStateJSON($0))
-            }
         case "loggedIn":
             controller?.screen(id: screenID, as: LoggedInAndroidScreen.self)?.attach {
                 onState(encodeLoggedInViewStateJSON($0))
@@ -32,8 +27,6 @@ enum AndroidScreenChannel {
 
     static func detach(screenID: Int64, kind: String) {
         switch kind {
-        case "loggedOut":
-            controller?.screen(id: screenID, as: LoggedOutAndroidScreen.self)?.detach()
         case "loggedIn":
             controller?.screen(id: screenID, as: LoggedInAndroidScreen.self)?.detach()
         case "todoList":
@@ -47,9 +40,6 @@ enum AndroidScreenChannel {
 
     static func dispatch(screenID: Int64, kind: String, actionJSON: String) {
         switch kind {
-        case "loggedOut":
-            guard let action = try? decodeLoggedOutViewActionJSON(actionJSON) else { return }
-            controller?.screen(id: screenID, as: LoggedOutAndroidScreen.self)?.send(action)
         case "loggedIn":
             guard let action = try? decodeLoggedInViewActionJSON(actionJSON) else { return }
             controller?.screen(id: screenID, as: LoggedInAndroidScreen.self)?.send(action)

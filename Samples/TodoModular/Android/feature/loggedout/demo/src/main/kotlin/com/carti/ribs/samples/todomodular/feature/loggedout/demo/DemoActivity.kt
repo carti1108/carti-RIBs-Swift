@@ -5,6 +5,7 @@ import com.carti.ribs.samples.todomodular.core.RibActivity
 import com.carti.ribs.samples.todomodular.core.RibTreeStarter
 import com.carti.ribs.samples.todomodular.core.SwiftBridge
 import com.carti.ribs.samples.todomodular.feature.loggedout.adapter.LoggedOutScreen
+import com.carti.ribs.samples.todomodular.feature.loggedout.adapter.loggedOutChannelScreenId
 import com.carti.ribs.samples.todomodular.feature.loggedout.adapter.LOGGED_OUT_KIND
 import org.json.JSONObject
 
@@ -18,7 +19,7 @@ class DemoActivity : RibActivity() {
     @Composable
     override fun FeatureNode(node: JSONObject) {
         when (node.getString("kind")) {
-            LOGGED_OUT_KIND -> LoggedOutScreen(node.getLong("id"))
+            LOGGED_OUT_KIND -> LoggedOutScreen(loggedOutChannelScreenId(node))
             else -> error("Unknown screen kind in LoggedOut demo: ${node.getString("kind")}")
         }
     }
