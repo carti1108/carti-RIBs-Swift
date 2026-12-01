@@ -1,0 +1,2558 @@
+{
+  "ABIRoot": {
+    "kind": "Root",
+    "name": "RIBsChannel",
+    "printedName": "RIBsChannel",
+    "children": [
+      {
+        "kind": "Import",
+        "name": "SwiftOnoneSupport",
+        "printedName": "SwiftOnoneSupport",
+        "declKind": "Import",
+        "moduleName": "RIBsChannel"
+      },
+      {
+        "kind": "Import",
+        "name": "_Concurrency",
+        "printedName": "_Concurrency",
+        "declKind": "Import",
+        "moduleName": "RIBsChannel"
+      },
+      {
+        "kind": "Import",
+        "name": "_StringProcessing",
+        "printedName": "_StringProcessing",
+        "declKind": "Import",
+        "moduleName": "RIBsChannel"
+      },
+      {
+        "kind": "Import",
+        "name": "_SwiftConcurrencyShims",
+        "printedName": "_SwiftConcurrencyShims",
+        "declKind": "Import",
+        "moduleName": "RIBsChannel"
+      },
+      {
+        "kind": "TypeDecl",
+        "name": "ChannelHost",
+        "printedName": "ChannelHost",
+        "children": [
+          {
+            "kind": "Function",
+            "name": "send",
+            "printedName": "send(_:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Void",
+                "printedName": "()"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "String",
+                "printedName": "Swift.String",
+                "usr": "s:SS"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "s:11RIBsChannel0B4HostP4sendyySSF",
+            "mangledName": "$s11RIBsChannel0B4HostP4sendyySSF",
+            "moduleName": "RIBsChannel",
+            "genericSig": "<Self where Self : RIBsChannel.ChannelHost>",
+            "protocolReq": true,
+            "declAttributes": [
+              "Custom"
+            ],
+            "reqNewWitnessTableEntry": true,
+            "funcSelfKind": "NonMutating"
+          }
+        ],
+        "declKind": "Protocol",
+        "usr": "s:11RIBsChannel0B4HostP",
+        "mangledName": "$s11RIBsChannel0B4HostP",
+        "moduleName": "RIBsChannel",
+        "genericSig": "<Self : AnyObject>",
+        "declAttributes": [
+          "Custom"
+        ],
+        "conformances": [
+          {
+            "kind": "Conformance",
+            "name": "Escapable",
+            "printedName": "Escapable",
+            "usr": "s:s9EscapableP",
+            "mangledName": "$ss9EscapableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Copyable",
+            "printedName": "Copyable",
+            "usr": "s:s8CopyableP",
+            "mangledName": "$ss8CopyableP"
+          }
+        ]
+      },
+      {
+        "kind": "TypeDecl",
+        "name": "ChannelError",
+        "printedName": "ChannelError",
+        "children": [
+          {
+            "kind": "Var",
+            "name": "malformed",
+            "printedName": "malformed",
+            "children": [
+              {
+                "kind": "TypeFunc",
+                "name": "Function",
+                "printedName": "(RIBsChannel.ChannelError.Type) -> (RIBsChannel.ChannelMessageError) -> RIBsChannel.ChannelError",
+                "children": [
+                  {
+                    "kind": "TypeFunc",
+                    "name": "Function",
+                    "printedName": "(RIBsChannel.ChannelMessageError) -> RIBsChannel.ChannelError",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "ChannelError",
+                        "printedName": "RIBsChannel.ChannelError",
+                        "usr": "s:11RIBsChannel0B5ErrorO"
+                      },
+                      {
+                        "kind": "TypeNominal",
+                        "name": "ChannelMessageError",
+                        "printedName": "RIBsChannel.ChannelMessageError",
+                        "usr": "s:11RIBsChannel0B12MessageErrorO"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Metatype",
+                    "printedName": "RIBsChannel.ChannelError.Type",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "ChannelError",
+                        "printedName": "RIBsChannel.ChannelError",
+                        "usr": "s:11RIBsChannel0B5ErrorO"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "declKind": "EnumElement",
+            "usr": "s:11RIBsChannel0B5ErrorO9malformedyAcA0b7MessageC0OcACmF",
+            "mangledName": "$s11RIBsChannel0B5ErrorO9malformedyAcA0b7MessageC0OcACmF",
+            "moduleName": "RIBsChannel"
+          },
+          {
+            "kind": "Var",
+            "name": "unexpectedOp",
+            "printedName": "unexpectedOp",
+            "children": [
+              {
+                "kind": "TypeFunc",
+                "name": "Function",
+                "printedName": "(RIBsChannel.ChannelError.Type) -> (Swift.String) -> RIBsChannel.ChannelError",
+                "children": [
+                  {
+                    "kind": "TypeFunc",
+                    "name": "Function",
+                    "printedName": "(Swift.String) -> RIBsChannel.ChannelError",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "ChannelError",
+                        "printedName": "RIBsChannel.ChannelError",
+                        "usr": "s:11RIBsChannel0B5ErrorO"
+                      },
+                      {
+                        "kind": "TypeNominal",
+                        "name": "String",
+                        "printedName": "Swift.String",
+                        "usr": "s:SS"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Metatype",
+                    "printedName": "RIBsChannel.ChannelError.Type",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "ChannelError",
+                        "printedName": "RIBsChannel.ChannelError",
+                        "usr": "s:11RIBsChannel0B5ErrorO"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "declKind": "EnumElement",
+            "usr": "s:11RIBsChannel0B5ErrorO12unexpectedOpyACSScACmF",
+            "mangledName": "$s11RIBsChannel0B5ErrorO12unexpectedOpyACSScACmF",
+            "moduleName": "RIBsChannel"
+          },
+          {
+            "kind": "Var",
+            "name": "invalidAction",
+            "printedName": "invalidAction",
+            "children": [
+              {
+                "kind": "TypeFunc",
+                "name": "Function",
+                "printedName": "(RIBsChannel.ChannelError.Type) -> (Swift.String) -> RIBsChannel.ChannelError",
+                "children": [
+                  {
+                    "kind": "TypeFunc",
+                    "name": "Function",
+                    "printedName": "(Swift.String) -> RIBsChannel.ChannelError",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "ChannelError",
+                        "printedName": "RIBsChannel.ChannelError",
+                        "usr": "s:11RIBsChannel0B5ErrorO"
+                      },
+                      {
+                        "kind": "TypeNominal",
+                        "name": "Tuple",
+                        "printedName": "(screenId: Swift.String)",
+                        "children": [
+                          {
+                            "kind": "TypeNominal",
+                            "name": "String",
+                            "printedName": "Swift.String",
+                            "usr": "s:SS"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Metatype",
+                    "printedName": "RIBsChannel.ChannelError.Type",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "ChannelError",
+                        "printedName": "RIBsChannel.ChannelError",
+                        "usr": "s:11RIBsChannel0B5ErrorO"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "declKind": "EnumElement",
+            "usr": "s:11RIBsChannel0B5ErrorO13invalidActionyACSS_tcACmF",
+            "mangledName": "$s11RIBsChannel0B5ErrorO13invalidActionyACSS_tcACmF",
+            "moduleName": "RIBsChannel"
+          },
+          {
+            "kind": "Function",
+            "name": "__derived_enum_equals",
+            "printedName": "__derived_enum_equals(_:_:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Bool",
+                "printedName": "Swift.Bool",
+                "usr": "s:Sb"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "ChannelError",
+                "printedName": "RIBsChannel.ChannelError",
+                "usr": "s:11RIBsChannel0B5ErrorO"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "ChannelError",
+                "printedName": "RIBsChannel.ChannelError",
+                "usr": "s:11RIBsChannel0B5ErrorO"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "s:11RIBsChannel0B5ErrorO21__derived_enum_equalsySbAC_ACtFZ",
+            "mangledName": "$s11RIBsChannel0B5ErrorO21__derived_enum_equalsySbAC_ACtFZ",
+            "moduleName": "RIBsChannel",
+            "static": true,
+            "implicit": true,
+            "declAttributes": [
+              "Implements",
+              "Semantics"
+            ],
+            "funcSelfKind": "NonMutating"
+          }
+        ],
+        "declKind": "Enum",
+        "usr": "s:11RIBsChannel0B5ErrorO",
+        "mangledName": "$s11RIBsChannel0B5ErrorO",
+        "moduleName": "RIBsChannel",
+        "isEnumExhaustive": true,
+        "conformances": [
+          {
+            "kind": "Conformance",
+            "name": "Copyable",
+            "printedName": "Copyable",
+            "usr": "s:s8CopyableP",
+            "mangledName": "$ss8CopyableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Equatable",
+            "printedName": "Equatable",
+            "usr": "s:SQ",
+            "mangledName": "$sSQ"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Error",
+            "printedName": "Error",
+            "usr": "s:s5ErrorP",
+            "mangledName": "$ss5ErrorP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Escapable",
+            "printedName": "Escapable",
+            "usr": "s:s9EscapableP",
+            "mangledName": "$ss9EscapableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Sendable",
+            "printedName": "Sendable",
+            "usr": "s:s8SendableP",
+            "mangledName": "$ss8SendableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "SendableMetatype",
+            "printedName": "SendableMetatype",
+            "usr": "s:s16SendableMetatypeP",
+            "mangledName": "$ss16SendableMetatypeP"
+          }
+        ]
+      },
+      {
+        "kind": "TypeDecl",
+        "name": "Channel",
+        "printedName": "Channel",
+        "children": [
+          {
+            "kind": "Constructor",
+            "name": "init",
+            "printedName": "init(host:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Channel",
+                "printedName": "RIBsChannel.Channel",
+                "usr": "s:11RIBsChannel0B0C"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "ChannelHost",
+                "printedName": "any RIBsChannel.ChannelHost",
+                "usr": "s:11RIBsChannel0B4HostP"
+              }
+            ],
+            "declKind": "Constructor",
+            "usr": "s:11RIBsChannel0B0C4hostAcA0B4Host_p_tcfc",
+            "mangledName": "$s11RIBsChannel0B0C4hostAcA0B4Host_p_tcfc",
+            "moduleName": "RIBsChannel",
+            "declAttributes": [
+              "Custom"
+            ],
+            "init_kind": "Designated"
+          },
+          {
+            "kind": "Function",
+            "name": "makeScreen",
+            "printedName": "makeScreen(feature:encodeState:decodeAction:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "ChannelScreen",
+                "printedName": "RIBsChannel.ChannelScreen<State, Action>",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "GenericTypeParam",
+                    "printedName": "State"
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "GenericTypeParam",
+                    "printedName": "Action"
+                  }
+                ],
+                "usr": "s:11RIBsChannel0B6ScreenC"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "String",
+                "printedName": "Swift.String",
+                "usr": "s:SS"
+              },
+              {
+                "kind": "TypeFunc",
+                "name": "Function",
+                "printedName": "(State) -> RIBsChannel.JSONValue",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "JSONValue",
+                    "printedName": "RIBsChannel.JSONValue",
+                    "usr": "s:11RIBsChannel9JSONValueO"
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "GenericTypeParam",
+                    "printedName": "State"
+                  }
+                ]
+              },
+              {
+                "kind": "TypeFunc",
+                "name": "Function",
+                "printedName": "(RIBsChannel.JSONValue) throws -> Action",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "GenericTypeParam",
+                    "printedName": "Action"
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "JSONValue",
+                    "printedName": "RIBsChannel.JSONValue",
+                    "usr": "s:11RIBsChannel9JSONValueO"
+                  }
+                ]
+              }
+            ],
+            "declKind": "Func",
+            "usr": "s:11RIBsChannel0B0C10makeScreen7feature11encodeState12decodeActionAA0bD0Cyxq_GSS_AA9JSONValueOxcq_ALKctr0_lF",
+            "mangledName": "$s11RIBsChannel0B0C10makeScreen7feature11encodeState12decodeActionAA0bD0Cyxq_GSS_AA9JSONValueOxcq_ALKctr0_lF",
+            "moduleName": "RIBsChannel",
+            "genericSig": "<State, Action>",
+            "declAttributes": [
+              "Final",
+              "Custom"
+            ],
+            "funcSelfKind": "NonMutating"
+          },
+          {
+            "kind": "Function",
+            "name": "receive",
+            "printedName": "receive(_:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Void",
+                "printedName": "()"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "String",
+                "printedName": "Swift.String",
+                "usr": "s:SS"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "s:11RIBsChannel0B0C7receiveyySSAA0B5ErrorOYKF",
+            "mangledName": "$s11RIBsChannel0B0C7receiveyySSAA0B5ErrorOYKF",
+            "moduleName": "RIBsChannel",
+            "declAttributes": [
+              "Final",
+              "Custom"
+            ],
+            "throwing": true,
+            "funcSelfKind": "NonMutating"
+          }
+        ],
+        "declKind": "Class",
+        "usr": "s:11RIBsChannel0B0C",
+        "mangledName": "$s11RIBsChannel0B0C",
+        "moduleName": "RIBsChannel",
+        "declAttributes": [
+          "Final",
+          "Custom"
+        ],
+        "conformances": [
+          {
+            "kind": "Conformance",
+            "name": "Copyable",
+            "printedName": "Copyable",
+            "usr": "s:s8CopyableP",
+            "mangledName": "$ss8CopyableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Escapable",
+            "printedName": "Escapable",
+            "usr": "s:s9EscapableP",
+            "mangledName": "$ss9EscapableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Sendable",
+            "printedName": "Sendable",
+            "usr": "s:s8SendableP",
+            "mangledName": "$ss8SendableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "SendableMetatype",
+            "printedName": "SendableMetatype",
+            "usr": "s:s16SendableMetatypeP",
+            "mangledName": "$ss16SendableMetatypeP"
+          }
+        ]
+      },
+      {
+        "kind": "TypeDecl",
+        "name": "ChannelScreen",
+        "printedName": "ChannelScreen",
+        "children": [
+          {
+            "kind": "Var",
+            "name": "id",
+            "printedName": "id",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "String",
+                "printedName": "Swift.String",
+                "usr": "s:SS"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "s:11RIBsChannel0B6ScreenC2idSSvp",
+            "mangledName": "$s11RIBsChannel0B6ScreenC2idSSvp",
+            "moduleName": "RIBsChannel",
+            "declAttributes": [
+              "Final",
+              "HasStorage",
+              "Custom"
+            ],
+            "isLet": true,
+            "hasStorage": true,
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "String",
+                    "printedName": "Swift.String",
+                    "usr": "s:SS"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:11RIBsChannel0B6ScreenC2idSSvg",
+                "mangledName": "$s11RIBsChannel0B6ScreenC2idSSvg",
+                "moduleName": "RIBsChannel",
+                "genericSig": "<State, Action>",
+                "implicit": true,
+                "declAttributes": [
+                  "Final",
+                  "Transparent"
+                ],
+                "accessorKind": "get"
+              }
+            ]
+          },
+          {
+            "kind": "Var",
+            "name": "feature",
+            "printedName": "feature",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "String",
+                "printedName": "Swift.String",
+                "usr": "s:SS"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "s:11RIBsChannel0B6ScreenC7featureSSvp",
+            "mangledName": "$s11RIBsChannel0B6ScreenC7featureSSvp",
+            "moduleName": "RIBsChannel",
+            "declAttributes": [
+              "Final",
+              "HasStorage",
+              "Custom"
+            ],
+            "isLet": true,
+            "hasStorage": true,
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "String",
+                    "printedName": "Swift.String",
+                    "usr": "s:SS"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:11RIBsChannel0B6ScreenC7featureSSvg",
+                "mangledName": "$s11RIBsChannel0B6ScreenC7featureSSvg",
+                "moduleName": "RIBsChannel",
+                "genericSig": "<State, Action>",
+                "implicit": true,
+                "declAttributes": [
+                  "Final",
+                  "Transparent"
+                ],
+                "accessorKind": "get"
+              }
+            ]
+          },
+          {
+            "kind": "Var",
+            "name": "onAction",
+            "printedName": "onAction",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Optional",
+                "printedName": "((Action) -> Swift.Void)?",
+                "children": [
+                  {
+                    "kind": "TypeFunc",
+                    "name": "Function",
+                    "printedName": "(Action) -> Swift.Void",
+                    "children": [
+                      {
+                        "kind": "TypeNameAlias",
+                        "name": "Void",
+                        "printedName": "Swift.Void",
+                        "children": [
+                          {
+                            "kind": "TypeNominal",
+                            "name": "Void",
+                            "printedName": "()"
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "TypeNominal",
+                        "name": "GenericTypeParam",
+                        "printedName": "Action"
+                      }
+                    ]
+                  }
+                ],
+                "usr": "s:Sq"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "s:11RIBsChannel0B6ScreenC8onActionyq_cSgvp",
+            "mangledName": "$s11RIBsChannel0B6ScreenC8onActionyq_cSgvp",
+            "moduleName": "RIBsChannel",
+            "declAttributes": [
+              "HasInitialValue",
+              "Final",
+              "HasStorage",
+              "Custom"
+            ],
+            "hasStorage": true,
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Optional",
+                    "printedName": "((Action) -> Swift.Void)?",
+                    "children": [
+                      {
+                        "kind": "TypeFunc",
+                        "name": "Function",
+                        "printedName": "(Action) -> Swift.Void",
+                        "children": [
+                          {
+                            "kind": "TypeNameAlias",
+                            "name": "Void",
+                            "printedName": "Swift.Void",
+                            "children": [
+                              {
+                                "kind": "TypeNominal",
+                                "name": "Void",
+                                "printedName": "()"
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "TypeNominal",
+                            "name": "GenericTypeParam",
+                            "printedName": "Action"
+                          }
+                        ]
+                      }
+                    ],
+                    "usr": "s:Sq"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:11RIBsChannel0B6ScreenC8onActionyq_cSgvg",
+                "mangledName": "$s11RIBsChannel0B6ScreenC8onActionyq_cSgvg",
+                "moduleName": "RIBsChannel",
+                "genericSig": "<State, Action>",
+                "implicit": true,
+                "declAttributes": [
+                  "Final",
+                  "Transparent"
+                ],
+                "accessorKind": "get"
+              },
+              {
+                "kind": "Accessor",
+                "name": "Set",
+                "printedName": "Set()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Void",
+                    "printedName": "()"
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Optional",
+                    "printedName": "((Action) -> Swift.Void)?",
+                    "children": [
+                      {
+                        "kind": "TypeFunc",
+                        "name": "Function",
+                        "printedName": "(Action) -> Swift.Void",
+                        "children": [
+                          {
+                            "kind": "TypeNameAlias",
+                            "name": "Void",
+                            "printedName": "Swift.Void",
+                            "children": [
+                              {
+                                "kind": "TypeNominal",
+                                "name": "Void",
+                                "printedName": "()"
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "TypeNominal",
+                            "name": "GenericTypeParam",
+                            "printedName": "Action"
+                          }
+                        ]
+                      }
+                    ],
+                    "usr": "s:Sq"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:11RIBsChannel0B6ScreenC8onActionyq_cSgvs",
+                "mangledName": "$s11RIBsChannel0B6ScreenC8onActionyq_cSgvs",
+                "moduleName": "RIBsChannel",
+                "genericSig": "<State, Action>",
+                "implicit": true,
+                "declAttributes": [
+                  "Final",
+                  "Transparent"
+                ],
+                "accessorKind": "set"
+              }
+            ]
+          },
+          {
+            "kind": "Var",
+            "name": "isMounted",
+            "printedName": "isMounted",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Bool",
+                "printedName": "Swift.Bool",
+                "usr": "s:Sb"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "s:11RIBsChannel0B6ScreenC9isMountedSbvp",
+            "mangledName": "$s11RIBsChannel0B6ScreenC9isMountedSbvp",
+            "moduleName": "RIBsChannel",
+            "declAttributes": [
+              "HasInitialValue",
+              "Final",
+              "SetterAccess",
+              "HasStorage",
+              "Custom"
+            ],
+            "hasStorage": true,
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Bool",
+                    "printedName": "Swift.Bool",
+                    "usr": "s:Sb"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:11RIBsChannel0B6ScreenC9isMountedSbvg",
+                "mangledName": "$s11RIBsChannel0B6ScreenC9isMountedSbvg",
+                "moduleName": "RIBsChannel",
+                "genericSig": "<State, Action>",
+                "implicit": true,
+                "declAttributes": [
+                  "Final",
+                  "Transparent"
+                ],
+                "accessorKind": "get"
+              }
+            ]
+          },
+          {
+            "kind": "Function",
+            "name": "mount",
+            "printedName": "mount()",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Void",
+                "printedName": "()"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "s:11RIBsChannel0B6ScreenC5mountyyF",
+            "mangledName": "$s11RIBsChannel0B6ScreenC5mountyyF",
+            "moduleName": "RIBsChannel",
+            "genericSig": "<State, Action>",
+            "declAttributes": [
+              "Final",
+              "Custom"
+            ],
+            "funcSelfKind": "NonMutating"
+          },
+          {
+            "kind": "Function",
+            "name": "render",
+            "printedName": "render(_:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Void",
+                "printedName": "()"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "GenericTypeParam",
+                "printedName": "State"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "s:11RIBsChannel0B6ScreenC6renderyyxF",
+            "mangledName": "$s11RIBsChannel0B6ScreenC6renderyyxF",
+            "moduleName": "RIBsChannel",
+            "genericSig": "<State, Action>",
+            "declAttributes": [
+              "Final",
+              "Custom"
+            ],
+            "funcSelfKind": "NonMutating"
+          },
+          {
+            "kind": "Function",
+            "name": "unmount",
+            "printedName": "unmount()",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Void",
+                "printedName": "()"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "s:11RIBsChannel0B6ScreenC7unmountyyF",
+            "mangledName": "$s11RIBsChannel0B6ScreenC7unmountyyF",
+            "moduleName": "RIBsChannel",
+            "genericSig": "<State, Action>",
+            "declAttributes": [
+              "Final",
+              "Custom"
+            ],
+            "funcSelfKind": "NonMutating"
+          }
+        ],
+        "declKind": "Class",
+        "usr": "s:11RIBsChannel0B6ScreenC",
+        "mangledName": "$s11RIBsChannel0B6ScreenC",
+        "moduleName": "RIBsChannel",
+        "genericSig": "<State, Action>",
+        "declAttributes": [
+          "Final",
+          "Custom"
+        ],
+        "hasMissingDesignatedInitializers": true,
+        "conformances": [
+          {
+            "kind": "Conformance",
+            "name": "Copyable",
+            "printedName": "Copyable",
+            "usr": "s:s8CopyableP",
+            "mangledName": "$ss8CopyableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Escapable",
+            "printedName": "Escapable",
+            "usr": "s:s9EscapableP",
+            "mangledName": "$ss9EscapableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Sendable",
+            "printedName": "Sendable",
+            "usr": "s:s8SendableP",
+            "mangledName": "$ss8SendableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "SendableMetatype",
+            "printedName": "SendableMetatype",
+            "usr": "s:s16SendableMetatypeP",
+            "mangledName": "$ss16SendableMetatypeP"
+          }
+        ]
+      },
+      {
+        "kind": "TypeDecl",
+        "name": "ChannelMessage",
+        "printedName": "ChannelMessage",
+        "children": [
+          {
+            "kind": "Var",
+            "name": "mount",
+            "printedName": "mount",
+            "children": [
+              {
+                "kind": "TypeFunc",
+                "name": "Function",
+                "printedName": "(RIBsChannel.ChannelMessage.Type) -> (Swift.String, Swift.String, Swift.String?, Swift.String?) -> RIBsChannel.ChannelMessage",
+                "children": [
+                  {
+                    "kind": "TypeFunc",
+                    "name": "Function",
+                    "printedName": "(Swift.String, Swift.String, Swift.String?, Swift.String?) -> RIBsChannel.ChannelMessage",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "ChannelMessage",
+                        "printedName": "RIBsChannel.ChannelMessage",
+                        "usr": "s:11RIBsChannel0B7MessageO"
+                      },
+                      {
+                        "kind": "TypeNominal",
+                        "name": "Tuple",
+                        "printedName": "(screenId: Swift.String, feature: Swift.String, parentId: Swift.String?, slot: Swift.String?)",
+                        "children": [
+                          {
+                            "kind": "TypeNominal",
+                            "name": "String",
+                            "printedName": "Swift.String",
+                            "usr": "s:SS"
+                          },
+                          {
+                            "kind": "TypeNominal",
+                            "name": "String",
+                            "printedName": "Swift.String",
+                            "usr": "s:SS"
+                          },
+                          {
+                            "kind": "TypeNominal",
+                            "name": "Optional",
+                            "printedName": "Swift.String?",
+                            "children": [
+                              {
+                                "kind": "TypeNominal",
+                                "name": "String",
+                                "printedName": "Swift.String",
+                                "usr": "s:SS"
+                              }
+                            ],
+                            "usr": "s:Sq"
+                          },
+                          {
+                            "kind": "TypeNominal",
+                            "name": "Optional",
+                            "printedName": "Swift.String?",
+                            "children": [
+                              {
+                                "kind": "TypeNominal",
+                                "name": "String",
+                                "printedName": "Swift.String",
+                                "usr": "s:SS"
+                              }
+                            ],
+                            "usr": "s:Sq"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Metatype",
+                    "printedName": "RIBsChannel.ChannelMessage.Type",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "ChannelMessage",
+                        "printedName": "RIBsChannel.ChannelMessage",
+                        "usr": "s:11RIBsChannel0B7MessageO"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "declKind": "EnumElement",
+            "usr": "s:11RIBsChannel0B7MessageO5mountyACSS_S2SSgAEtcACmF",
+            "mangledName": "$s11RIBsChannel0B7MessageO5mountyACSS_S2SSgAEtcACmF",
+            "moduleName": "RIBsChannel"
+          },
+          {
+            "kind": "Var",
+            "name": "render",
+            "printedName": "render",
+            "children": [
+              {
+                "kind": "TypeFunc",
+                "name": "Function",
+                "printedName": "(RIBsChannel.ChannelMessage.Type) -> (Swift.String, RIBsChannel.JSONValue) -> RIBsChannel.ChannelMessage",
+                "children": [
+                  {
+                    "kind": "TypeFunc",
+                    "name": "Function",
+                    "printedName": "(Swift.String, RIBsChannel.JSONValue) -> RIBsChannel.ChannelMessage",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "ChannelMessage",
+                        "printedName": "RIBsChannel.ChannelMessage",
+                        "usr": "s:11RIBsChannel0B7MessageO"
+                      },
+                      {
+                        "kind": "TypeNominal",
+                        "name": "Tuple",
+                        "printedName": "(screenId: Swift.String, state: RIBsChannel.JSONValue)",
+                        "children": [
+                          {
+                            "kind": "TypeNominal",
+                            "name": "String",
+                            "printedName": "Swift.String",
+                            "usr": "s:SS"
+                          },
+                          {
+                            "kind": "TypeNominal",
+                            "name": "JSONValue",
+                            "printedName": "RIBsChannel.JSONValue",
+                            "usr": "s:11RIBsChannel9JSONValueO"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Metatype",
+                    "printedName": "RIBsChannel.ChannelMessage.Type",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "ChannelMessage",
+                        "printedName": "RIBsChannel.ChannelMessage",
+                        "usr": "s:11RIBsChannel0B7MessageO"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "declKind": "EnumElement",
+            "usr": "s:11RIBsChannel0B7MessageO6renderyACSS_AA9JSONValueOtcACmF",
+            "mangledName": "$s11RIBsChannel0B7MessageO6renderyACSS_AA9JSONValueOtcACmF",
+            "moduleName": "RIBsChannel"
+          },
+          {
+            "kind": "Var",
+            "name": "unmount",
+            "printedName": "unmount",
+            "children": [
+              {
+                "kind": "TypeFunc",
+                "name": "Function",
+                "printedName": "(RIBsChannel.ChannelMessage.Type) -> (Swift.String) -> RIBsChannel.ChannelMessage",
+                "children": [
+                  {
+                    "kind": "TypeFunc",
+                    "name": "Function",
+                    "printedName": "(Swift.String) -> RIBsChannel.ChannelMessage",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "ChannelMessage",
+                        "printedName": "RIBsChannel.ChannelMessage",
+                        "usr": "s:11RIBsChannel0B7MessageO"
+                      },
+                      {
+                        "kind": "TypeNominal",
+                        "name": "Tuple",
+                        "printedName": "(screenId: Swift.String)",
+                        "children": [
+                          {
+                            "kind": "TypeNominal",
+                            "name": "String",
+                            "printedName": "Swift.String",
+                            "usr": "s:SS"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Metatype",
+                    "printedName": "RIBsChannel.ChannelMessage.Type",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "ChannelMessage",
+                        "printedName": "RIBsChannel.ChannelMessage",
+                        "usr": "s:11RIBsChannel0B7MessageO"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "declKind": "EnumElement",
+            "usr": "s:11RIBsChannel0B7MessageO7unmountyACSS_tcACmF",
+            "mangledName": "$s11RIBsChannel0B7MessageO7unmountyACSS_tcACmF",
+            "moduleName": "RIBsChannel"
+          },
+          {
+            "kind": "Var",
+            "name": "request",
+            "printedName": "request",
+            "children": [
+              {
+                "kind": "TypeFunc",
+                "name": "Function",
+                "printedName": "(RIBsChannel.ChannelMessage.Type) -> (Swift.String, Swift.String, Swift.String, RIBsChannel.JSONValue) -> RIBsChannel.ChannelMessage",
+                "children": [
+                  {
+                    "kind": "TypeFunc",
+                    "name": "Function",
+                    "printedName": "(Swift.String, Swift.String, Swift.String, RIBsChannel.JSONValue) -> RIBsChannel.ChannelMessage",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "ChannelMessage",
+                        "printedName": "RIBsChannel.ChannelMessage",
+                        "usr": "s:11RIBsChannel0B7MessageO"
+                      },
+                      {
+                        "kind": "TypeNominal",
+                        "name": "Tuple",
+                        "printedName": "(requestId: Swift.String, port: Swift.String, method: Swift.String, args: RIBsChannel.JSONValue)",
+                        "children": [
+                          {
+                            "kind": "TypeNominal",
+                            "name": "String",
+                            "printedName": "Swift.String",
+                            "usr": "s:SS"
+                          },
+                          {
+                            "kind": "TypeNominal",
+                            "name": "String",
+                            "printedName": "Swift.String",
+                            "usr": "s:SS"
+                          },
+                          {
+                            "kind": "TypeNominal",
+                            "name": "String",
+                            "printedName": "Swift.String",
+                            "usr": "s:SS"
+                          },
+                          {
+                            "kind": "TypeNominal",
+                            "name": "JSONValue",
+                            "printedName": "RIBsChannel.JSONValue",
+                            "usr": "s:11RIBsChannel9JSONValueO"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Metatype",
+                    "printedName": "RIBsChannel.ChannelMessage.Type",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "ChannelMessage",
+                        "printedName": "RIBsChannel.ChannelMessage",
+                        "usr": "s:11RIBsChannel0B7MessageO"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "declKind": "EnumElement",
+            "usr": "s:11RIBsChannel0B7MessageO7requestyACSS_S2SAA9JSONValueOtcACmF",
+            "mangledName": "$s11RIBsChannel0B7MessageO7requestyACSS_S2SAA9JSONValueOtcACmF",
+            "moduleName": "RIBsChannel"
+          },
+          {
+            "kind": "Var",
+            "name": "action",
+            "printedName": "action",
+            "children": [
+              {
+                "kind": "TypeFunc",
+                "name": "Function",
+                "printedName": "(RIBsChannel.ChannelMessage.Type) -> (Swift.String, RIBsChannel.JSONValue) -> RIBsChannel.ChannelMessage",
+                "children": [
+                  {
+                    "kind": "TypeFunc",
+                    "name": "Function",
+                    "printedName": "(Swift.String, RIBsChannel.JSONValue) -> RIBsChannel.ChannelMessage",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "ChannelMessage",
+                        "printedName": "RIBsChannel.ChannelMessage",
+                        "usr": "s:11RIBsChannel0B7MessageO"
+                      },
+                      {
+                        "kind": "TypeNominal",
+                        "name": "Tuple",
+                        "printedName": "(screenId: Swift.String, action: RIBsChannel.JSONValue)",
+                        "children": [
+                          {
+                            "kind": "TypeNominal",
+                            "name": "String",
+                            "printedName": "Swift.String",
+                            "usr": "s:SS"
+                          },
+                          {
+                            "kind": "TypeNominal",
+                            "name": "JSONValue",
+                            "printedName": "RIBsChannel.JSONValue",
+                            "usr": "s:11RIBsChannel9JSONValueO"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Metatype",
+                    "printedName": "RIBsChannel.ChannelMessage.Type",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "ChannelMessage",
+                        "printedName": "RIBsChannel.ChannelMessage",
+                        "usr": "s:11RIBsChannel0B7MessageO"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "declKind": "EnumElement",
+            "usr": "s:11RIBsChannel0B7MessageO6actionyACSS_AA9JSONValueOtcACmF",
+            "mangledName": "$s11RIBsChannel0B7MessageO6actionyACSS_AA9JSONValueOtcACmF",
+            "moduleName": "RIBsChannel"
+          },
+          {
+            "kind": "Var",
+            "name": "response",
+            "printedName": "response",
+            "children": [
+              {
+                "kind": "TypeFunc",
+                "name": "Function",
+                "printedName": "(RIBsChannel.ChannelMessage.Type) -> (Swift.String, RIBsChannel.JSONValue) -> RIBsChannel.ChannelMessage",
+                "children": [
+                  {
+                    "kind": "TypeFunc",
+                    "name": "Function",
+                    "printedName": "(Swift.String, RIBsChannel.JSONValue) -> RIBsChannel.ChannelMessage",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "ChannelMessage",
+                        "printedName": "RIBsChannel.ChannelMessage",
+                        "usr": "s:11RIBsChannel0B7MessageO"
+                      },
+                      {
+                        "kind": "TypeNominal",
+                        "name": "Tuple",
+                        "printedName": "(requestId: Swift.String, result: RIBsChannel.JSONValue)",
+                        "children": [
+                          {
+                            "kind": "TypeNominal",
+                            "name": "String",
+                            "printedName": "Swift.String",
+                            "usr": "s:SS"
+                          },
+                          {
+                            "kind": "TypeNominal",
+                            "name": "JSONValue",
+                            "printedName": "RIBsChannel.JSONValue",
+                            "usr": "s:11RIBsChannel9JSONValueO"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Metatype",
+                    "printedName": "RIBsChannel.ChannelMessage.Type",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "ChannelMessage",
+                        "printedName": "RIBsChannel.ChannelMessage",
+                        "usr": "s:11RIBsChannel0B7MessageO"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "declKind": "EnumElement",
+            "usr": "s:11RIBsChannel0B7MessageO8responseyACSS_AA9JSONValueOtcACmF",
+            "mangledName": "$s11RIBsChannel0B7MessageO8responseyACSS_AA9JSONValueOtcACmF",
+            "moduleName": "RIBsChannel"
+          },
+          {
+            "kind": "Var",
+            "name": "version",
+            "printedName": "version",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Int",
+                "printedName": "Swift.Int",
+                "usr": "s:Si"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "s:11RIBsChannel0B7MessageO7versionSivpZ",
+            "mangledName": "$s11RIBsChannel0B7MessageO7versionSivpZ",
+            "moduleName": "RIBsChannel",
+            "static": true,
+            "declAttributes": [
+              "HasInitialValue",
+              "HasStorage"
+            ],
+            "isLet": true,
+            "hasStorage": true,
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Int",
+                    "printedName": "Swift.Int",
+                    "usr": "s:Si"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:11RIBsChannel0B7MessageO7versionSivgZ",
+                "mangledName": "$s11RIBsChannel0B7MessageO7versionSivgZ",
+                "moduleName": "RIBsChannel",
+                "static": true,
+                "implicit": true,
+                "declAttributes": [
+                  "Transparent"
+                ],
+                "accessorKind": "get"
+              }
+            ]
+          },
+          {
+            "kind": "Var",
+            "name": "op",
+            "printedName": "op",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "String",
+                "printedName": "Swift.String",
+                "usr": "s:SS"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "s:11RIBsChannel0B7MessageO2opSSvp",
+            "mangledName": "$s11RIBsChannel0B7MessageO2opSSvp",
+            "moduleName": "RIBsChannel",
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "String",
+                    "printedName": "Swift.String",
+                    "usr": "s:SS"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:11RIBsChannel0B7MessageO2opSSvg",
+                "mangledName": "$s11RIBsChannel0B7MessageO2opSSvg",
+                "moduleName": "RIBsChannel",
+                "accessorKind": "get"
+              }
+            ]
+          },
+          {
+            "kind": "Function",
+            "name": "encoded",
+            "printedName": "encoded()",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "String",
+                "printedName": "Swift.String",
+                "usr": "s:SS"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "s:11RIBsChannel0B7MessageO7encodedSSyF",
+            "mangledName": "$s11RIBsChannel0B7MessageO7encodedSSyF",
+            "moduleName": "RIBsChannel",
+            "funcSelfKind": "NonMutating"
+          },
+          {
+            "kind": "Function",
+            "name": "decode",
+            "printedName": "decode(_:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "ChannelMessage",
+                "printedName": "RIBsChannel.ChannelMessage",
+                "usr": "s:11RIBsChannel0B7MessageO"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "String",
+                "printedName": "Swift.String",
+                "usr": "s:SS"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "s:11RIBsChannel0B7MessageO6decodeyACSSAA0bC5ErrorOYKFZ",
+            "mangledName": "$s11RIBsChannel0B7MessageO6decodeyACSSAA0bC5ErrorOYKFZ",
+            "moduleName": "RIBsChannel",
+            "static": true,
+            "throwing": true,
+            "funcSelfKind": "NonMutating"
+          },
+          {
+            "kind": "Function",
+            "name": "__derived_enum_equals",
+            "printedName": "__derived_enum_equals(_:_:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Bool",
+                "printedName": "Swift.Bool",
+                "usr": "s:Sb"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "ChannelMessage",
+                "printedName": "RIBsChannel.ChannelMessage",
+                "usr": "s:11RIBsChannel0B7MessageO"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "ChannelMessage",
+                "printedName": "RIBsChannel.ChannelMessage",
+                "usr": "s:11RIBsChannel0B7MessageO"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "s:11RIBsChannel0B7MessageO21__derived_enum_equalsySbAC_ACtFZ",
+            "mangledName": "$s11RIBsChannel0B7MessageO21__derived_enum_equalsySbAC_ACtFZ",
+            "moduleName": "RIBsChannel",
+            "static": true,
+            "implicit": true,
+            "declAttributes": [
+              "Implements",
+              "Semantics"
+            ],
+            "funcSelfKind": "NonMutating"
+          }
+        ],
+        "declKind": "Enum",
+        "usr": "s:11RIBsChannel0B7MessageO",
+        "mangledName": "$s11RIBsChannel0B7MessageO",
+        "moduleName": "RIBsChannel",
+        "isEnumExhaustive": true,
+        "conformances": [
+          {
+            "kind": "Conformance",
+            "name": "Copyable",
+            "printedName": "Copyable",
+            "usr": "s:s8CopyableP",
+            "mangledName": "$ss8CopyableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Equatable",
+            "printedName": "Equatable",
+            "usr": "s:SQ",
+            "mangledName": "$sSQ"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Escapable",
+            "printedName": "Escapable",
+            "usr": "s:s9EscapableP",
+            "mangledName": "$ss9EscapableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Sendable",
+            "printedName": "Sendable",
+            "usr": "s:s8SendableP",
+            "mangledName": "$ss8SendableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "SendableMetatype",
+            "printedName": "SendableMetatype",
+            "usr": "s:s16SendableMetatypeP",
+            "mangledName": "$ss16SendableMetatypeP"
+          }
+        ]
+      },
+      {
+        "kind": "TypeDecl",
+        "name": "ChannelMessageError",
+        "printedName": "ChannelMessageError",
+        "children": [
+          {
+            "kind": "Var",
+            "name": "invalidJSON",
+            "printedName": "invalidJSON",
+            "children": [
+              {
+                "kind": "TypeFunc",
+                "name": "Function",
+                "printedName": "(RIBsChannel.ChannelMessageError.Type) -> RIBsChannel.ChannelMessageError",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "ChannelMessageError",
+                    "printedName": "RIBsChannel.ChannelMessageError",
+                    "usr": "s:11RIBsChannel0B12MessageErrorO"
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Metatype",
+                    "printedName": "RIBsChannel.ChannelMessageError.Type",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "ChannelMessageError",
+                        "printedName": "RIBsChannel.ChannelMessageError",
+                        "usr": "s:11RIBsChannel0B12MessageErrorO"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "declKind": "EnumElement",
+            "usr": "s:11RIBsChannel0B12MessageErrorO11invalidJSONyA2CmF",
+            "mangledName": "$s11RIBsChannel0B12MessageErrorO11invalidJSONyA2CmF",
+            "moduleName": "RIBsChannel"
+          },
+          {
+            "kind": "Var",
+            "name": "expectedObject",
+            "printedName": "expectedObject",
+            "children": [
+              {
+                "kind": "TypeFunc",
+                "name": "Function",
+                "printedName": "(RIBsChannel.ChannelMessageError.Type) -> RIBsChannel.ChannelMessageError",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "ChannelMessageError",
+                    "printedName": "RIBsChannel.ChannelMessageError",
+                    "usr": "s:11RIBsChannel0B12MessageErrorO"
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Metatype",
+                    "printedName": "RIBsChannel.ChannelMessageError.Type",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "ChannelMessageError",
+                        "printedName": "RIBsChannel.ChannelMessageError",
+                        "usr": "s:11RIBsChannel0B12MessageErrorO"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "declKind": "EnumElement",
+            "usr": "s:11RIBsChannel0B12MessageErrorO14expectedObjectyA2CmF",
+            "mangledName": "$s11RIBsChannel0B12MessageErrorO14expectedObjectyA2CmF",
+            "moduleName": "RIBsChannel"
+          },
+          {
+            "kind": "Var",
+            "name": "unsupportedVersion",
+            "printedName": "unsupportedVersion",
+            "children": [
+              {
+                "kind": "TypeFunc",
+                "name": "Function",
+                "printedName": "(RIBsChannel.ChannelMessageError.Type) -> (Swift.String?) -> RIBsChannel.ChannelMessageError",
+                "children": [
+                  {
+                    "kind": "TypeFunc",
+                    "name": "Function",
+                    "printedName": "(Swift.String?) -> RIBsChannel.ChannelMessageError",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "ChannelMessageError",
+                        "printedName": "RIBsChannel.ChannelMessageError",
+                        "usr": "s:11RIBsChannel0B12MessageErrorO"
+                      },
+                      {
+                        "kind": "TypeNominal",
+                        "name": "Optional",
+                        "printedName": "Swift.String?",
+                        "children": [
+                          {
+                            "kind": "TypeNominal",
+                            "name": "String",
+                            "printedName": "Swift.String",
+                            "usr": "s:SS"
+                          }
+                        ],
+                        "usr": "s:Sq"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Metatype",
+                    "printedName": "RIBsChannel.ChannelMessageError.Type",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "ChannelMessageError",
+                        "printedName": "RIBsChannel.ChannelMessageError",
+                        "usr": "s:11RIBsChannel0B12MessageErrorO"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "declKind": "EnumElement",
+            "usr": "s:11RIBsChannel0B12MessageErrorO18unsupportedVersionyACSSSgcACmF",
+            "mangledName": "$s11RIBsChannel0B12MessageErrorO18unsupportedVersionyACSSSgcACmF",
+            "moduleName": "RIBsChannel"
+          },
+          {
+            "kind": "Var",
+            "name": "unknownOp",
+            "printedName": "unknownOp",
+            "children": [
+              {
+                "kind": "TypeFunc",
+                "name": "Function",
+                "printedName": "(RIBsChannel.ChannelMessageError.Type) -> (Swift.String) -> RIBsChannel.ChannelMessageError",
+                "children": [
+                  {
+                    "kind": "TypeFunc",
+                    "name": "Function",
+                    "printedName": "(Swift.String) -> RIBsChannel.ChannelMessageError",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "ChannelMessageError",
+                        "printedName": "RIBsChannel.ChannelMessageError",
+                        "usr": "s:11RIBsChannel0B12MessageErrorO"
+                      },
+                      {
+                        "kind": "TypeNominal",
+                        "name": "String",
+                        "printedName": "Swift.String",
+                        "usr": "s:SS"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Metatype",
+                    "printedName": "RIBsChannel.ChannelMessageError.Type",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "ChannelMessageError",
+                        "printedName": "RIBsChannel.ChannelMessageError",
+                        "usr": "s:11RIBsChannel0B12MessageErrorO"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "declKind": "EnumElement",
+            "usr": "s:11RIBsChannel0B12MessageErrorO9unknownOpyACSScACmF",
+            "mangledName": "$s11RIBsChannel0B12MessageErrorO9unknownOpyACSScACmF",
+            "moduleName": "RIBsChannel"
+          },
+          {
+            "kind": "Var",
+            "name": "missingField",
+            "printedName": "missingField",
+            "children": [
+              {
+                "kind": "TypeFunc",
+                "name": "Function",
+                "printedName": "(RIBsChannel.ChannelMessageError.Type) -> (Swift.String) -> RIBsChannel.ChannelMessageError",
+                "children": [
+                  {
+                    "kind": "TypeFunc",
+                    "name": "Function",
+                    "printedName": "(Swift.String) -> RIBsChannel.ChannelMessageError",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "ChannelMessageError",
+                        "printedName": "RIBsChannel.ChannelMessageError",
+                        "usr": "s:11RIBsChannel0B12MessageErrorO"
+                      },
+                      {
+                        "kind": "TypeNominal",
+                        "name": "String",
+                        "printedName": "Swift.String",
+                        "usr": "s:SS"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Metatype",
+                    "printedName": "RIBsChannel.ChannelMessageError.Type",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "ChannelMessageError",
+                        "printedName": "RIBsChannel.ChannelMessageError",
+                        "usr": "s:11RIBsChannel0B12MessageErrorO"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "declKind": "EnumElement",
+            "usr": "s:11RIBsChannel0B12MessageErrorO12missingFieldyACSScACmF",
+            "mangledName": "$s11RIBsChannel0B12MessageErrorO12missingFieldyACSScACmF",
+            "moduleName": "RIBsChannel"
+          },
+          {
+            "kind": "Function",
+            "name": "__derived_enum_equals",
+            "printedName": "__derived_enum_equals(_:_:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Bool",
+                "printedName": "Swift.Bool",
+                "usr": "s:Sb"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "ChannelMessageError",
+                "printedName": "RIBsChannel.ChannelMessageError",
+                "usr": "s:11RIBsChannel0B12MessageErrorO"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "ChannelMessageError",
+                "printedName": "RIBsChannel.ChannelMessageError",
+                "usr": "s:11RIBsChannel0B12MessageErrorO"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "s:11RIBsChannel0B12MessageErrorO21__derived_enum_equalsySbAC_ACtFZ",
+            "mangledName": "$s11RIBsChannel0B12MessageErrorO21__derived_enum_equalsySbAC_ACtFZ",
+            "moduleName": "RIBsChannel",
+            "static": true,
+            "implicit": true,
+            "declAttributes": [
+              "Implements",
+              "Semantics"
+            ],
+            "funcSelfKind": "NonMutating"
+          }
+        ],
+        "declKind": "Enum",
+        "usr": "s:11RIBsChannel0B12MessageErrorO",
+        "mangledName": "$s11RIBsChannel0B12MessageErrorO",
+        "moduleName": "RIBsChannel",
+        "isEnumExhaustive": true,
+        "conformances": [
+          {
+            "kind": "Conformance",
+            "name": "Copyable",
+            "printedName": "Copyable",
+            "usr": "s:s8CopyableP",
+            "mangledName": "$ss8CopyableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Equatable",
+            "printedName": "Equatable",
+            "usr": "s:SQ",
+            "mangledName": "$sSQ"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Error",
+            "printedName": "Error",
+            "usr": "s:s5ErrorP",
+            "mangledName": "$ss5ErrorP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Escapable",
+            "printedName": "Escapable",
+            "usr": "s:s9EscapableP",
+            "mangledName": "$ss9EscapableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Sendable",
+            "printedName": "Sendable",
+            "usr": "s:s8SendableP",
+            "mangledName": "$ss8SendableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "SendableMetatype",
+            "printedName": "SendableMetatype",
+            "usr": "s:s16SendableMetatypeP",
+            "mangledName": "$ss16SendableMetatypeP"
+          }
+        ]
+      },
+      {
+        "kind": "TypeDecl",
+        "name": "JSONValue",
+        "printedName": "JSONValue",
+        "children": [
+          {
+            "kind": "Var",
+            "name": "null",
+            "printedName": "null",
+            "children": [
+              {
+                "kind": "TypeFunc",
+                "name": "Function",
+                "printedName": "(RIBsChannel.JSONValue.Type) -> RIBsChannel.JSONValue",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "JSONValue",
+                    "printedName": "RIBsChannel.JSONValue",
+                    "usr": "s:11RIBsChannel9JSONValueO"
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Metatype",
+                    "printedName": "RIBsChannel.JSONValue.Type",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "JSONValue",
+                        "printedName": "RIBsChannel.JSONValue",
+                        "usr": "s:11RIBsChannel9JSONValueO"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "declKind": "EnumElement",
+            "usr": "s:11RIBsChannel9JSONValueO4nullyA2CmF",
+            "mangledName": "$s11RIBsChannel9JSONValueO4nullyA2CmF",
+            "moduleName": "RIBsChannel"
+          },
+          {
+            "kind": "Var",
+            "name": "bool",
+            "printedName": "bool",
+            "children": [
+              {
+                "kind": "TypeFunc",
+                "name": "Function",
+                "printedName": "(RIBsChannel.JSONValue.Type) -> (Swift.Bool) -> RIBsChannel.JSONValue",
+                "children": [
+                  {
+                    "kind": "TypeFunc",
+                    "name": "Function",
+                    "printedName": "(Swift.Bool) -> RIBsChannel.JSONValue",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "JSONValue",
+                        "printedName": "RIBsChannel.JSONValue",
+                        "usr": "s:11RIBsChannel9JSONValueO"
+                      },
+                      {
+                        "kind": "TypeNominal",
+                        "name": "Bool",
+                        "printedName": "Swift.Bool",
+                        "usr": "s:Sb"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Metatype",
+                    "printedName": "RIBsChannel.JSONValue.Type",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "JSONValue",
+                        "printedName": "RIBsChannel.JSONValue",
+                        "usr": "s:11RIBsChannel9JSONValueO"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "declKind": "EnumElement",
+            "usr": "s:11RIBsChannel9JSONValueO4boolyACSbcACmF",
+            "mangledName": "$s11RIBsChannel9JSONValueO4boolyACSbcACmF",
+            "moduleName": "RIBsChannel"
+          },
+          {
+            "kind": "Var",
+            "name": "number",
+            "printedName": "number",
+            "children": [
+              {
+                "kind": "TypeFunc",
+                "name": "Function",
+                "printedName": "(RIBsChannel.JSONValue.Type) -> (Swift.String) -> RIBsChannel.JSONValue",
+                "children": [
+                  {
+                    "kind": "TypeFunc",
+                    "name": "Function",
+                    "printedName": "(Swift.String) -> RIBsChannel.JSONValue",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "JSONValue",
+                        "printedName": "RIBsChannel.JSONValue",
+                        "usr": "s:11RIBsChannel9JSONValueO"
+                      },
+                      {
+                        "kind": "TypeNominal",
+                        "name": "String",
+                        "printedName": "Swift.String",
+                        "usr": "s:SS"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Metatype",
+                    "printedName": "RIBsChannel.JSONValue.Type",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "JSONValue",
+                        "printedName": "RIBsChannel.JSONValue",
+                        "usr": "s:11RIBsChannel9JSONValueO"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "declKind": "EnumElement",
+            "usr": "s:11RIBsChannel9JSONValueO6numberyACSScACmF",
+            "mangledName": "$s11RIBsChannel9JSONValueO6numberyACSScACmF",
+            "moduleName": "RIBsChannel"
+          },
+          {
+            "kind": "Var",
+            "name": "string",
+            "printedName": "string",
+            "children": [
+              {
+                "kind": "TypeFunc",
+                "name": "Function",
+                "printedName": "(RIBsChannel.JSONValue.Type) -> (Swift.String) -> RIBsChannel.JSONValue",
+                "children": [
+                  {
+                    "kind": "TypeFunc",
+                    "name": "Function",
+                    "printedName": "(Swift.String) -> RIBsChannel.JSONValue",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "JSONValue",
+                        "printedName": "RIBsChannel.JSONValue",
+                        "usr": "s:11RIBsChannel9JSONValueO"
+                      },
+                      {
+                        "kind": "TypeNominal",
+                        "name": "String",
+                        "printedName": "Swift.String",
+                        "usr": "s:SS"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Metatype",
+                    "printedName": "RIBsChannel.JSONValue.Type",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "JSONValue",
+                        "printedName": "RIBsChannel.JSONValue",
+                        "usr": "s:11RIBsChannel9JSONValueO"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "declKind": "EnumElement",
+            "usr": "s:11RIBsChannel9JSONValueO6stringyACSScACmF",
+            "mangledName": "$s11RIBsChannel9JSONValueO6stringyACSScACmF",
+            "moduleName": "RIBsChannel"
+          },
+          {
+            "kind": "Var",
+            "name": "array",
+            "printedName": "array",
+            "children": [
+              {
+                "kind": "TypeFunc",
+                "name": "Function",
+                "printedName": "(RIBsChannel.JSONValue.Type) -> ([RIBsChannel.JSONValue]) -> RIBsChannel.JSONValue",
+                "children": [
+                  {
+                    "kind": "TypeFunc",
+                    "name": "Function",
+                    "printedName": "([RIBsChannel.JSONValue]) -> RIBsChannel.JSONValue",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "JSONValue",
+                        "printedName": "RIBsChannel.JSONValue",
+                        "usr": "s:11RIBsChannel9JSONValueO"
+                      },
+                      {
+                        "kind": "TypeNominal",
+                        "name": "Array",
+                        "printedName": "[RIBsChannel.JSONValue]",
+                        "children": [
+                          {
+                            "kind": "TypeNominal",
+                            "name": "JSONValue",
+                            "printedName": "RIBsChannel.JSONValue",
+                            "usr": "s:11RIBsChannel9JSONValueO"
+                          }
+                        ],
+                        "usr": "s:Sa"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Metatype",
+                    "printedName": "RIBsChannel.JSONValue.Type",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "JSONValue",
+                        "printedName": "RIBsChannel.JSONValue",
+                        "usr": "s:11RIBsChannel9JSONValueO"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "declKind": "EnumElement",
+            "usr": "s:11RIBsChannel9JSONValueO5arrayyACSayACGcACmF",
+            "mangledName": "$s11RIBsChannel9JSONValueO5arrayyACSayACGcACmF",
+            "moduleName": "RIBsChannel"
+          },
+          {
+            "kind": "Var",
+            "name": "object",
+            "printedName": "object",
+            "children": [
+              {
+                "kind": "TypeFunc",
+                "name": "Function",
+                "printedName": "(RIBsChannel.JSONValue.Type) -> ([Swift.String : RIBsChannel.JSONValue]) -> RIBsChannel.JSONValue",
+                "children": [
+                  {
+                    "kind": "TypeFunc",
+                    "name": "Function",
+                    "printedName": "([Swift.String : RIBsChannel.JSONValue]) -> RIBsChannel.JSONValue",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "JSONValue",
+                        "printedName": "RIBsChannel.JSONValue",
+                        "usr": "s:11RIBsChannel9JSONValueO"
+                      },
+                      {
+                        "kind": "TypeNominal",
+                        "name": "Dictionary",
+                        "printedName": "[Swift.String : RIBsChannel.JSONValue]",
+                        "children": [
+                          {
+                            "kind": "TypeNominal",
+                            "name": "String",
+                            "printedName": "Swift.String",
+                            "usr": "s:SS"
+                          },
+                          {
+                            "kind": "TypeNominal",
+                            "name": "JSONValue",
+                            "printedName": "RIBsChannel.JSONValue",
+                            "usr": "s:11RIBsChannel9JSONValueO"
+                          }
+                        ],
+                        "usr": "s:SD"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Metatype",
+                    "printedName": "RIBsChannel.JSONValue.Type",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "JSONValue",
+                        "printedName": "RIBsChannel.JSONValue",
+                        "usr": "s:11RIBsChannel9JSONValueO"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "declKind": "EnumElement",
+            "usr": "s:11RIBsChannel9JSONValueO6objectyACSDySSACGcACmF",
+            "mangledName": "$s11RIBsChannel9JSONValueO6objectyACSDySSACGcACmF",
+            "moduleName": "RIBsChannel"
+          },
+          {
+            "kind": "Var",
+            "name": "serialized",
+            "printedName": "serialized",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "String",
+                "printedName": "Swift.String",
+                "usr": "s:SS"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "s:11RIBsChannel9JSONValueO10serializedSSvp",
+            "mangledName": "$s11RIBsChannel9JSONValueO10serializedSSvp",
+            "moduleName": "RIBsChannel",
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "String",
+                    "printedName": "Swift.String",
+                    "usr": "s:SS"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:11RIBsChannel9JSONValueO10serializedSSvg",
+                "mangledName": "$s11RIBsChannel9JSONValueO10serializedSSvg",
+                "moduleName": "RIBsChannel",
+                "accessorKind": "get"
+              }
+            ]
+          },
+          {
+            "kind": "Function",
+            "name": "parse",
+            "printedName": "parse(_:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "JSONValue",
+                "printedName": "RIBsChannel.JSONValue",
+                "usr": "s:11RIBsChannel9JSONValueO"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "String",
+                "printedName": "Swift.String",
+                "usr": "s:SS"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "s:11RIBsChannel9JSONValueO5parseyACSSAA9JSONErrorOYKFZ",
+            "mangledName": "$s11RIBsChannel9JSONValueO5parseyACSSAA9JSONErrorOYKFZ",
+            "moduleName": "RIBsChannel",
+            "static": true,
+            "throwing": true,
+            "funcSelfKind": "NonMutating"
+          },
+          {
+            "kind": "Function",
+            "name": "__derived_enum_equals",
+            "printedName": "__derived_enum_equals(_:_:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Bool",
+                "printedName": "Swift.Bool",
+                "usr": "s:Sb"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "JSONValue",
+                "printedName": "RIBsChannel.JSONValue",
+                "usr": "s:11RIBsChannel9JSONValueO"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "JSONValue",
+                "printedName": "RIBsChannel.JSONValue",
+                "usr": "s:11RIBsChannel9JSONValueO"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "s:11RIBsChannel9JSONValueO21__derived_enum_equalsySbAC_ACtFZ",
+            "mangledName": "$s11RIBsChannel9JSONValueO21__derived_enum_equalsySbAC_ACtFZ",
+            "moduleName": "RIBsChannel",
+            "static": true,
+            "implicit": true,
+            "declAttributes": [
+              "Implements",
+              "Semantics"
+            ],
+            "funcSelfKind": "NonMutating"
+          }
+        ],
+        "declKind": "Enum",
+        "usr": "s:11RIBsChannel9JSONValueO",
+        "mangledName": "$s11RIBsChannel9JSONValueO",
+        "moduleName": "RIBsChannel",
+        "isEnumExhaustive": true,
+        "conformances": [
+          {
+            "kind": "Conformance",
+            "name": "Copyable",
+            "printedName": "Copyable",
+            "usr": "s:s8CopyableP",
+            "mangledName": "$ss8CopyableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Equatable",
+            "printedName": "Equatable",
+            "usr": "s:SQ",
+            "mangledName": "$sSQ"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Escapable",
+            "printedName": "Escapable",
+            "usr": "s:s9EscapableP",
+            "mangledName": "$ss9EscapableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Sendable",
+            "printedName": "Sendable",
+            "usr": "s:s8SendableP",
+            "mangledName": "$ss8SendableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "SendableMetatype",
+            "printedName": "SendableMetatype",
+            "usr": "s:s16SendableMetatypeP",
+            "mangledName": "$ss16SendableMetatypeP"
+          }
+        ]
+      },
+      {
+        "kind": "TypeDecl",
+        "name": "JSONError",
+        "printedName": "JSONError",
+        "children": [
+          {
+            "kind": "Var",
+            "name": "invalidJSON",
+            "printedName": "invalidJSON",
+            "children": [
+              {
+                "kind": "TypeFunc",
+                "name": "Function",
+                "printedName": "(RIBsChannel.JSONError.Type) -> RIBsChannel.JSONError",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "JSONError",
+                    "printedName": "RIBsChannel.JSONError",
+                    "usr": "s:11RIBsChannel9JSONErrorO"
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Metatype",
+                    "printedName": "RIBsChannel.JSONError.Type",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "JSONError",
+                        "printedName": "RIBsChannel.JSONError",
+                        "usr": "s:11RIBsChannel9JSONErrorO"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "declKind": "EnumElement",
+            "usr": "s:11RIBsChannel9JSONErrorO11invalidJSONyA2CmF",
+            "mangledName": "$s11RIBsChannel9JSONErrorO11invalidJSONyA2CmF",
+            "moduleName": "RIBsChannel"
+          },
+          {
+            "kind": "Function",
+            "name": "__derived_enum_equals",
+            "printedName": "__derived_enum_equals(_:_:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Bool",
+                "printedName": "Swift.Bool",
+                "usr": "s:Sb"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "JSONError",
+                "printedName": "RIBsChannel.JSONError",
+                "usr": "s:11RIBsChannel9JSONErrorO"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "JSONError",
+                "printedName": "RIBsChannel.JSONError",
+                "usr": "s:11RIBsChannel9JSONErrorO"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "s:11RIBsChannel9JSONErrorO21__derived_enum_equalsySbAC_ACtFZ",
+            "mangledName": "$s11RIBsChannel9JSONErrorO21__derived_enum_equalsySbAC_ACtFZ",
+            "moduleName": "RIBsChannel",
+            "static": true,
+            "implicit": true,
+            "declAttributes": [
+              "Implements",
+              "Semantics"
+            ],
+            "funcSelfKind": "NonMutating"
+          },
+          {
+            "kind": "Function",
+            "name": "hash",
+            "printedName": "hash(into:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Void",
+                "printedName": "()"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "Hasher",
+                "printedName": "Swift.Hasher",
+                "paramValueOwnership": "InOut",
+                "usr": "s:s6HasherV"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "s:11RIBsChannel9JSONErrorO4hash4intoys6HasherVz_tF",
+            "mangledName": "$s11RIBsChannel9JSONErrorO4hash4intoys6HasherVz_tF",
+            "moduleName": "RIBsChannel",
+            "implicit": true,
+            "funcSelfKind": "NonMutating"
+          },
+          {
+            "kind": "Var",
+            "name": "hashValue",
+            "printedName": "hashValue",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Int",
+                "printedName": "Swift.Int",
+                "usr": "s:Si"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "s:11RIBsChannel9JSONErrorO9hashValueSivp",
+            "mangledName": "$s11RIBsChannel9JSONErrorO9hashValueSivp",
+            "moduleName": "RIBsChannel",
+            "implicit": true,
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Int",
+                    "printedName": "Swift.Int",
+                    "usr": "s:Si"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:11RIBsChannel9JSONErrorO9hashValueSivg",
+                "mangledName": "$s11RIBsChannel9JSONErrorO9hashValueSivg",
+                "moduleName": "RIBsChannel",
+                "implicit": true,
+                "accessorKind": "get"
+              }
+            ]
+          }
+        ],
+        "declKind": "Enum",
+        "usr": "s:11RIBsChannel9JSONErrorO",
+        "mangledName": "$s11RIBsChannel9JSONErrorO",
+        "moduleName": "RIBsChannel",
+        "isEnumExhaustive": true,
+        "conformances": [
+          {
+            "kind": "Conformance",
+            "name": "Copyable",
+            "printedName": "Copyable",
+            "usr": "s:s8CopyableP",
+            "mangledName": "$ss8CopyableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Equatable",
+            "printedName": "Equatable",
+            "usr": "s:SQ",
+            "mangledName": "$sSQ"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Error",
+            "printedName": "Error",
+            "usr": "s:s5ErrorP",
+            "mangledName": "$ss5ErrorP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Escapable",
+            "printedName": "Escapable",
+            "usr": "s:s9EscapableP",
+            "mangledName": "$ss9EscapableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Hashable",
+            "printedName": "Hashable",
+            "usr": "s:SH",
+            "mangledName": "$sSH"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Sendable",
+            "printedName": "Sendable",
+            "usr": "s:s8SendableP",
+            "mangledName": "$ss8SendableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "SendableMetatype",
+            "printedName": "SendableMetatype",
+            "usr": "s:s16SendableMetatypeP",
+            "mangledName": "$ss16SendableMetatypeP"
+          }
+        ]
+      }
+    ],
+    "json_format_version": 8
+  }
+}

@@ -11,7 +11,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 API_DIR="$ROOT/api"
-MACOS_MODULES=(RIBs RIBsSwiftUI RIBsWeb RIBsAndroid)
+MACOS_MODULES=(RIBs RIBsSwiftUI RIBsWeb RIBsAndroid RIBsChannel)
 IOS_MODULES=(RIBsUIKit)
 MACOS_TARGET="arm64-apple-macosx14.0"
 IOS_TARGET="arm64-apple-ios17.0-simulator"
