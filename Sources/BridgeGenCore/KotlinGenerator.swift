@@ -14,7 +14,7 @@ public enum KotlinGenerator {
             switch spec {
             case .enum(let e):
                 if e.isSimple {
-                    emitSimpleEnum(name: ktName, cases: e.cases, into: &lines)
+                    emitSimpleEnum(name: ktName, spec: e, into: &lines)
                 } else {
                     emitSealedEnum(name: ktName, cases: e.cases, schema: schema, into: &lines)
                 }
@@ -31,18 +31,24 @@ public enum KotlinGenerator {
             lines.append("")
         }
 
+        lines.append(runtimeHelpers)
         return lines.joined(separator: "\n")
     }
 
-    private static func emitSimpleEnum(name: String, cases: [EnumCaseSpec], into lines: inout [String]) {
-        lines.append("enum class \(name)(val rawValue: String) {")
-        for (idx, c) in cases.enumerated() {
-            let sep = idx < cases.count - 1 ? "," : ";"
-            lines.append("    \(pascalCase(c.name))(\"\(c.name)\")\(sep)")
+    /// 단순 enum. wire 값은 raw 값 enum이면 raw 값, 아니면 case 이름이다.
+    private static func emitSimpleEnum(name: String, spec: EnumSpec, into lines: inout [String]) {
+        let isInt = spec.rawType == .int
+        let rawKotlinType = isInt ? "Int" : "String"
+        lines.append("enum class \(name)(val rawValue: \(rawKotlinType)) {")
+        for (idx, c) in spec.cases.enumerated() {
+            let sep = idx < spec.cases.count - 1 ? "," : ";"
+            let wire = spec.wireValue(of: c)
+            let literal = isInt ? wire : "\"\(wire)\""
+            lines.append("    \(pascalCase(c.name))(\(literal))\(sep)")
         }
         lines.append("")
         lines.append("    companion object {")
-        lines.append("        fun fromJsonValue(raw: String): \(name) =")
+        lines.append("        fun fromJsonValue(raw: \(rawKotlinType)): \(name) =")
         lines.append("            entries.firstOrNull { it.rawValue == raw }")
         lines.append("                ?: error(\"Unknown \(name): $raw\")")
         lines.append("    }")
@@ -56,11 +62,17 @@ public enum KotlinGenerator {
             lines.append("    val \(field.name): \(ktType(field.type))\(comma)")
         }
         lines.append(") {")
+        lines.append("    fun toJson(): JSONObject = JSONObject().apply {")
+        for field in fields {
+            lines.append("        put(\"\(field.name)\", \(encodeExpr(field.name, type: field.type, schema: schema, depth: 0)))")
+        }
+        lines.append("    }")
+        lines.append("")
         lines.append("    companion object {")
         lines.append("        fun fromJson(json: JSONObject): \(name) = \(name)(")
         for (idx, field) in fields.enumerated() {
             let comma = idx < fields.count - 1 ? "," : ""
-            let expr = ktDecodeField(field.name, type: field.type, schema: schema)
+            let expr = decodeExpr("json.opt(\"\(field.name)\")", type: field.type, schema: schema, depth: 0)
             lines.append("            \(field.name) = \(expr)\(comma)")
         }
         lines.append("        )")
@@ -88,7 +100,7 @@ public enum KotlinGenerator {
                 lines.append("        override fun toJson(): JSONObject = JSONObject().apply {")
                 lines.append("            put(\"kind\", \"\(c.name)\")")
                 for p in c.params {
-                    lines.append("            put(\"\(p.name)\", \(ktEncodeExpr(p.name, type: p.type, schema: schema)))")
+                    lines.append("            put(\"\(p.name)\", \(encodeExpr(p.name, type: p.type, schema: schema, depth: 0)))")
                 }
                 lines.append("        }")
                 lines.append("    }")
@@ -103,7 +115,7 @@ public enum KotlinGenerator {
                 lines.append("            \"\(c.name)\" -> \(caseName)")
             } else {
                 let args = c.params
-                    .map { "\($0.name) = \(ktDecodeField($0.name, type: $0.type, schema: schema))" }
+                    .map { "\($0.name) = \(decodeExpr("json.opt(\"\($0.name)\")", type: $0.type, schema: schema, depth: 0))" }
                     .joined(separator: ", ")
                 lines.append("            \"\(c.name)\" -> \(caseName)(\(args))")
             }
@@ -114,60 +126,72 @@ public enum KotlinGenerator {
         lines.append("}")
     }
 
-    private static func ktDecodeField(_ key: String, type: BridgeType, schema: BridgeSchema) -> String {
+    /// JSON 값(`Any?`) 식 `expr`을 Kotlin 값으로 바꾸는 식. 중첩 람다 변수는 `depth`로 이름을 나눈다.
+    private static func decodeExpr(_ expr: String, type: BridgeType, schema: BridgeSchema, depth: Int) -> String {
+        let next = depth + 1
         switch type {
-        case .primitive(.bool): return "json.getBoolean(\"\(key)\")"
-        case .primitive(.int): return "json.getInt(\"\(key)\")"
-        case .primitive(.int64): return "json.getLong(\"\(key)\")"
-        case .primitive(.double): return "json.getDouble(\"\(key)\")"
-        case .primitive(.string): return "json.getString(\"\(key)\")"
+        case .primitive(let p):
+            return decodePrimitive(expr, p)
         case .optional(let inner):
-            let nonNull = ktDecodeField(key, type: inner, schema: schema)
-            return "if (json.isNull(\"\(key)\")) null else \(nonNull)"
-        case .array(let element):
-            let itemExpr = ktDecodeArrayElement(element, schema: schema)
-            return "json.getJSONArray(\"\(key)\").let { arr -> List(arr.length()) { i -> \(itemExpr) } }"
+            let v = "v\(depth)"
+            return "\(expr).let { \(v) -> if (bridgeIsNull(\(v))) null else \(decodeExpr(v, type: inner, schema: schema, depth: next)) }"
+        case .array(let inner), .set(let inner):
+            let a = "a\(depth)", i = "i\(depth)"
+            let element = decodeExpr("\(a).get(\(i))", type: inner, schema: schema, depth: next)
+            let list = "(\(expr) as JSONArray).let { \(a) -> List(\(a).length()) { \(i) -> \(element) } }"
+            if case .set = type { return "\(list).toSet()" }
+            return list
+        case .dictionary(let inner):
+            let o = "o\(depth)", k = "k\(depth)"
+            let value = decodeExpr("\(o).get(\(k))", type: inner, schema: schema, depth: next)
+            return "(\(expr) as JSONObject).let { \(o) -> \(o).keys().asSequence().associateWith { \(k) -> \(value) } }"
         case .named(let fullName):
             let ktName = ktTypeName(for: fullName)
             if case .enum(let e) = schema.namedTypes[fullName], e.isSimple {
-                return "\(ktName).fromJsonValue(json.getString(\"\(key)\"))"
+                let raw = e.rawType == .int ? "(\(expr) as Number).toInt()" : "(\(expr) as String)"
+                return "\(ktName).fromJsonValue(\(raw))"
             }
-            return "\(ktName).fromJson(json.getJSONObject(\"\(key)\"))"
+            return "\(ktName).fromJson(\(expr) as JSONObject)"
         }
     }
 
-    private static func ktDecodeArrayElement(_ type: BridgeType, schema: BridgeSchema) -> String {
-        switch type {
-        case .primitive(.bool): return "arr.getBoolean(i)"
-        case .primitive(.int): return "arr.getInt(i)"
-        case .primitive(.int64): return "arr.getLong(i)"
-        case .primitive(.double): return "arr.getDouble(i)"
-        case .primitive(.string): return "arr.getString(i)"
-        case .named(let fullName):
-            let ktName = ktTypeName(for: fullName)
-            if case .enum(let e) = schema.namedTypes[fullName], e.isSimple {
-                return "\(ktName).fromJsonValue(arr.getString(i))"
-            }
-            return "\(ktName).fromJson(arr.getJSONObject(i))"
-        case .optional(let inner):
-            return "if (arr.isNull(i)) null else \(ktDecodeArrayElement(inner, schema: schema))"
-        case .array:
-            return "arr.get(i)"
+    private static func decodePrimitive(_ expr: String, _ p: BridgePrimitive) -> String {
+        switch p {
+        case .bool: "(\(expr) as Boolean)"
+        case .int, .int32: "(\(expr) as Number).toInt()"
+        case .int8: "(\(expr) as Number).toByte()"
+        case .int16: "(\(expr) as Number).toShort()"
+        case .int64, .date: "(\(expr) as Number).toLong()"
+        case .uint8: "(\(expr) as Number).toInt().toUByte()"
+        case .uint16: "(\(expr) as Number).toInt().toUShort()"
+        case .uint32: "(\(expr) as Number).toLong().toUInt()"
+        case .float: "(\(expr) as Number).toFloat()"
+        case .double: "(\(expr) as Number).toDouble()"
+        case .string, .url, .uuid, .data: "(\(expr) as String)"
         }
     }
 
-    private static func ktEncodeExpr(_ expr: String, type: BridgeType, schema: BridgeSchema) -> String {
+    /// Kotlin 값 식 `expr`을 `JSONObject.put`·`JSONArray.put`에 넣을 값으로 바꾸는 식.
+    private static func encodeExpr(_ expr: String, type: BridgeType, schema: BridgeSchema, depth: Int) -> String {
+        let next = depth + 1
         switch type {
+        case .primitive(.uint8), .primitive(.uint16):
+            return "\(expr).toInt()"
+        case .primitive(.uint32):
+            return "\(expr).toLong()"
         case .primitive:
             return expr
         case .optional(let inner):
-            if case .primitive = inner {
-                return "\(expr) ?: JSONObject.NULL"
-            }
-            return "\(expr)?.let { \(ktEncodeExpr("it", type: inner, schema: schema)) } ?: JSONObject.NULL"
-        case .array(let inner):
-            let mapItem = ktEncodeExpr("it", type: inner, schema: schema)
-            return "JSONArray().apply { \(expr).forEach { put(\(mapItem)) } }"
+            let v = "v\(depth)"
+            let converted = encodeExpr(v, type: inner, schema: schema, depth: next)
+            if converted == v { return "\(expr) ?: JSONObject.NULL" }
+            return "\(expr)?.let { \(v) -> \(converted) } ?: JSONObject.NULL"
+        case .array(let inner), .set(let inner):
+            let x = "x\(depth)"
+            return "JSONArray().apply { \(expr).forEach { \(x) -> put(\(encodeExpr(x, type: inner, schema: schema, depth: next))) } }"
+        case .dictionary(let inner):
+            let k = "k\(depth)", x = "x\(depth)"
+            return "JSONObject().apply { \(expr).forEach { (\(k), \(x)) -> put(\(k), \(encodeExpr(x, type: inner, schema: schema, depth: next))) } }"
         case .named(let fullName):
             if case .enum(let e) = schema.namedTypes[fullName], e.isSimple {
                 return "\(expr).rawValue"
@@ -178,14 +202,31 @@ public enum KotlinGenerator {
 
     private static func ktType(_ type: BridgeType) -> String {
         switch type {
-        case .primitive(.bool): return "Boolean"
-        case .primitive(.int): return "Int"
-        case .primitive(.int64): return "Long"
-        case .primitive(.double): return "Double"
-        case .primitive(.string): return "String"
-        case .optional(let inner): return "\(ktType(inner))?"
-        case .array(let inner): return "List<\(ktType(inner))>"
-        case .named(let fullName): return ktTypeName(for: fullName)
+        case .primitive(let p): ktPrimitive(p)
+        case .optional(let inner): "\(ktType(inner))?"
+        case .array(let inner): "List<\(ktType(inner))>"
+        case .set(let inner): "Set<\(ktType(inner))>"
+        case .dictionary(let inner): "Map<String, \(ktType(inner))>"
+        case .named(let fullName): ktTypeName(for: fullName)
+        }
+    }
+
+    private static func ktPrimitive(_ p: BridgePrimitive) -> String {
+        switch p {
+        case .bool: "Boolean"
+        case .int, .int32: "Int"
+        case .int8: "Byte"
+        case .int16: "Short"
+        case .int64: "Long"
+        case .uint8: "UByte"
+        case .uint16: "UShort"
+        case .uint32: "UInt"
+        case .float: "Float"
+        case .double: "Double"
+        case .string: "String"
+        // Date는 epoch 밀리초, URL·UUID·Data는 문자열(absoluteString, uuidString, Base64)이다.
+        case .date: "Long"
+        case .url, .uuid, .data: "String"
         }
     }
 
@@ -198,3 +239,7 @@ public enum KotlinGenerator {
         return first.uppercased() + name.dropFirst()
     }
 }
+
+private let runtimeHelpers = """
+private fun bridgeIsNull(value: Any?): Boolean = value == null || value == JSONObject.NULL
+"""

@@ -9,11 +9,17 @@ data class Todo(
     val title: String,
     val isDone: Boolean
 ) {
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("id", id)
+        put("title", title)
+        put("isDone", isDone)
+    }
+
     companion object {
         fun fromJson(json: JSONObject): Todo = Todo(
-            id = json.getLong("id"),
-            title = json.getString("title"),
-            isDone = json.getBoolean("isDone")
+            id = (json.opt("id") as Number).toLong(),
+            title = (json.opt("title") as String),
+            isDone = (json.opt("isDone") as Boolean)
         )
     }
 }
@@ -22,10 +28,15 @@ data class LoggedInViewState(
     val userName: String,
     val sessionSeconds: Long
 ) {
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("userName", userName)
+        put("sessionSeconds", sessionSeconds)
+    }
+
     companion object {
         fun fromJson(json: JSONObject): LoggedInViewState = LoggedInViewState(
-            userName = json.getString("userName"),
-            sessionSeconds = json.getLong("sessionSeconds")
+            userName = (json.opt("userName") as String),
+            sessionSeconds = (json.opt("sessionSeconds") as Number).toLong()
         )
     }
 }
@@ -53,10 +64,15 @@ data class LoggedOutViewState(
     val errorMessage: String?,
     val isLoading: Boolean
 ) {
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("errorMessage", errorMessage ?: JSONObject.NULL)
+        put("isLoading", isLoading)
+    }
+
     companion object {
         fun fromJson(json: JSONObject): LoggedOutViewState = LoggedOutViewState(
-            errorMessage = if (json.isNull("errorMessage")) null else json.getString("errorMessage"),
-            isLoading = json.getBoolean("isLoading")
+            errorMessage = json.opt("errorMessage").let { v0 -> if (bridgeIsNull(v0)) null else (v0 as String) },
+            isLoading = (json.opt("isLoading") as Boolean)
         )
     }
 }
@@ -75,7 +91,7 @@ sealed interface LoggedOutViewAction {
 
     companion object {
         fun fromJson(json: JSONObject): LoggedOutViewAction = when (val kind = json.getString("kind")) {
-            "loginTapped" -> LoginTapped(rawName = json.getString("rawName"))
+            "loginTapped" -> LoginTapped(rawName = (json.opt("rawName") as String))
             else -> error("Unknown LoggedOutViewAction kind: $kind")
         }
     }
@@ -86,11 +102,17 @@ data class TodoDetailViewState(
     val isDone: Boolean,
     val notice: String?
 ) {
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("title", title)
+        put("isDone", isDone)
+        put("notice", notice ?: JSONObject.NULL)
+    }
+
     companion object {
         fun fromJson(json: JSONObject): TodoDetailViewState = TodoDetailViewState(
-            title = json.getString("title"),
-            isDone = json.getBoolean("isDone"),
-            notice = if (json.isNull("notice")) null else json.getString("notice")
+            title = (json.opt("title") as String),
+            isDone = (json.opt("isDone") as Boolean),
+            notice = json.opt("notice").let { v0 -> if (bridgeIsNull(v0)) null else (v0 as String) }
         )
     }
 }
@@ -117,7 +139,7 @@ sealed interface TodoDetailViewAction {
         fun fromJson(json: JSONObject): TodoDetailViewAction = when (val kind = json.getString("kind")) {
             "toggleDoneTapped" -> ToggleDoneTapped
             "backTapped" -> BackTapped
-            "titleCopied" -> TitleCopied(succeeded = json.getBoolean("succeeded"))
+            "titleCopied" -> TitleCopied(succeeded = (json.opt("succeeded") as Boolean))
             else -> error("Unknown TodoDetailViewAction kind: $kind")
         }
     }
@@ -129,12 +151,19 @@ data class TodoListViewState(
     val errorMessage: String?,
     val notice: String?
 ) {
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("todos", JSONArray().apply { todos.forEach { x0 -> put(x0.toJson()) } })
+        put("isLoading", isLoading)
+        put("errorMessage", errorMessage ?: JSONObject.NULL)
+        put("notice", notice ?: JSONObject.NULL)
+    }
+
     companion object {
         fun fromJson(json: JSONObject): TodoListViewState = TodoListViewState(
-            todos = json.getJSONArray("todos").let { arr -> List(arr.length()) { i -> Todo.fromJson(arr.getJSONObject(i)) } },
-            isLoading = json.getBoolean("isLoading"),
-            errorMessage = if (json.isNull("errorMessage")) null else json.getString("errorMessage"),
-            notice = if (json.isNull("notice")) null else json.getString("notice")
+            todos = (json.opt("todos") as JSONArray).let { a0 -> List(a0.length()) { i0 -> Todo.fromJson(a0.get(i0) as JSONObject) } },
+            isLoading = (json.opt("isLoading") as Boolean),
+            errorMessage = json.opt("errorMessage").let { v0 -> if (bridgeIsNull(v0)) null else (v0 as String) },
+            notice = json.opt("notice").let { v0 -> if (bridgeIsNull(v0)) null else (v0 as String) }
         )
     }
 }
@@ -166,10 +195,12 @@ sealed interface TodoListViewAction {
 
     companion object {
         fun fromJson(json: JSONObject): TodoListViewAction = when (val kind = json.getString("kind")) {
-            "todoTapped" -> TodoTapped(id = json.getLong("id"))
+            "todoTapped" -> TodoTapped(id = (json.opt("id") as Number).toLong())
             "retryTapped" -> RetryTapped
-            "fileReceived" -> FileReceived(name = json.getString("name"), text = json.getString("text"))
+            "fileReceived" -> FileReceived(name = (json.opt("name") as String), text = (json.opt("text") as String))
             else -> error("Unknown TodoListViewAction kind: $kind")
         }
     }
 }
+
+private fun bridgeIsNull(value: Any?): Boolean = value == null || value == JSONObject.NULL

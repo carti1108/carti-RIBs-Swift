@@ -10,6 +10,7 @@ struct Options {
     var tsOut: String?
     var kotlinOut: String?
     var kotlinPackage: String?
+    var schemaOut: String?
     var checkOnly: Bool = false
 }
 
@@ -34,6 +35,7 @@ func parseOptions(_ args: [String]) -> Options? {
         case "--ts-out": options.tsOut = value
         case "--kotlin-out": options.kotlinOut = value
         case "--kotlin-package": options.kotlinPackage = value
+        case "--schema-out": options.schemaOut = value
         default: return nil
         }
         i += 2
@@ -86,7 +88,7 @@ func run() throws -> Int32 {
         Usage: bridge-gen --features-dir <dir> [--core-dir <dir> ...]
           [--module-prefix <prefix>] [--extra-import <module> ...]
           [--swift-out <file>] [--ts-out <file>]
-          [--kotlin-out <file> --kotlin-package <pkg>] [--check]
+          [--kotlin-out <file> --kotlin-package <pkg>] [--schema-out <file>] [--check]
         """
         FileHandle.standardError.write(Data((usage + "\n").utf8))
         return 2
@@ -125,6 +127,12 @@ func run() throws -> Int32 {
     )
 
     var allOk = true
+    if let schemaOut = options.schemaOut {
+        let content = SchemaJSONGenerator.generate(schema: schema)
+        if try !emitOrCheck(path: schemaOut, content: content, checkOnly: options.checkOnly) {
+            allOk = false
+        }
+    }
     if let swiftOut = options.swiftOut {
         let content = SwiftChannelGenerator.generate(schema: schema)
         if try !emitOrCheck(path: swiftOut, content: content, checkOnly: options.checkOnly) {
