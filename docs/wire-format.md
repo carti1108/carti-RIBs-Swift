@@ -1,6 +1,6 @@
-# 채널 wire format v1 (초안)
+# 채널 wire format v1
 
-Web·Android 호스트와 공유 Swift 코어가 주고받는 메시지 형식이다. 결정의 이유는 [ADR-0037](adr/ADR-0037-single-json-channel-per-app.md)에 있다. Swift 구현은 `Sources/RIBsChannel`이다.
+Web·Android 호스트와 공유 Swift 코어가 주고받는 메시지 형식이다. 결정의 이유는 [ADR-0037](adr/ADR-0037-single-json-channel-per-app.md)(채널)과 [ADR-0038](adr/ADR-0038-wire-v1-value-rules.md)(값 규칙)에 있다. Swift 구현은 `Sources/RIBsChannel`과 bridge-gen 생성 코덱이다. 세 언어가 같은 픽스처([Fixtures/wire](../Fixtures/wire/README.md))로 이 형식을 확인한다.
 
 ## 채널
 
@@ -72,23 +72,64 @@ Web·Android 호스트와 공유 Swift 코어가 주고받는 메시지 형식�
 
 ## 값
 
-`state`·`action`·`args`·`result` 안의 값은 bridge-gen이 Swift 타입에서 만든 형식을 따른다.
+`state`·`action`·`args`·`result` 안의 값은 bridge-gen이 Swift 타입에서 만든 형식을 따른다. 원칙은 Swift 타입 하나에 정보를 잃지 않는 wire 형태 하나다. 언어별 타입은 생성기가 정한다.
 
-| Swift | JSON |
-|---|---|
-| `Bool` | `true`/`false` |
-| `Int`, `Int8`~`Int32`, `UInt8`~`UInt32`, `Double`, `Float` | 숫자 |
-| `String`, `URL`, `UUID` | 문자열 |
-| `Date` | epoch 밀리초 숫자 |
-| `Data` | base64 문자열 |
-| `Optional` | 값 또는 `null` |
-| `Array`, `Set` | 배열(`Set`은 원소가 순서를 가지면 정렬) |
-| `[String: V]` | 객체 |
-| struct | 프로퍼티 이름을 키로 한 객체 |
-| raw 값을 명시한 enum | raw 값 |
-| 그 밖의 enum | `{"kind": "케이스 이름", 연관값 이름: 값, …}` |
+| Swift | wire | TS | Kotlin |
+|---|---|---|---|
+| `Bool` | `true`/`false` | `boolean` | `Boolean` |
+| `Int`, `Int8`~`Int32`, `UInt8`~`UInt32` | 정수 숫자 | `number` | `Int`·`Byte`·`Short`·`UByte`·`UShort`·`UInt` |
+| `Int64`, `UInt64` | 10진 문자열 | 브랜드 문자열 `Int64`·`UInt64` | `Long`, `ULong` |
+| `Double`, `Float` | 숫자 | `number` | `Double`, `Float` |
+| `Decimal` | 문자열(`-?[0-9]+(\.[0-9]+)?`) | `string` | `java.math.BigDecimal` |
+| `String` | 문자열 | `string` | `String` |
+| `URL`, `UUID` | 문자열(`absoluteString`, `uuidString`) | `string` | `String` |
+| `Date` | epoch 밀리초 정수 | `number` | `Long` |
+| `Data` | Base64 문자열 | `string` | `String` |
+| `Optional` | 값 또는 `null`. 필드는 없어도 `null`로 본다 | `T \| null` | `T?` |
+| `Array`, `Set` | 배열. `Set`은 원소가 순서를 가지면 정렬 | `T[]` | `List`, `Set` |
+| `[String: V]` | 객체 | `Record<string, V>` | `Map<String, V>` |
+| `[E: V]`, `E`는 String raw 값 enum | 객체(키는 raw 값) | `Partial<Record<E, V>>` | `Map<E, V>` |
+| 그 밖의 키 `[K: V]` | `[{"key": k, "value": v}]`. 키가 순서를 가지면 정렬 | `{ key: K; value: V }[]` | `Map<K, V>` |
+| struct | 프로퍼티 이름을 키로 한 객체 | 객체 타입 | `data class` |
+| raw 값을 명시한 enum | raw 값 | 리터럴 유니언 | `enum class`(`rawValue`) |
+| 연관값 없는 enum | case 이름 문자열 | 리터럴 유니언 | `enum class` |
+| 연관값 enum | `{"kind": "case 이름", 연관값 이름: 값, …}`. 이름 없는 연관값은 `value`(하나)·`arg0`… | 판별 유니언 | `sealed interface` |
+| `--type-map`으로 정한 타입 | 정한 기본형(`string`·`number`·`bool`) | 정한 타입, 없으면 wire 타입 | 정한 타입과 변환 식, 없으면 wire 타입 |
 
-`Int64`·`UInt64`·`Decimal`, 문자열이 아닌 키의 딕셔너리는 #43에서 정한다.
+- 화면 액션(`<Feature>ViewAction`)은 연관값이 없어도 늘 `{"kind": …}` 객체다.
+- 튜플·클로저·프로토콜 타입은 생성 단계에서 오류다. 튜플은 struct로 바꾼다.
+- `Int`는 숫자로 보낸다. TS `number`가 정확히 담는 범위(±2^53)와 Kotlin `Int`(32비트)를 넘는 값이 필요하면 `Int64`를 쓴다.
+- `Double`·`Float`의 NaN·무한대는 JSON에 쓸 수 없다. 인코딩하면 계약 위반으로 멈춘다.
+
+### 디코딩 오류
+
+받은 값이 Swift 타입에 정보를 잃지 않고 들어가지 않으면 디코딩이 실패한다.
+
+- 정수 자리에 소수(`1.5`)나 범위 밖 값, 숫자로 온 `Int64`, 범위 밖 10진 문자열
+- 문법에 맞지 않는 `Decimal`(`12abc`), 잘못된 Base64·UUID·URL
+- 모르는 enum 값·`kind`, 빠진 필드, 같은 키가 두 번 든 `[{key, value}]`
+
+TS 생성물은 타입 선언뿐이라 검사하지 않는다. Kotlin은 `UUID`·`URL`·`Data`를 문자열로 두므로 그 형식은 검사하지 않는다.
+
+### 사용자 타입 매핑 (`--type-map`)
+
+계약에 있는 Swift 타입의 wire 형태와 언어별 타입을 JSON 파일로 정한다. 같은 이름의 선언보다 우선한다.
+
+```json
+{
+  "types": {
+    "Money": {
+      "wire": "string",
+      "swift": { "encode": "$0.text", "decode": "Money(text: $0)" },
+      "ts": "string",
+      "kotlin": { "type": "java.math.BigDecimal", "encode": "$0.toPlainString()", "decode": "java.math.BigDecimal($0)" }
+    }
+  }
+}
+```
+
+- `$0`은 값 자리다. `swift.encode`는 Swift 값 → wire 값(`String`·`Double`·`Bool`), `swift.decode`는 wire 값 → Swift 값 또는 nil(nil이면 디코딩 오류)이다.
+- `ts`·`kotlin`은 선택이다. 없으면 wire 타입(`string`·`number`·`boolean`, `String`·`Double`·`Boolean`)을 그대로 쓴다.
 
 ## 버전 규칙
 
