@@ -13,15 +13,33 @@ public enum ChannelError: Error, Equatable, Sendable {
     case invalidAction(screenId: String)
 }
 
+/// 피처 하나의 채널 코덱. bridge-gen이 피처마다 이 프로토콜을 따르는 타입(`<Feature>ChannelFeature`)을 만든다.
+public protocol ChannelFeature {
+    associatedtype State
+    associatedtype Action
+    /// `mount` 메시지의 `feature`. Swift 피처 이름이다.
+    static var name: String { get }
+    static func encodeState(_ state: State) -> JSONValue
+    static func decodeAction(_ json: JSONValue) throws -> Action
+}
+
 /// 앱당 하나인 채널. 화면 id를 발급하고 들어온 메시지를 화면에 나눠 준다.
 ///
 /// 호스트는 받은 문자열을 메인 스레드에서 `receive(_:)`로 넘긴다. 지금은 `action`만 화면에 보내고,
 /// `response`는 포트 프록시(#45)가 생기기 전까지 받을 곳이 없어 버린다.
+///
+/// 재진입: 호스트로 보내는 중이거나 액션을 전달하는 중에 들어온 액션은 형식만 바로 검사하고,
+/// 전달은 큐에 넣었다가 바깥 작업이 끝난 뒤 들어온 순서대로 한다. 그사이 화면이 내려가면 버린다.
 @MainActor
 public final class Channel {
+    /// 디코딩한 액션을 화면에 넘기는 일. 전달할 때 화면이 아직 올라가 있는지 다시 본다.
+    typealias Delivery = () -> Void
+
     private let host: any ChannelHost
     private var nextScreenNumber = 1
-    private var actionHandlers: [String: (JSONValue) throws -> Void] = [:]
+    private var actionHandlers: [String: (JSONValue) throws -> Delivery] = [:]
+    private var busyDepth = 0
+    private var pendingDeliveries: [Delivery] = []
 
     public init(host: any ChannelHost) {
         self.host = host
@@ -38,6 +56,11 @@ public final class Channel {
         return ChannelScreen(id: id, feature: feature, channel: self, encodeState: encodeState, decodeAction: decodeAction)
     }
 
+    /// bridge-gen이 만든 피처 코덱으로 화면을 만든다.
+    public func makeScreen<Feature: ChannelFeature>(_ feature: Feature.Type) -> ChannelScreen<Feature.State, Feature.Action> {
+        makeScreen(feature: Feature.name, encodeState: Feature.encodeState, decodeAction: Feature.decodeAction)
+    }
+
     /// 호스트가 보낸 메시지 하나를 처리한다. 내려간 화면의 `action`은 버린다.
     public func receive(_ text: String) throws(ChannelError) {
         let message: ChannelMessage
@@ -49,11 +72,14 @@ public final class Channel {
         switch message {
         case let .action(screenId, action):
             guard let handler = actionHandlers[screenId] else { return }
+            let delivery: Delivery
             do {
-                try handler(action)
+                delivery = try handler(action)
             } catch {
                 throw .invalidAction(screenId: screenId)
             }
+            pendingDeliveries.append(delivery)
+            drainIfIdle()
         case .response:
             return
         case .mount, .render, .unmount, .request:
@@ -62,10 +88,23 @@ public final class Channel {
     }
 
     func send(_ message: ChannelMessage) {
+        busyDepth += 1
         host.send(message.encoded())
+        busyDepth -= 1
+        drainIfIdle()
     }
 
-    func add(screenId: String, handler: @escaping (JSONValue) throws -> Void) {
+    /// 바깥 작업이 없을 때만 큐를 비운다. 전달 중 들어온 액션은 같은 루프에서 차례로 처리한다.
+    private func drainIfIdle() {
+        guard busyDepth == 0 else { return }
+        busyDepth += 1
+        while !pendingDeliveries.isEmpty {
+            pendingDeliveries.removeFirst()()
+        }
+        busyDepth -= 1
+    }
+
+    func add(screenId: String, handler: @escaping (JSONValue) throws -> Delivery) {
         actionHandlers[screenId] = handler
     }
 
@@ -110,7 +149,12 @@ public final class ChannelScreen<State, Action> {
         guard !isMounted else { return }
         isMounted = true
         channel.add(screenId: id) { [weak self] json in
-            try self?.deliver(json)
+            guard let self else { return {} }
+            let action = try decodeAction(json)
+            return { [weak self] in
+                guard let self, isMounted else { return }
+                onAction?(action)
+            }
         }
         channel.send(.mount(screenId: id, feature: feature, parentId: nil, slot: nil))
     }
@@ -127,10 +171,5 @@ public final class ChannelScreen<State, Action> {
         isMounted = false
         channel.remove(screenId: id)
         channel.send(.unmount(screenId: id))
-    }
-
-    private func deliver(_ json: JSONValue) throws {
-        let action = try decodeAction(json)
-        onAction?(action)
     }
 }
