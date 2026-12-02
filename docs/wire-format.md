@@ -9,7 +9,8 @@ Web·Android 호스트와 공유 Swift 코어가 주고받는 메시지 형식�
   - 호스트 → 코어: `receive(message: String)`
 - 메시지 하나는 UTF-8 JSON 객체 하나다.
 - 한 방향의 메시지는 보낸 순서대로 도착해야 한다. 두 방향 사이의 순서는 보장하지 않는다.
-- 코어는 메시지를 메인 액터에서 처리한다. 호스트는 `receive`를 UI 스레드(Web은 유일한 스레드, Android는 메인 루퍼)에서 부른다.
+- 코어는 메시지를 메인 액터에서 처리한다. 호스트는 `receive`를 UI 스레드(Web은 유일한 스레드, Android는 메인 루퍼)에서 부른다. 생성 Kotlin 디스패처는 `onMain`으로 넘긴다.
+- 호스트는 `send` 처리 중에 `receive`를 불러도 된다(재진입). 코어는 그 액션의 형식을 바로 검사하고, 전달은 진행 중인 작업이 끝난 뒤 들어온 순서대로 한다(ADR-0039).
 
 ## envelope
 
@@ -67,7 +68,7 @@ Web·Android 호스트와 공유 Swift 코어가 주고받는 메시지 형식�
 
 `parentId`·`slot`을 아직 보내지 않는다. 자리는 코어가 정하고 호스트는 그 자리를 찾아 그린다.
 
-- Web: 코어가 만든 요소에 `data-screen-id="<screenId>"`가 붙어 있다. `mount`를 받을 때 그 요소는 문서 안에 있다(아직 배치 전이면 숨긴 `#ribsChannelParking` 안).
+- Web: 코어가 만든 요소에 `data-screen-id="<screenId>"`가 붙어 있다. `mount`를 받을 때 그 요소는 문서 안에 있다(아직 배치 전이면 숨긴 `#ribsChannelParking` 안). 화면 안의 자식 자리는 `[data-slot-of="<screenId>"][data-slot="<이름>"]`이다.
 - Android: 화면 트리 노드의 `channelScreenId`가 그 노드의 `screenId`다.
 
 ## 값
