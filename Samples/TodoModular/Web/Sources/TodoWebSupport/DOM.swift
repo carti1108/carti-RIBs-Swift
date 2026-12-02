@@ -27,6 +27,14 @@ public enum DOMBuilder {
         _ = parking.appendChild!(element)
     }
 
+    /// 채널 화면 안의 자식 자리(#46 전까지 Swift 슬롯이 채운다). 호스트는 `[data-slot-of="<id>"][data-slot="<name>"]`로 찾는다.
+    public static func prepareChannelSlot(_ element: JSObject, screenId: String, name: String) {
+        _ = element.setAttribute!("data-slot-of", screenId)
+        _ = element.setAttribute!("data-slot", name)
+        guard element.isConnected.boolean != true else { return }
+        _ = parking.appendChild!(element)
+    }
+
     private static var parking: JSObject {
         let document = JSObject.global.document.object!
         if let existing = document.getElementById!("ribsChannelParking").object { return existing }
