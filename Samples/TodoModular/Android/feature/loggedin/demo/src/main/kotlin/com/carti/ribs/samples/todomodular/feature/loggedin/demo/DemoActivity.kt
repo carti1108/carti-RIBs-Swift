@@ -2,6 +2,7 @@ package com.carti.ribs.samples.todomodular.feature.loggedin.demo
 
 import androidx.compose.runtime.Composable
 import com.carti.ribs.samples.todomodular.core.RibActivity
+import com.carti.ribs.samples.todomodular.core.channelScreenId
 import com.carti.ribs.samples.todomodular.core.RibTreeStarter
 import com.carti.ribs.samples.todomodular.core.SwiftBridge
 import com.carti.ribs.samples.todomodular.feature.loggedin.adapter.LoggedInScreen
@@ -18,7 +19,7 @@ class DemoActivity : RibActivity() {
     @Composable
     override fun FeatureNode(node: JSONObject) {
         when (node.getString("kind")) {
-            LOGGED_IN_KIND -> LoggedInScreen(node.getLong("id")) { RibNode(node.optJSONObject("child")) }
+            LOGGED_IN_KIND -> LoggedInScreen(channelScreenId(node)) { RibNode(node.optJSONObject("child")) }
             else -> error("Unknown screen kind in LoggedIn demo: ${node.getString("kind")}")
         }
     }

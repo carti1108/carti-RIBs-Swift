@@ -23,41 +23,17 @@ public final class LoggedOutAndroidViewFactory: LoggedOutViewFactory {
     }
 }
 
-/// 화면 트리 노드에 채널 화면 id(`channelScreenId`)를 넣는다. Kotlin은 그 id로 채널 상태를 찾는다.
-/// 배치는 #46 전까지 화면 트리가 정한다. 인터랙터가 `listener`를 붙이면(didBecomeActive) mount하고,
-/// 떼면(willResignActive) unmount한다. 이름 입력값은 Kotlin 화면이 들고 있다가 로그인 입력 때 인자로 넘긴다.
+
+/// 이름 입력값은 Kotlin 화면이 들고 있다가 로그인 입력 때 인자로 넘긴다.
 @MainActor
-public final class LoggedOutAndroidScreen: BridgedScreen<LoggedOutViewState>, LoggedOutViewContract {
-    public static let channelScreenIdKey = "channelScreenId"
-
-    private let channelScreen: ChannelScreen<LoggedOutViewState, LoggedOutViewAction>
-
+public final class LoggedOutAndroidScreen: ChannelBridgedScreen<LoggedOutViewState, LoggedOutViewAction>, LoggedOutViewContract {
     public weak var listener: (any LoggedOutPresentableListener)? {
-        didSet {
-            if listener == nil {
-                channelScreen.unmount()
-            } else {
-                channelScreen.mount()
-            }
-        }
+        didSet { setActive(listener != nil) }
     }
 
     init(context: ScreenContext, channelScreen: ChannelScreen<LoggedOutViewState, LoggedOutViewAction>) {
-        self.channelScreen = channelScreen
-        super.init(kind: LoggedOutAndroidViewFactory.kind, context: context, initialState: LoggedOutViewState())
-        channelScreen.onAction = { [weak self] action in
-            self?.send(action)
-        }
+        super.init(kind: LoggedOutAndroidViewFactory.kind, context: context, initialState: LoggedOutViewState(), channelScreen: channelScreen)
     }
 
-    override public func state() -> [String: RibValue] {
-        [Self.channelScreenIdKey: .string(channelScreen.id)]
-    }
-
-    public func render(_ state: LoggedOutViewState) {
-        setViewState(state)
-        channelScreen.render(state)
-    }
-
-    public func send(_ action: LoggedOutViewAction) { listener?.handle(action) }
+    override public func send(_ action: LoggedOutViewAction) { listener?.handle(action) }
 }

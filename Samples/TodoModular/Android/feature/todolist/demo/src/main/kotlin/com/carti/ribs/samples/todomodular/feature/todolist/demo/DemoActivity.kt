@@ -2,6 +2,7 @@ package com.carti.ribs.samples.todomodular.feature.todolist.demo
 
 import androidx.compose.runtime.Composable
 import com.carti.ribs.samples.todomodular.core.RibActivity
+import com.carti.ribs.samples.todomodular.core.channelScreenId
 import com.carti.ribs.samples.todomodular.core.RibTreeStarter
 import com.carti.ribs.samples.todomodular.core.SwiftBridge
 import com.carti.ribs.samples.todomodular.feature.todolist.adapter.TodoListScreen
@@ -18,7 +19,7 @@ class DemoActivity : RibActivity() {
     @Composable
     override fun FeatureNode(node: JSONObject) {
         when (node.getString("kind")) {
-            TODO_LIST_KIND -> TodoListScreen(node.getLong("id"))
+            TODO_LIST_KIND -> TodoListScreen(channelScreenId(node))
             else -> error("Unknown screen kind in TodoList demo: ${node.getString("kind")}")
         }
     }

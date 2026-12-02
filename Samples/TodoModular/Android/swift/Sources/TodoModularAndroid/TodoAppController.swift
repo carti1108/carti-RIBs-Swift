@@ -23,12 +23,12 @@ final class AndroidAppViewFactory: TodoAppViewFactory {
     private let todoList: TodoListAndroidViewFactory
     private let todoDetail: TodoDetailAndroidViewFactory
 
-    init(context: ScreenContext, loggedOutChannelScreen: @escaping LoggedOutAndroidViewFactory.ChannelScreenMaker) {
+    init(context: ScreenContext, channelScreens: AndroidChannelScreens) {
         self.context = context
-        loggedOut = LoggedOutAndroidViewFactory(context: context, makeChannelScreen: loggedOutChannelScreen)
-        loggedIn = LoggedInAndroidViewFactory(context: context)
-        todoList = TodoListAndroidViewFactory(context: context)
-        todoDetail = TodoDetailAndroidViewFactory(context: context)
+        loggedOut = LoggedOutAndroidViewFactory(context: context, makeChannelScreen: channelScreens.loggedOut)
+        loggedIn = LoggedInAndroidViewFactory(context: context, makeChannelScreen: channelScreens.loggedIn)
+        todoList = TodoListAndroidViewFactory(context: context, makeChannelScreen: channelScreens.todoList)
+        todoDetail = TodoDetailAndroidViewFactory(context: context, makeChannelScreen: channelScreens.todoDetail)
     }
 
     func makeRootView() -> HostRootScreen { HostRootScreen(context: context) }
@@ -45,17 +45,17 @@ public final class TodoAppController: RibController {
     private let app: TodoApp<AndroidAppViewFactory>
 
     /// `todoRepository`를 주지 않으면 앱 안의 샘플 서버를 쓴다(ADR-0032).
-    /// LoggedOut 화면은 앱 채널(ADR-0037)로 그린다. 채널 화면은 코덱을 가진 브리지 층이 `loggedOutChannelScreen`으로 만든다.
+    /// 피처 화면은 앱 채널(ADR-0037)로 그린다. 채널 화면은 코덱을 가진 브리지 층이 `channelScreens`로 만든다.
     public init(
         authService: any AuthService,
         todoRepository: (any TodoRepository)? = nil,
         clock: any TodoClock = TaskSleepClock(),
-        loggedOutChannelScreen: @escaping LoggedOutAndroidViewFactory.ChannelScreenMaker,
+        channelScreens: AndroidChannelScreens,
         sink: @escaping (String) -> Void
     ) {
         stack = RenderStack(sink: sink)
         app = TodoApp(
-            viewFactory: AndroidAppViewFactory(context: stack.context, loggedOutChannelScreen: loggedOutChannelScreen),
+            viewFactory: AndroidAppViewFactory(context: stack.context, channelScreens: channelScreens),
             authService: authService,
             todoRepository: todoRepository,
             clock: clock

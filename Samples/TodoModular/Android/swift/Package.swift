@@ -36,7 +36,7 @@ let package = Package(
         .package(url: "https://github.com/swiftlang/swift-java", exact: "0.7.0"),
     ],
     targets: [
-        .target(name: "TodoAndroidSupport", dependencies: [ribs, ribsAndroid]),
+        .target(name: "TodoAndroidSupport", dependencies: [ribs, ribsAndroid, ribsChannel]),
         .target(
             name: "TodoModularAndroid",
             dependencies: [
