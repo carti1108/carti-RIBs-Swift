@@ -20,11 +20,14 @@ val swiftJniLibsDir = layout.buildDirectory.dir("swiftJniLibs")
 val swiftLibraryName = "TodoModularBridge"
 val wireFixturesDir = rootDir.resolve("../../../Fixtures/wire").canonicalFile
 val wireFixtureModels = rootDir.resolve("../../../Tests/BridgeGenFixtures/Snapshots").canonicalFile
+// 교차 빌드는 호스트 빌드(`swift test`)와 다른 scratch 경로를 쓴다. 같은 `.build`면 SwiftBuild 빌드 DB를 함께 써서
+// 번갈아 빌드할 때마다 플러그인 도구(swift-syntax, swift-java)를 처음부터 다시 컴파일한다.
+val swiftScratchDir = swiftPackageDir.resolve(".build/android")
 
 // swift-java(JNI 모드)가 `swift build` 중에 만드는 Java 바인딩 소스와, 그 소스가 기대는 swiftkit-core jar.
 val swiftJavaGeneratedDir =
-    swiftPackageDir.resolve(".build/plugins/outputs/swift/$swiftLibraryName/destination/JExtractSwiftPlugin/src/generated/java")
-val swiftKitCoreJar = swiftPackageDir.resolve(".build/checkouts/swift-java/SwiftKitCore/build/libs/swiftkit-core-0.7.0.jar")
+    swiftScratchDir.resolve("plugins/outputs/swift/$swiftLibraryName/destination/JExtractSwiftPlugin/src/generated/java")
+val swiftKitCoreJar = swiftScratchDir.resolve("checkouts/swift-java/SwiftKitCore/build/libs/swiftkit-core-0.7.0.jar")
 // swift-java 플러그인은 JAVA_HOME의 JDK로 Gradle을 돌리고, PATH의 `swift`로 빌드 설정을 읽는다.
 val swiftJavaHome: String = System.getenv("JAVA_HOME") ?: System.getProperty("java.home")
 val swiftToolchainPath: String =
@@ -93,7 +96,9 @@ val swiftLibTasks = requestedAbis.map { abi ->
     val (swiftArch, ndkTriple) = swiftAbis[abi] ?: throw GradleException("Unsupported ABI: $abi")
     val triple = "$swiftArch-unknown-linux-android$swiftAndroidApi"
     val variantName = abi.replace("-", "").replaceFirstChar(Char::uppercaseChar)
-    val buildArgs = listOf("build", "--disable-sandbox", "--swift-sdk", triple, "-c", "release")
+    val buildArgs = listOf(
+        "build", "--disable-sandbox", "--scratch-path", swiftScratchDir.path, "--swift-sdk", triple, "-c", "release",
+    )
 
     val build = tasks.register<Exec>("swiftBuild$variantName") {
         swiftEnvironment()
