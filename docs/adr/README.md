@@ -40,3 +40,4 @@
 | [0036](ADR-0036-unauthorized-path-and-token-refresh.md) | 401은 저장소 오류 `unauthorized`로 피처에 올리고, 토큰 갱신은 `BearerTokenTransport`가 한 번만 한다 | 채택 |
 | [0037](ADR-0037-single-json-channel-per-app.md) | Web·Android 호스트와 코어는 앱당 채널 하나로 JSON 메시지를 주고받는다 | 채택 |
 | [0038](ADR-0038-wire-v1-value-rules.md) | wire v1 값 규칙: 64비트 정수·Decimal은 문자열, 키 종류별 딕셔너리 모양, 사용자 타입 매핑 | 채택 |
+| [0040](ADR-0040-wire-neutral-type-rules.md) | wire 타입 규칙 보완: `kind` 이름, 중립 타입 이름, 제네릭 특수화 하나, 재귀, 셸 기능 결과 | 채택 |
