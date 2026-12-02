@@ -252,7 +252,8 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: gradle
-      # Swift 교차 빌드(.build)가 APK 빌드 시간의 대부분이다. 소스가 바뀌어도 이전 결과를 받아 증분 빌드한다.
+      # Swift 교차 빌드(.build)가 APK 빌드 시간의 대부분이다. 이전 결과를 받아 증분 빌드한다.
+      # checkout이 레포 소스의 수정 시각을 바꿔 레포 모듈은 다시 컴파일하고, 의존성(swift-syntax, swift-java 등)은 재사용한다.
       - uses: actions/cache@v6
         with:
           path: |
@@ -276,21 +277,23 @@ jobs:
             ~/.config/swiftpm/swift-sdks/swift-6.4.2-RELEASE_android.artifactbundle 2>/dev/null | head -1)
           [ -n "$bundle" ] || { echo "Android Swift SDK를 찾지 못했습니다"; exit 1; }
           ANDROID_NDK_HOME="$ndk" bash "$bundle/swift-android/scripts/setup-android-sdk.sh"
+      # 호스트 디버그 빌드는 교차 릴리스 빌드와 다른 scratch 경로에 둔다. 같은 .build를 쓰면 SwiftBuild의
+      # 빌드 DB(.build/out)를 함께 써서, 번갈아 빌드할 때마다 플러그인 도구(swift-syntax, swift-java)를 처음부터 다시 컴파일한다.
       - name: TodoModular Android Swift 호스트 테스트
         working-directory: Samples/TodoModular/Android/swift
-        run: swift test --disable-sandbox
-      - name: 앱·계측 테스트 APK 빌드
+        run: swift test --disable-sandbox --scratch-path .build/host
+      # wire 픽스처 Kotlin 테스트(:bridge:testDebugUnitTest)도 같은 Gradle 호출에서 돌려 Swift 빌드를 한 번만 부른다.
+      - name: 앱·계측 테스트 APK 빌드, wire 픽스처 Kotlin 테스트
         run: |
-          (cd Samples/TodoModular/Android && ./gradlew assembleDebug assembleDebugAndroidTest -PswiftAbis=x86_64)
+          (cd Samples/TodoModular/Android && ./gradlew assembleDebug assembleDebugAndroidTest :bridge:testDebugUnitTest -PswiftAbis=x86_64)
           (cd Samples/AndroidLogin && ./gradlew assembleDebug assembleDebugAndroidTest -PswiftAbis=x86_64)
-      - name: wire 픽스처 Kotlin 테스트
-        working-directory: Samples/TodoModular/Android
-        run: ./gradlew :bridge:testDebugUnitTest -PswiftAbis=x86_64
       - name: KVM 허용
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      # Swift 라이브러리는 위 단계에서 빌드했다. `-x swiftBuildX86_64`로 Swift 빌드를 다시 부르지 않고
+      # 이미 만든 .so와 swift-java 생성 소스로 APK를 쓴다(swiftBuild 작업은 SwiftPM에 맡기려 늘 다시 돈다).
       - name: 에뮬레이터 계측 테스트
         uses: ReactiveCircus/android-emulator-runner@v2
         with:
@@ -299,5 +302,5 @@ jobs:
           arch: x86_64
           disable-animations: true
           script: |
-            cd Samples/TodoModular/Android && ./gradlew connectedDebugAndroidTest -PswiftAbis=x86_64
-            cd Samples/AndroidLogin && ./gradlew connectedDebugAndroidTest -PswiftAbis=x86_64
+            cd Samples/TodoModular/Android && ./gradlew connectedDebugAndroidTest -PswiftAbis=x86_64 -x swiftBuildX86_64
+            cd Samples/AndroidLogin && ./gradlew connectedDebugAndroidTest -PswiftAbis=x86_64 -x swiftBuildX86_64
