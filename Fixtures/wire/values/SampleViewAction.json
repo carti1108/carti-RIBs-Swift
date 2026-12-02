@@ -9,5 +9,17 @@
   { "kind": "open", "value": "https://example.com/a" },
   { "kind": "mark", "arg0": { "kind": "count", "value": 2 }, "labels": ["a", "b"] },
   { "kind": "resize", "width": 640, "height": -1, "scale": 1.5 },
-  { "kind": "transfer", "amount": "-0.05", "to": "-9223372036854775808" }
+  { "kind": "transfer", "amount": "-0.05", "to": "-9223372036854775808" },
+  { "kind": "seek", "offset": -2147483648 },
+  { "kind": "seek", "offset": 2147483647 },
+  { "kind": "loadPage", "value": { "items": [{ "color": 1, "name": "a" }], "nextCursor": "c2" } },
+  { "kind": "loadPage", "value": { "items": [], "nextCursor": null } },
+  { "kind": "evaluate", "value": { "kind": "sum", "value": [{ "kind": "number", "value": 1 }, { "kind": "negate", "value": { "kind": "number", "value": 2 } }] } },
+  { "kind": "browse", "value": { "name": "root", "children": [{ "name": "a", "children": [{ "name": "b", "children": [] }] }] } },
+  { "kind": "fetched", "value": { "kind": "success", "value": { "color": 3, "name": "swift" } } },
+  { "kind": "fetched", "value": { "kind": "failure", "error": { "kind": "denied" } } },
+  { "kind": "fetched", "value": { "kind": "failure", "error": { "kind": "notFound", "path": "/todos/9" } } },
+  { "kind": "fetched", "value": { "kind": "transport", "message": "offline" } },
+  { "kind": "saved", "value": { "kind": "success" } },
+  { "kind": "saved", "value": { "kind": "failure", "error": { "kind": "denied" } } }
 ]

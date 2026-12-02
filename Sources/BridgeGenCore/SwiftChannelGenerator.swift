@@ -28,16 +28,17 @@ public enum SwiftChannelGenerator {
         for fullName in schema.orderedTypeNames {
             guard let spec = schema.namedTypes[fullName] else { continue }
             let fnSuffix = swiftFuncSuffix(for: fullName)
+            let swiftType = swiftTypeName(.named(fullName), schema: schema)
             switch spec {
             case .struct(let s):
-                emitStructEncoder(fnName: "encode\(fnSuffix)", swiftType: fullName, fields: s.fields, schema: schema, access: "private", into: &lines)
+                emitStructEncoder(fnName: "encode\(fnSuffix)", swiftType: swiftType, fields: s.fields, schema: schema, access: "private", into: &lines)
                 lines.append("")
-                emitStructDecoder(fnName: "decode\(fnSuffix)", swiftType: fullName, fields: s.fields, schema: schema, access: "private", into: &lines)
+                emitStructDecoder(fnName: "decode\(fnSuffix)", swiftType: swiftType, fields: s.fields, schema: schema, access: "private", into: &lines)
                 lines.append("")
             case .enum(let e):
-                emitEnumEncoder(fnName: "encode\(fnSuffix)", swiftType: fullName, spec: e, schema: schema, access: "private", into: &lines)
+                emitEnumEncoder(fnName: "encode\(fnSuffix)", swiftType: swiftType, spec: e, schema: schema, access: "private", into: &lines)
                 lines.append("")
-                emitEnumDecoder(fnName: "decode\(fnSuffix)", swiftType: fullName, spec: e, schema: schema, access: "private", into: &lines)
+                emitEnumDecoder(fnName: "decode\(fnSuffix)", swiftType: swiftType, spec: e, schema: schema, access: "private", into: &lines)
                 lines.append("")
             }
         }

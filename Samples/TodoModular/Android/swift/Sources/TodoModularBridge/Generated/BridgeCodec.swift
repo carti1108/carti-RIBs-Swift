@@ -70,6 +70,12 @@ fileprivate func bridgeField(_ map: [String: JSONValue], _ key: String) throws -
     return value
 }
 
+/// Swift `Int`는 wire에서 `int32`다(ADR-0040). 범위 밖 값은 상태에 넣은 쪽의 계약 위반이다.
+fileprivate func bridgeInt32(_ value: Int) -> JSONValue {
+    precondition(Int32(exactly: value) != nil, "bridge-gen: Int \(value) is outside int32; use Int64")
+    return .number(String(value))
+}
+
 /// NaN·무한대는 JSON에 쓸 수 없다. 상태에 넣은 쪽의 계약 위반이다.
 fileprivate func bridgeNumber(_ value: Double) -> JSONValue {
     precondition(value.isFinite, "bridge-gen: \(value) cannot be encoded as JSON")

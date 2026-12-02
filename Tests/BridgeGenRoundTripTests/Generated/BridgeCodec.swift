@@ -67,6 +67,12 @@ fileprivate func bridgeField(_ map: [String: JSONValue], _ key: String) throws -
     return value
 }
 
+/// Swift `Int`는 wire에서 `int32`다(ADR-0040). 범위 밖 값은 상태에 넣은 쪽의 계약 위반이다.
+fileprivate func bridgeInt32(_ value: Int) -> JSONValue {
+    precondition(Int32(exactly: value) != nil, "bridge-gen: Int \(value) is outside int32; use Int64")
+    return .number(String(value))
+}
+
 /// NaN·무한대는 JSON에 쓸 수 없다. 상태에 넣은 쪽의 계약 위반이다.
 fileprivate func bridgeNumber(_ value: Double) -> JSONValue {
     precondition(value.isFinite, "bridge-gen: \(value) cannot be encoded as JSON")
@@ -251,13 +257,180 @@ private func decodeBadge(_ json: JSONValue) throws -> Badge {
     }
 }
 
+private func encodePage(_ value: Page<Tag>) -> JSONValue {
+    .object([
+        "items": .array(value.items.map { item in encodeTag(item) }),
+        "nextCursor": (value.nextCursor).map { item in .string(item) } ?? .null,
+    ])
+}
+
+private func decodePage(_ json: JSONValue) throws -> Page<Tag> {
+    let map = try json.bridgeObject("Page<Tag>")
+    return Page<Tag>(
+        items: try (try bridgeField(map, "items")).bridgeArray().map { item in try decodeTag(item) },
+        nextCursor: try (map["nextCursor"] ?? .null).bridgeNonNull.map { item in try item.bridgeString() }
+    )
+}
+
+private func encodeExpr(_ value: Expr) -> JSONValue {
+    switch value {
+    case .number(let value):
+        return .object([
+            "kind": .string("number"),
+            "value": .number(String(value)),
+        ])
+    case .sum(let value):
+        return .object([
+            "kind": .string("sum"),
+            "value": .array(value.map { item in encodeExpr(item) }),
+        ])
+    case .negate(let value):
+        return .object([
+            "kind": .string("negate"),
+            "value": encodeExpr(value),
+        ])
+    }
+}
+
+private func decodeExpr(_ json: JSONValue) throws -> Expr {
+    let map = try json.bridgeObject("Expr")
+    let kind = try bridgeField(map, "kind").bridgeString()
+    switch kind {
+    case "number":
+        return .number(
+            try (try bridgeField(map, "value")).bridgeInteger(Int32.self)
+        )
+    case "sum":
+        return .sum(
+            try (try bridgeField(map, "value")).bridgeArray().map { item in try decodeExpr(item) }
+        )
+    case "negate":
+        return .negate(
+            try decodeExpr((try bridgeField(map, "value")))
+        )
+    default: throw BridgeJSONError.unknownCase(kind)
+    }
+}
+
+private func encodeFolder(_ value: Folder) -> JSONValue {
+    .object([
+        "name": .string(value.name),
+        "children": .array(value.children.map { item in encodeFolder(item) }),
+    ])
+}
+
+private func decodeFolder(_ json: JSONValue) throws -> Folder {
+    let map = try json.bridgeObject("Folder")
+    return Folder(
+        name: try (try bridgeField(map, "name")).bridgeString(),
+        children: try (try bridgeField(map, "children")).bridgeArray().map { item in try decodeFolder(item) }
+    )
+}
+
+private func encodeFetchError(_ value: FetchError) -> JSONValue {
+    switch value {
+    case .denied: return .object(["kind": .string("denied")])
+    case .notFound(let path):
+        return .object([
+            "kind": .string("notFound"),
+            "path": .string(path),
+        ])
+    }
+}
+
+private func decodeFetchError(_ json: JSONValue) throws -> FetchError {
+    let map = try json.bridgeObject("FetchError")
+    let kind = try bridgeField(map, "kind").bridgeString()
+    switch kind {
+    case "denied": return .denied
+    case "notFound":
+        return .notFound(
+            path: try (try bridgeField(map, "path")).bridgeString()
+        )
+    default: throw BridgeJSONError.unknownCase(kind)
+    }
+}
+
+private func encodeFetchResult(_ value: FetchResult) -> JSONValue {
+    switch value {
+    case .success(let value):
+        return .object([
+            "kind": .string("success"),
+            "value": encodeTag(value),
+        ])
+    case .failure(let error):
+        return .object([
+            "kind": .string("failure"),
+            "error": encodeFetchError(error),
+        ])
+    case .transport(let message):
+        return .object([
+            "kind": .string("transport"),
+            "message": .string(message),
+        ])
+    }
+}
+
+private func decodeFetchResult(_ json: JSONValue) throws -> FetchResult {
+    let map = try json.bridgeObject("FetchResult")
+    let kind = try bridgeField(map, "kind").bridgeString()
+    switch kind {
+    case "success":
+        return .success(
+            value: try decodeTag((try bridgeField(map, "value")))
+        )
+    case "failure":
+        return .failure(
+            error: try decodeFetchError((try bridgeField(map, "error")))
+        )
+    case "transport":
+        return .transport(
+            message: try (try bridgeField(map, "message")).bridgeString()
+        )
+    default: throw BridgeJSONError.unknownCase(kind)
+    }
+}
+
+private func encodeSaveResult(_ value: SaveResult) -> JSONValue {
+    switch value {
+    case .success: return .object(["kind": .string("success")])
+    case .failure(let error):
+        return .object([
+            "kind": .string("failure"),
+            "error": encodeFetchError(error),
+        ])
+    case .transport(let message):
+        return .object([
+            "kind": .string("transport"),
+            "message": .string(message),
+        ])
+    }
+}
+
+private func decodeSaveResult(_ json: JSONValue) throws -> SaveResult {
+    let map = try json.bridgeObject("SaveResult")
+    let kind = try bridgeField(map, "kind").bridgeString()
+    switch kind {
+    case "success": return .success
+    case "failure":
+        return .failure(
+            error: try decodeFetchError((try bridgeField(map, "error")))
+        )
+    case "transport":
+        return .transport(
+            message: try (try bridgeField(map, "message")).bridgeString()
+        )
+    default: throw BridgeJSONError.unknownCase(kind)
+    }
+}
+
 func encodeSampleViewState(_ value: SampleViewState) -> JSONValue {
     .object([
         "tiny": .number(String(value.tiny)),
         "small": .number(String(value.small)),
         "medium": .number(String(value.medium)),
         "big": .string(String(value.big)),
-        "plain": .number(String(value.plain)),
+        "plain": bridgeInt32(value.plain),
         "ubyte": .number(String(value.ubyte)),
         "ushort": .number(String(value.ushort)),
         "uint": .number(String(value.uint)),
@@ -271,7 +444,7 @@ func encodeSampleViewState(_ value: SampleViewState) -> JSONValue {
         "blob": .string(value.blob.base64EncodedString()),
         "tags": .array(value.tags.map { item in encodeTag(item) }),
         "labels": .array(value.labels.sorted().map { item in .string(item) }),
-        "counts": .object(value.counts.mapValues { item in .number(String(item)) }),
+        "counts": .object(value.counts.mapValues { item in bridgeInt32(item) }),
         "nested": .object(value.nested.mapValues { item in .array(item.map { item in (item).map { item in encodeTag(item) } ?? .null }) }),
         "optionalLink": (value.optionalLink).map { item in .string(item.absoluteString) } ?? .null,
         "priority": encodePriority(value.priority),
@@ -281,7 +454,7 @@ func encodeSampleViewState(_ value: SampleViewState) -> JSONValue {
         "history": .array(value.history.map { item in encodeBadge(item) }),
         "huge": .string(String(value.huge)),
         "amount": .string(value.amount.description),
-        "byChannel": .object(Dictionary(uniqueKeysWithValues: value.byChannel.map { entry in (entry.key.rawValue, .number(String(entry.value))) })),
+        "byChannel": .object(Dictionary(uniqueKeysWithValues: value.byChannel.map { entry in (entry.key.rawValue, bridgeInt32(entry.value)) })),
         "byPriority": bridgeEncodeEntries(value.byPriority.sorted { $0.key.rawValue < $1.key.rawValue }, key: { item in encodePriority(item) }, value: { item in .string(item) }),
         "byId": bridgeEncodeEntries(value.byId.sorted { $0.key < $1.key }, key: { item in .string(String(item)) }, value: { item in encodeTag(item) }),
     ])
@@ -294,7 +467,7 @@ func decodeSampleViewState(_ json: JSONValue) throws -> SampleViewState {
         small: try (try bridgeField(map, "small")).bridgeInteger(Int16.self),
         medium: try (try bridgeField(map, "medium")).bridgeInteger(Int32.self),
         big: try (try bridgeField(map, "big")).bridgeIntegerString(Int64.self),
-        plain: try (try bridgeField(map, "plain")).bridgeInteger(Int.self),
+        plain: Int(try (try bridgeField(map, "plain")).bridgeInteger(Int32.self)),
         ubyte: try (try bridgeField(map, "ubyte")).bridgeInteger(UInt8.self),
         ushort: try (try bridgeField(map, "ushort")).bridgeInteger(UInt16.self),
         uint: try (try bridgeField(map, "uint")).bridgeInteger(UInt32.self),
@@ -308,7 +481,7 @@ func decodeSampleViewState(_ json: JSONValue) throws -> SampleViewState {
         blob: try (try bridgeField(map, "blob")).bridgeData(),
         tags: try (try bridgeField(map, "tags")).bridgeArray().map { item in try decodeTag(item) },
         labels: Set(try (try bridgeField(map, "labels")).bridgeArray().map { item in try item.bridgeString() }),
-        counts: try bridgeKeyedObject((try bridgeField(map, "counts")), key: { $0 }, value: { item in try item.bridgeInteger(Int.self) }),
+        counts: try bridgeKeyedObject((try bridgeField(map, "counts")), key: { $0 }, value: { item in Int(try item.bridgeInteger(Int32.self)) }),
         nested: try bridgeKeyedObject((try bridgeField(map, "nested")), key: { $0 }, value: { item in try item.bridgeArray().map { item in try item.bridgeNonNull.map { item in try decodeTag(item) } } }),
         optionalLink: try (map["optionalLink"] ?? .null).bridgeNonNull.map { item in try item.bridgeURL() },
         priority: try decodePriority((try bridgeField(map, "priority"))),
@@ -318,7 +491,7 @@ func decodeSampleViewState(_ json: JSONValue) throws -> SampleViewState {
         history: try (try bridgeField(map, "history")).bridgeArray().map { item in try decodeBadge(item) },
         huge: try (try bridgeField(map, "huge")).bridgeIntegerString(UInt64.self),
         amount: try (try bridgeField(map, "amount")).bridgeDecimal(),
-        byChannel: try bridgeKeyedObject((try bridgeField(map, "byChannel")), key: { item in try decodeChannel(JSONValue.string(item)) }, value: { item in try item.bridgeInteger(Int.self) }),
+        byChannel: try bridgeKeyedObject((try bridgeField(map, "byChannel")), key: { item in try decodeChannel(JSONValue.string(item)) }, value: { item in Int(try item.bridgeInteger(Int32.self)) }),
         byPriority: try bridgeEntries((try bridgeField(map, "byPriority")), key: { item in try decodePriority(item) }, value: { item in try item.bridgeString() }),
         byId: try bridgeEntries((try bridgeField(map, "byId")), key: { item in try item.bridgeIntegerString(Int64.self) }, value: { item in try decodeTag(item) })
     )
@@ -347,7 +520,7 @@ func encodeSampleViewAction(_ value: SampleViewAction) -> JSONValue {
         return .object([
             "kind": .string("update"),
             "tags": .array(tags.map { item in encodeTag(item) }),
-            "counts": (counts).map { item in .object(item.mapValues { item in .number(String(item)) }) } ?? .null,
+            "counts": (counts).map { item in .object(item.mapValues { item in bridgeInt32(item) }) } ?? .null,
         ])
     case .upload(let value):
         return .object([
@@ -378,6 +551,36 @@ func encodeSampleViewAction(_ value: SampleViewAction) -> JSONValue {
             "amount": .string(amount.description),
             "to": .string(String(to)),
         ])
+    case .seek(let offset):
+        return .object([
+            "kind": .string("seek"),
+            "offset": bridgeInt32(offset),
+        ])
+    case .loadPage(let value):
+        return .object([
+            "kind": .string("loadPage"),
+            "value": encodePage(value),
+        ])
+    case .evaluate(let value):
+        return .object([
+            "kind": .string("evaluate"),
+            "value": encodeExpr(value),
+        ])
+    case .browse(let value):
+        return .object([
+            "kind": .string("browse"),
+            "value": encodeFolder(value),
+        ])
+    case .fetched(let value):
+        return .object([
+            "kind": .string("fetched"),
+            "value": encodeFetchResult(value),
+        ])
+    case .saved(let value):
+        return .object([
+            "kind": .string("saved"),
+            "value": encodeSaveResult(value),
+        ])
     }
 }
 
@@ -406,7 +609,7 @@ func decodeSampleViewAction(_ json: JSONValue) throws -> SampleViewAction {
     case "update":
         return .update(
             tags: try (try bridgeField(map, "tags")).bridgeArray().map { item in try decodeTag(item) },
-            counts: try (map["counts"] ?? .null).bridgeNonNull.map { item in try bridgeKeyedObject(item, key: { $0 }, value: { item in try item.bridgeInteger(Int.self) }) }
+            counts: try (map["counts"] ?? .null).bridgeNonNull.map { item in try bridgeKeyedObject(item, key: { $0 }, value: { item in Int(try item.bridgeInteger(Int32.self)) }) }
         )
     case "upload":
         return .upload(
@@ -431,6 +634,30 @@ func decodeSampleViewAction(_ json: JSONValue) throws -> SampleViewAction {
         return .transfer(
             amount: try (try bridgeField(map, "amount")).bridgeDecimal(),
             to: try (try bridgeField(map, "to")).bridgeIntegerString(Int64.self)
+        )
+    case "seek":
+        return .seek(
+            offset: Int(try (try bridgeField(map, "offset")).bridgeInteger(Int32.self))
+        )
+    case "loadPage":
+        return .loadPage(
+            try decodePage((try bridgeField(map, "value")))
+        )
+    case "evaluate":
+        return .evaluate(
+            try decodeExpr((try bridgeField(map, "value")))
+        )
+    case "browse":
+        return .browse(
+            try decodeFolder((try bridgeField(map, "value")))
+        )
+    case "fetched":
+        return .fetched(
+            try decodeFetchResult((try bridgeField(map, "value")))
+        )
+    case "saved":
+        return .saved(
+            try decodeSaveResult((try bridgeField(map, "value")))
         )
     default: throw BridgeJSONError.unknownCase(kind)
     }

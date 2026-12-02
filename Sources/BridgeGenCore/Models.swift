@@ -26,6 +26,29 @@ public enum BridgePrimitive: String, Equatable, Sendable, CaseIterable {
     /// Base64 문자열로 보낸다.
     case data = "Data"
 
+    /// 스키마 JSON과 명세가 쓰는 언어 중립 이름(ADR-0040). Swift `Int`는 `int32`다.
+    public var neutralName: String {
+        switch self {
+        case .bool: "bool"
+        case .int, .int32: "int32"
+        case .int8: "int8"
+        case .int16: "int16"
+        case .int64: "int64"
+        case .uint8: "uint8"
+        case .uint16: "uint16"
+        case .uint32: "uint32"
+        case .uint64: "uint64"
+        case .float: "float32"
+        case .double: "float64"
+        case .string: "string"
+        case .decimal: "decimal"
+        case .date: "timestamp-ms"
+        case .url: "url"
+        case .uuid: "uuid"
+        case .data: "bytes"
+        }
+    }
+
     /// Foundation(또는 FoundationEssentials)이 있어야 다룰 수 있는 타입인지.
     public var needsFoundation: Bool {
         switch self {
@@ -123,11 +146,14 @@ public struct StructSpec: Equatable, Sendable {
     public let fullName: String
     public let simpleName: String
     public let fields: [ValueField]
+    /// 제네릭 struct를 특수화한 타입 인자. 필드에는 이미 채워져 있다(ADR-0040).
+    public let genericArguments: [BridgeType]
 
-    public init(fullName: String, simpleName: String, fields: [ValueField]) {
+    public init(fullName: String, simpleName: String, fields: [ValueField], genericArguments: [BridgeType] = []) {
         self.fullName = fullName
         self.simpleName = simpleName
         self.fields = fields
+        self.genericArguments = genericArguments
     }
 }
 
@@ -135,6 +161,14 @@ public struct StructSpec: Equatable, Sendable {
 public enum RawValueType: String, Equatable, Sendable {
     case string = "String"
     case int = "Int"
+
+    /// 스키마 JSON이 쓰는 중립 이름. raw 값의 `Int`도 wire에서는 `int32`다.
+    public var neutralName: String {
+        switch self {
+        case .string: BridgePrimitive.string.neutralName
+        case .int: BridgePrimitive.int.neutralName
+        }
+    }
 }
 
 public struct EnumSpec: Equatable, Sendable {
@@ -143,16 +177,25 @@ public struct EnumSpec: Equatable, Sendable {
     public let cases: [EnumCaseSpec]
     /// `enum X: String`, `enum X: Int`이면 그 타입. 이때 wire 값은 case 이름이 아니라 raw 값이다.
     public let rawType: RawValueType?
+    /// 제네릭 enum을 특수화한 타입 인자. 연관값에는 이미 채워져 있다(ADR-0040).
+    public let genericArguments: [BridgeType]
 
     public var isSimple: Bool {
         cases.allSatisfy { $0.params.isEmpty }
     }
 
-    public init(fullName: String, simpleName: String, cases: [EnumCaseSpec], rawType: RawValueType? = nil) {
+    public init(
+        fullName: String,
+        simpleName: String,
+        cases: [EnumCaseSpec],
+        rawType: RawValueType? = nil,
+        genericArguments: [BridgeType] = []
+    ) {
         self.fullName = fullName
         self.simpleName = simpleName
         self.cases = cases
         self.rawType = rawType
+        self.genericArguments = genericArguments
     }
 
     /// 단순 enum 한 case의 wire 값. raw 값 enum이면 raw 값, 아니면 case 이름.
@@ -176,6 +219,13 @@ public enum NamedTypeSpec: Equatable, Sendable {
         switch self {
         case .struct(let s): return s.simpleName
         case .enum(let e): return e.simpleName
+        }
+    }
+
+    public var genericArguments: [BridgeType] {
+        switch self {
+        case .struct(let s): return s.genericArguments
+        case .enum(let e): return e.genericArguments
         }
     }
 }
@@ -252,6 +302,12 @@ public enum BridgeGenError: Error, Equatable, CustomStringConvertible {
     case unresolvedType(context: String, typeName: String)
     case unsupportedDictionaryKey(context: String, keyType: String)
     case unsupportedRawValue(context: String, rawValue: String)
+    /// 제네릭 타입을 계약 안에서 다른 타입 인자로 또 썼다(ADR-0040). `first`·`second`는 Swift 표기다.
+    case conflictingGenericArguments(context: String, typeName: String, first: String, second: String)
+    /// 제네릭 타입의 타입 인자 수가 선언과 다르다. 인자 없이 쓴 경우도 여기다.
+    case genericArgumentCount(context: String, typeName: String, expected: Int, actual: Int)
+    /// wire가 쓰는 이름(`kind`)을 연관값 이름으로 썼다.
+    case reservedName(context: String, name: String)
 
     public var description: String {
         switch self {
@@ -267,6 +323,12 @@ public enum BridgeGenError: Error, Equatable, CustomStringConvertible {
             return "\(context): 딕셔너리 키 '\(keyType)'를 쓸 수 없습니다. 기본 타입·값 타입만 키가 될 수 있습니다."
         case .unsupportedRawValue(let context, let rawValue):
             return "\(context): raw 값 '\(rawValue)'을 해석할 수 없습니다. 문자열·정수 리터럴만 지원합니다."
+        case .conflictingGenericArguments(let context, let typeName, let first, let second):
+            return "\(context): 제네릭 타입 '\(typeName)'을 '\(first)'와 '\(second)'로 함께 쓸 수 없습니다. 생성물 이름이 '\(typeName)' 하나라 타입 인자 조합은 하나만 됩니다. 하나를 구체 타입으로 바꾸세요."
+        case .genericArgumentCount(let context, let typeName, let expected, let actual):
+            return "\(context): 제네릭 타입 '\(typeName)'은 타입 인자 \(expected)개가 필요한데 \(actual)개를 받았습니다."
+        case .reservedName(let context, let name):
+            return "\(context): 연관값 이름 '\(name)'은 wire의 판별 필드와 겹칩니다. 이름을 바꾸세요."
         }
     }
 

@@ -42,6 +42,22 @@ test("액션픽스처일때_모든case가kind를갖는지", () => {
   assert.ok(actions.every((action) => typeof action.kind === "string"));
 });
 
+test("셸기능결과픽스처일때_kind를보면_ADR0040의세형태인지", () => {
+  // given
+  const results = read("values/SampleViewAction.json")
+    .filter((action) => action.kind === "fetched" || action.kind === "saved")
+    .map((action) => ({ owner: action.kind, result: action.value }));
+
+  // when / then
+  // success는 value(Void면 없음), failure는 {kind} 객체인 error, transport는 message 문자열만 담는다.
+  for (const { owner, result } of results) {
+    const keys = Object.keys(result).sort().join();
+    if (result.kind === "success") assert.equal(keys, owner === "saved" ? "kind" : "kind,value");
+    else if (result.kind === "failure") assert.equal(typeof result.error.kind, "string");
+    else assert.deepEqual([result.kind, typeof result.message], ["transport", "string"]);
+  }
+});
+
 for (const op of ["mount", "render", "unmount", "request", "action", "response"]) {
   test(`envelope픽스처일때_읽으면_버전1과op가${op}인지`, () => {
     // given / when

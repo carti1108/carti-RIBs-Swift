@@ -4,7 +4,8 @@ extension SwiftChannelGenerator {
     static func swiftEncodeExpr(_ expr: String, type: BridgeType, schema: BridgeSchema) -> String {
         switch type {
         case .primitive(.bool): return ".bool(\(expr))"
-        case .primitive(.int), .primitive(.int8), .primitive(.int16), .primitive(.int32),
+        case .primitive(.int): return "bridgeInt32(\(expr))"
+        case .primitive(.int8), .primitive(.int16), .primitive(.int32),
              .primitive(.uint8), .primitive(.uint16), .primitive(.uint32):
             return ".number(String(\(expr)))"
         case .primitive(.int64), .primitive(.uint64): return ".string(String(\(expr)))"
@@ -85,7 +86,10 @@ extension SwiftChannelGenerator {
     static func swiftDecodeValue(_ value: String, type: BridgeType, schema: BridgeSchema) -> String {
         switch type {
         case .primitive(.bool): return "try \(value).bridgeBool()"
-        case .primitive(.int), .primitive(.int8), .primitive(.int16), .primitive(.int32),
+        case .primitive(.int):
+            // Swift `Int`는 wire에서 `int32`다(ADR-0040).
+            return "Int(try \(value).bridgeInteger(Int32.self))"
+        case .primitive(.int8), .primitive(.int16), .primitive(.int32),
              .primitive(.uint8), .primitive(.uint16), .primitive(.uint32):
             return "try \(value).bridgeInteger(\(swiftTypeName(type)).self)"
         case .primitive(.int64), .primitive(.uint64):
@@ -130,15 +134,24 @@ extension SwiftChannelGenerator {
         }
     }
 
-    static func swiftTypeName(_ type: BridgeType) -> String {
+    /// Swift 소스 표기. 제네릭 타입은 `genericArguments`가 돌려준 타입 인자를 붙인다(`Page<Tag>`).
+    static func swiftTypeName(_ type: BridgeType, genericArguments: (String) -> [BridgeType] = { _ in [] }) -> String {
+        func name(_ inner: BridgeType) -> String { swiftTypeName(inner, genericArguments: genericArguments) }
         switch type {
         case .primitive(let p): return p.rawValue
-        case .optional(let inner): return "\(swiftTypeName(inner))?"
-        case .array(let inner): return "[\(swiftTypeName(inner))]"
-        case .set(let inner): return "Set<\(swiftTypeName(inner))>"
-        case .dictionary(let key, let value): return "[\(swiftTypeName(key)): \(swiftTypeName(value))]"
-        case .named(let fullName), .mapped(let fullName): return fullName
+        case .optional(let inner): return "\(name(inner))?"
+        case .array(let inner): return "[\(name(inner))]"
+        case .set(let inner): return "Set<\(name(inner))>"
+        case .dictionary(let key, let value): return "[\(name(key)): \(name(value))]"
+        case .mapped(let fullName): return fullName
+        case .named(let fullName):
+            let arguments = genericArguments(fullName)
+            return arguments.isEmpty ? fullName : "\(fullName)<\(arguments.map(name).joined(separator: ", "))>"
         }
+    }
+
+    static func swiftTypeName(_ type: BridgeType, schema: BridgeSchema) -> String {
+        swiftTypeName(type) { schema.namedTypes[$0]?.genericArguments ?? [] }
     }
 
     static func swiftFuncSuffix(for fullName: String) -> String {

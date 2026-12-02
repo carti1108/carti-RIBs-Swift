@@ -22,6 +22,35 @@ export type Badge =
   | { kind: "count"; value: number }
   | { kind: "label"; text: string; until: number | null };
 
+export type Page = {
+  items: Tag[];
+  nextCursor: string | null;
+};
+
+export type Expr =
+  | { kind: "number"; value: number }
+  | { kind: "sum"; value: Expr[] }
+  | { kind: "negate"; value: Expr };
+
+export type Folder = {
+  name: string;
+  children: Folder[];
+};
+
+export type FetchError =
+  | { kind: "denied" }
+  | { kind: "notFound"; path: string };
+
+export type FetchResult =
+  | { kind: "success"; value: Tag }
+  | { kind: "failure"; error: FetchError }
+  | { kind: "transport"; message: string };
+
+export type SaveResult =
+  | { kind: "success" }
+  | { kind: "failure"; error: FetchError }
+  | { kind: "transport"; message: string };
+
 export type SampleViewState = {
   tiny: number;
   small: number;
@@ -66,4 +95,10 @@ export type SampleViewAction =
   | { kind: "open"; value: string }
   | { kind: "mark"; arg0: Badge; labels: string[] }
   | { kind: "resize"; width: number; height: number; scale: number }
-  | { kind: "transfer"; amount: string; to: Int64 };
+  | { kind: "transfer"; amount: string; to: Int64 }
+  | { kind: "seek"; offset: number }
+  | { kind: "loadPage"; value: Page }
+  | { kind: "evaluate"; value: Expr }
+  | { kind: "browse"; value: Folder }
+  | { kind: "fetched"; value: FetchResult }
+  | { kind: "saved"; value: SaveResult };
