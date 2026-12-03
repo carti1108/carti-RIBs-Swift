@@ -1,6 +1,6 @@
 # TodoModular Android 앱 (Compose)
 
-µFeature 샘플([개요](../README.md))의 Android 앱입니다. 공유 패키지(`../Shared`)를 Android용 `.so`로 교차 빌드하고, 화면은 피처별 Compose 모듈이 그립니다. 화면 구조는 JSON 트리로, 화면 상태와 입력은 swift-java가 만든 화면별 브리지로 오갑니다(ADR-0020, ADR-0021, ADR-0023).
+µFeature 샘플([개요](../README.md))의 Android 앱입니다. 공유 패키지(`../Shared`)를 Android용 `.so`로 교차 빌드하고, 화면은 피처별 Compose 모듈이 그립니다. 화면 트리, 화면 상태와 입력, 셸 기능 요청·응답은 모두 앱 채널 하나로 오갑니다(ADR-0037, ADR-0041, ADR-0043). Kotlin과 Swift 사이는 손으로 쓴 JNI 함수 몇 개뿐입니다.
 
 ## 구조
 
@@ -9,7 +9,7 @@
 | `swift/Sources/FeatureXxxAndroid` | 피처의 Android 화면(뷰 계약 구현)과 뷰 팩토리 |
 | `swift/Sources/TodoAndroidSupport` | 채널 화면 기반 클래스(`ChannelBridgedScreen`), 루트 화면 |
 | `swift/Sources/TodoModularAndroid` | 앱 컨트롤러, 전체 앱과 피처별 데모 조립 |
-| `swift/Sources/TodoModularBridge` | JNI 진입점(`@_cdecl`)과 swift-java 내보내기 |
+| `swift/Sources/TodoModularBridge` | JNI 진입점(`@_cdecl`)과 앱 채널 |
 | `bridge` | Kotlin 쪽 브리지(`SwiftBridge`, `RibActivity`), `HttpUrlConnectionTransport`. Swift 교차 빌드를 Gradle에 잇습니다 |
 | `feature/<피처>/ui` | 순수 Compose 뷰. 값과 콜백만 받습니다(ADR-0027) |
 | `feature/<피처>/adapter` | 브리지를 구현하고 값을 순수 뷰에 넘기는 화면 |
@@ -20,7 +20,7 @@
 
 ## 요구 사항
 
-swift.org 툴체인 6.4.2, Swift SDK `swift-6.4.2-RELEASE_android`(NDK r30에 연결), Android SDK(API 37), JDK 21. 준비 방법은 [AndroidLogin README](../../AndroidLogin/README.md#요구-사항)와 같습니다. macOS나 Linux에서 빌드합니다. Windows 호스트에서는 swift-java 플러그인 때문에 빌드되지 않습니다([이유](../../../docs/building.md#swift-java를-쓰는-android-샘플은-windows-호스트에서-빌드되지-않는다)).
+swift.org 툴체인 6.4.2, Swift SDK `swift-6.4.2-RELEASE_android`(NDK r30에 연결), Android SDK(API 37), JDK 21. 준비 방법은 [AndroidLogin README](../../AndroidLogin/README.md#요구-사항)와 같습니다. macOS와 Linux에서 확인했습니다. swift-java를 쓰지 않게 된 뒤로 Windows 호스트에서는 확인하지 않았습니다.
 
 ## 빌드와 실행
 
@@ -28,7 +28,7 @@ swift.org 툴체인 6.4.2, Swift SDK `swift-6.4.2-RELEASE_android`(NDK r30에 �
 export ANDROID_NDK_HOME=~/Library/Android/android-ndk-r30
 export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 cd Samples/TodoModular/Android
-(cd swift && swift test --disable-sandbox)                       # 화면 객체와 앱 컨트롤러(호스트)
+(cd swift && swift test)                                         # 화면 객체와 앱 컨트롤러(호스트)
 ./gradlew :app:assembleDebug                                     # Swift .so(arm64-v8a)를 넣은 APK
 ./gradlew :app:connectedDebugAndroidTest -PswiftAbis=x86_64      # x86_64 에뮬레이터에서 전송 계측 테스트(CI는 돌리지 않음)
 ./gradlew :feature:todolist:demo:installDebug                    # 피처 데모 앱 설치
