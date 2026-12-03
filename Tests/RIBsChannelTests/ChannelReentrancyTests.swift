@@ -47,7 +47,7 @@ struct ChannelReentrancyTests {
 
         // when
         let screen = channel.makeScreen(Counter.self)
-        screen.mount()
+        screen.mountAtRoot()
 
         // then
         #expect(screen.feature == "Counter")
@@ -61,7 +61,7 @@ struct ChannelReentrancyTests {
         let channel = Channel(host: host)
         host.channel = channel
         let screen = channel.makeScreen(Counter.self)
-        screen.mount()
+        screen.mountAtRoot()
         screen.onAction = { host.log.append("action \($0)") }
         host.replyDuringRender = action(screen.id, "tap")
 
@@ -78,7 +78,7 @@ struct ChannelReentrancyTests {
         let host = ReentrantHost()
         let channel = Channel(host: host)
         let screen = channel.makeScreen(Counter.self)
-        screen.mount()
+        screen.mountAtRoot()
         var log: [String] = []
         screen.onAction = { value in
             log.append("\(value) begin")
@@ -101,13 +101,13 @@ struct ChannelReentrancyTests {
         let host = ReentrantHost()
         let channel = Channel(host: host)
         let screen = channel.makeScreen(Counter.self)
-        screen.mount()
+        screen.mountAtRoot()
         var delivered: [String] = []
         screen.onAction = { value in
             delivered.append(value)
             if value == "first" {
                 try? channel.receive(action(screen.id, "second"))
-                screen.unmount()
+                screen.setActive(false)
             }
         }
 
@@ -124,7 +124,7 @@ struct ChannelReentrancyTests {
         let host = ReentrantHost()
         let channel = Channel(host: host)
         let screen = channel.makeScreen(Counter.self)
-        screen.mount()
+        screen.mountAtRoot()
         var thrown: ChannelError?
         screen.onAction = { _ in
             do {

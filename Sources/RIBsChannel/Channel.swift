@@ -23,10 +23,32 @@ public protocol ChannelFeature {
     static func decodeAction(_ json: JSONValue) throws -> Action
 }
 
-/// 앱당 하나인 채널. 화면 id를 발급하고 들어온 메시지를 화면에 나눠 준다.
+/// 화면이 놓인 자리. 부모가 없으면 맨 위 화면이다.
+struct ChannelPlacement: Equatable {
+    let parentId: String?
+    let slot: String?
+}
+
+/// 채널이 화면 트리를 다룰 때 보는 화면의 면. `ChannelScreen`이 따른다.
+@MainActor
+protocol ChannelNode: AnyObject {
+    var id: String { get }
+    var feature: String { get }
+    /// 활성이고 배치됐을 때의 자리. 둘 중 하나라도 아니면 nil.
+    var requestedPlacement: ChannelPlacement? { get }
+    /// 마지막으로 render한 상태. 올라갈 때 다시 보낸다.
+    var lastState: JSONValue? { get }
+    func makeDelivery(for action: JSONValue) throws -> Channel.Delivery
+}
+
+/// 앱당 하나인 채널. 화면 id를 발급하고, 화면 id 트리를 관리하며, 들어온 메시지를 화면에 나눠 준다.
 ///
 /// 호스트는 받은 문자열을 메인 스레드에서 `receive(_:)`로 넘긴다. 지금은 `action`만 화면에 보내고,
-/// `response`는 포트 프록시(#45)가 생기기 전까지 받을 곳이 없어 버린다.
+/// `response`는 셸 기능 프록시(#45)가 생기기 전까지 받을 곳이 없어 버린다.
+///
+/// 화면 트리(#46): 화면은 활성(`setActive(true)`)이고 배치됐을(`placeAtRoot()`, `place(in:slot:)`) 때 `mount`한다.
+/// 부모 아래 배치한 화면은 부모가 올라가 있을 때만 올라가고, 부모가 내려가면 자식부터 깊은 순서로 내린다.
+/// 내려간 부모가 다시 올라가면 그 아래 배치된 활성 자식도 만든 순서대로 다시 올린다.
 ///
 /// 재진입: 호스트로 보내는 중이거나 액션을 전달하는 중에 들어온 액션은 형식만 바로 검사하고,
 /// 전달은 큐에 넣었다가 바깥 작업이 끝난 뒤 들어온 순서대로 한다. 그사이 화면이 내려가면 버린다.
@@ -41,7 +63,10 @@ public final class Channel {
 
     private let host: any ChannelHost
     private var nextScreenNumber = 1
-    private var actionHandlers: [String: (JSONValue) throws -> Delivery] = [:]
+    /// 만든 순서대로 둔 화면. 자식을 다시 올리는 순서가 된다.
+    private var nodes: [WeakNode] = []
+    /// 올라간 화면과 올라갈 때의 자리.
+    private var mounted: [String: ChannelPlacement] = [:]
     private var busyDepth = 0
     private var pendingDeliveries: [Delivery] = []
     private var isDelivering = false
@@ -51,7 +76,7 @@ public final class Channel {
         self.host = host
     }
 
-    /// 화면을 만든다. 아직 `mount`를 보내지 않는다. 화면이 보일 때 `ChannelScreen.mount()`를 부른다.
+    /// 화면을 만든다. 아직 `mount`를 보내지 않는다. 활성이 되고 배치되면 올라간다.
     public func makeScreen<State, Action>(
         feature: String,
         encodeState: @escaping (State) -> JSONValue,
@@ -59,7 +84,9 @@ public final class Channel {
     ) -> ChannelScreen<State, Action> {
         let id = String(nextScreenNumber)
         nextScreenNumber += 1
-        return ChannelScreen(id: id, feature: feature, channel: self, encodeState: encodeState, decodeAction: decodeAction)
+        let screen = ChannelScreen(id: id, feature: feature, channel: self, encodeState: encodeState, decodeAction: decodeAction)
+        nodes = nodes.filter { $0.node != nil } + [WeakNode(node: screen)]
+        return screen
     }
 
     /// bridge-gen이 만든 피처 코덱으로 화면을 만든다.
@@ -77,10 +104,10 @@ public final class Channel {
         }
         switch message {
         case let .action(screenId, action):
-            guard let handler = actionHandlers[screenId] else { return }
+            guard mounted[screenId] != nil, let node = node(id: screenId) else { return }
             let delivery: Delivery
             do {
-                delivery = try handler(action)
+                delivery = try node.makeDelivery(for: action)
             } catch {
                 throw .invalidAction(screenId: screenId)
             }
@@ -91,6 +118,52 @@ public final class Channel {
         case .mount, .render, .unmount, .request:
             throw .unexpectedOp(message.op)
         }
+    }
+
+    func isMounted(_ screenId: String) -> Bool {
+        mounted[screenId] != nil
+    }
+
+    /// 화면의 활성·배치가 바뀌었을 때 부른다. 올라가야 하면 올리고, 내려가야 하면 자식부터 내린다.
+    func update(_ node: any ChannelNode) {
+        let target = node.requestedPlacement.flatMap { placement -> ChannelPlacement? in
+            guard let parentId = placement.parentId else { return placement }
+            return mounted[parentId] == nil ? nil : placement
+        }
+        if let current = mounted[node.id] {
+            if current == target { return }
+            unmountSubtree(node.id)
+        }
+        guard let target else { return }
+        mount(node, at: target)
+    }
+
+    private func mount(_ node: any ChannelNode, at placement: ChannelPlacement) {
+        mounted[node.id] = placement
+        send(.mount(screenId: node.id, feature: node.feature, parentId: placement.parentId, slot: placement.slot))
+        if let state = node.lastState {
+            render(screenId: node.id, state: state)
+        }
+        let waitingChildren = nodes.compactMap(\.node).filter {
+            $0.requestedPlacement?.parentId == node.id && mounted[$0.id] == nil
+        }
+        for child in waitingChildren {
+            update(child)
+        }
+    }
+
+    private func unmountSubtree(_ screenId: String) {
+        let mountedChildren = nodes.compactMap(\.node).map(\.id).filter { mounted[$0]?.parentId == screenId }
+        for child in mountedChildren {
+            unmountSubtree(child)
+        }
+        mounted[screenId] = nil
+        pendingRenders.removeAll { $0.screenId == screenId }
+        send(.unmount(screenId: screenId))
+    }
+
+    private func node(id: String) -> (any ChannelNode)? {
+        nodes.lazy.compactMap(\.node).first { $0.id == id }
     }
 
     func send(_ message: ChannelMessage) {
@@ -135,76 +208,8 @@ public final class Channel {
             send(.render(screenId: render.screenId, state: render.state))
         }
     }
-
-    func add(screenId: String, handler: @escaping (JSONValue) throws -> Delivery) {
-        actionHandlers[screenId] = handler
-    }
-
-    /// 액션을 더 받지 않고, 보내지 않은 render도 버린다.
-    func remove(screenId: String) {
-        actionHandlers[screenId] = nil
-        pendingRenders.removeAll { $0.screenId == screenId }
-    }
 }
 
-/// 채널 위의 화면 하나. 플랫폼 뷰 계약(`render(state)`, listener로 `ViewAction`)을 채널 메시지로 바꾼다.
-///
-/// `mount()`부터 `unmount()`까지만 메시지를 주고받는다. 플랫폼 화면은 인터랙터가 활성일 때 mount하고
-/// `willResignActive`에서 unmount한다. 다시 mount하면 같은 id로 다시 보낸다.
-@MainActor
-public final class ChannelScreen<State, Action> {
-    public let id: String
-    public let feature: String
-    /// 호스트에서 온 액션. 보통 뷰 계약의 listener로 넘긴다.
-    public var onAction: ((Action) -> Void)?
-    public private(set) var isMounted = false
-
-    // 채널은 핸들러에서 화면을 weak로 잡으므로 순환 참조가 없다.
-    private let channel: Channel
-    private let encodeState: (State) -> JSONValue
-    private let decodeAction: (JSONValue) throws -> Action
-
-    init(
-        id: String,
-        feature: String,
-        channel: Channel,
-        encodeState: @escaping (State) -> JSONValue,
-        decodeAction: @escaping (JSONValue) throws -> Action
-    ) {
-        self.id = id
-        self.feature = feature
-        self.channel = channel
-        self.encodeState = encodeState
-        self.decodeAction = decodeAction
-    }
-
-    /// `mount`를 보내고 액션을 받기 시작한다. 이미 올라가 있으면 아무것도 하지 않는다.
-    public func mount() {
-        guard !isMounted else { return }
-        isMounted = true
-        channel.add(screenId: id) { [weak self] json in
-            guard let self else { return {} }
-            let action = try decodeAction(json)
-            return { [weak self] in
-                guard let self, isMounted else { return }
-                onAction?(action)
-            }
-        }
-        channel.send(.mount(screenId: id, feature: feature, parentId: nil, slot: nil))
-    }
-
-    /// 상태 전체를 `render`로 보낸다. 액션을 처리하는 중이면 그 액션이 끝날 때 마지막 상태만 보낸다.
-    /// 올라가 있지 않으면 아무것도 하지 않는다.
-    public func render(_ state: State) {
-        guard isMounted else { return }
-        channel.render(screenId: id, state: encodeState(state))
-    }
-
-    /// `unmount`를 보내고 액션을 받지 않는다. 올라가 있지 않으면 아무것도 하지 않는다.
-    public func unmount() {
-        guard isMounted else { return }
-        isMounted = false
-        channel.remove(screenId: id)
-        channel.send(.unmount(screenId: id))
-    }
+private struct WeakNode {
+    weak var node: (any ChannelNode)?
 }
