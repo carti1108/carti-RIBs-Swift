@@ -2,6 +2,12 @@
 
 [uber/RIBs-iOS](https://github.com/uber/RIBs-iOS)를 순수 Swift로 옮긴 크로스플랫폼 RIBs 코어입니다.
 
+1. 셸(뷰, 셸 기능 구현, 앱 진입점)을 뺀 모든 로직을 모든 플랫폼에서 공유합니다.
+2. 아키텍처는 RIBs입니다. 이름과 생명주기 순서는 uber/RIBs-iOS를 따릅니다(ADR-0001).
+3. 코어와 셸의 경계는 [Crux](https://github.com/redbadger/crux)를 참고합니다. iOS·macOS 셸은 Swift 타입을 직접 쓰고, Web·Android 셸은 앱당 채널 하나로 JSON 메시지를 주고받습니다.
+
+범위와 경계는 [구조 문서](docs/architecture.md)에 있습니다.
+
 RIBs-iOS에 없는 확장이 두 가지 있습니다. 루트를 붙였다 떼는 `Router.mount`/`RibMount`, 트리 상태를 저장·복원하는 `RibState`입니다. RIBs-Android에서 가져왔고, 쓰지 않으면 RIBs-iOS와 같게 동작합니다(ADR-0016).
 
 - Swift 6 언어 모드, 엄격한 동시성, 생명주기 타입은 `@MainActor`
@@ -78,6 +84,9 @@ swift package --allow-writing-to-package-directory new-rib \
 
 ## 문서
 
+- [구조](docs/architecture.md)
+- [용어집](docs/glossary.md)
+- [채널 wire format](docs/wire-format.md)
 - [빌드와 검증](docs/building.md)
 - [원본 대비 비교](docs/upstream-comparison.md)
 - [ADR 목록](docs/adr/README.md)
