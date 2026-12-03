@@ -96,7 +96,12 @@ enum KotlinShellGenerator {
         return schema.shellCapabilities.flatMap(\.methods).map(\.errorType).filter { seen.insert($0).inserted }
     }
 
+    /// 앞의 대문자 묶음을 소문자로 바꾼다. 다음 낱말의 첫 글자는 남긴다(`HTTPTransport` → `httpTransport`).
     static func propertyName(_ capability: ShellCapabilitySpec) -> String {
-        capability.name.prefix(1).lowercased() + capability.name.dropFirst()
+        let chars = Array(capability.name)
+        var upper = 0
+        while upper < chars.count, chars[upper].isUppercase { upper += 1 }
+        let lowered = upper > 1 && upper < chars.count ? upper - 1 : upper
+        return String(chars[..<lowered]).lowercased() + String(chars[lowered...])
     }
 }
