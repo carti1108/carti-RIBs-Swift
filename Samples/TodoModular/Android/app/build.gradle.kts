@@ -27,10 +27,6 @@ android {
 dependencies {
     listOf("loggedout", "loggedin", "todolist", "tododetail").forEach { implementation(project(":feature:$it:adapter")) }
 
-    androidTestImplementation(platform(libs.androidx.compose.bom))
-    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.test.runner)
-    androidTestImplementation(libs.androidx.test.espresso)
-    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }

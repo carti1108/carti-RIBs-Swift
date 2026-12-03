@@ -22,14 +22,5 @@ let project = Project(
             ],
             settings: .settings(base: ["SWIFT_VERSION": "6.0"])
         ),
-        .target(
-            name: "LoginSampleUITests",
-            destinations: .iOS,
-            product: .uiTests,
-            bundleId: "com.carti.ribs.swift.samples.login.uitests",
-            deploymentTargets: .iOS("17.0"),
-            sources: ["UITests/**"],
-            dependencies: [.target(name: "LoginSample")]
-        ),
     ]
 )

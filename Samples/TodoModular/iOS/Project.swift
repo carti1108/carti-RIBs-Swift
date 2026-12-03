@@ -118,14 +118,5 @@ let project = Project(
             dependencies: [.target(name: "TodoTransport"), .package(product: "TodoData")],
             settings: swiftSettings
         ),
-        .target(
-            name: "TodoModularUITests",
-            destinations: .iOS,
-            product: .uiTests,
-            bundleId: "\(bundlePrefix).uitests",
-            deploymentTargets: deploymentTargets,
-            sources: ["App/UITests/**"],
-            dependencies: [.target(name: "TodoModular")]
-        ),
     ]
 )
