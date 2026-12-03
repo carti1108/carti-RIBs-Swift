@@ -43,3 +43,4 @@
 | [0039](ADR-0039-channel-feature-registry-and-dispatchers.md) | 채널 화면은 생성된 피처 코덱으로 만들고, 셸 디스패처도 생성하며, 재진입한 액션은 큐로 순서를 지킨다 | 채택 (결정 3·6은 ADR-0041로 대체됨) |
 | [0040](ADR-0040-wire-neutral-type-rules.md) | wire 타입 규칙 보완: `kind` 이름, 중립 타입 이름, 제네릭 특수화 하나, 재귀, 셸 기능 결과 | 채택 |
 | [0041](ADR-0041-channel-screen-tree.md) | 채널 화면은 id 트리로 배치하고, 셸은 생성 스토어의 상태 트리 하나로 그린다 | 채택 |
+| [0042](ADR-0042-per-repo-wire-spec-and-versions.md) | wire 명세와 픽스처는 레포마다 따로 두고, 버전 번호가 같을 때만 호환을 약속한다 | 채택 |

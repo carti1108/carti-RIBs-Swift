@@ -23,7 +23,7 @@ struct SchemaJSONTests {
         )
         let expected = """
         {
-          "version": 2,
+          "version": 3,
           "features": [
             {
               "name": "Shelf",

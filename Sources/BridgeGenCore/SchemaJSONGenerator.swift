@@ -4,7 +4,7 @@
 /// `{ "dictionary": { "key": K, "value": V } }`, `{ "named": "이름" }`, `{ "mapped": "이름" }`.
 /// 제네릭 타입은 인자를 채운 필드로 한 번만 나온다. 순서는 생성 순서를 따라 출력이 늘 같다.
 public enum SchemaJSONGenerator {
-    public static let version = 2
+    public static let version = 3
 
     public static func generate(schema: BridgeSchema) -> String {
         var lines: [String] = []
