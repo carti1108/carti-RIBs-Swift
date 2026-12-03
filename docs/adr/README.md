@@ -21,10 +21,10 @@
 | [0017](ADR-0017-allow-foundation-essentials.md) | 코어와 공유 모듈에서 FoundationEssentials를 허용한다 | 기각 (범위를 샘플 데이터 계층으로 좁혀 ADR-0032로 채택) |
 | [0018](ADR-0018-rib-snapshot.md) | 트리 저장·복원을 `Codable` 기반 `RibSnapshot`으로 바꾼다 | 제안 |
 | [0019](ADR-0019-view-contract-shape-not-enforced.md) | 코어는 뷰 계약의 모양을 강제하지 않는다 | 채택 (샘플 통일 여부는 ADR-0025로 대체됨) |
-| [0020](ADR-0020-per-screen-view-bridge.md) | 플랫폼 뷰 경계는 화면마다 격리 없는 브리지 프로토콜 하나와 핸들 클래스 하나로 둔다 | 채택 |
-| [0021](ADR-0021-android-view-bridge-via-swift-java.md) | Android 뷰 브리지는 swift-java(JNI 모드)로 생성하고 Swift 런타임을 동적 라이브러리로 싣는다 | 채택 |
-| [0022](ADR-0022-web-view-bridge-via-bridgejs.md) | Web 뷰 브리지는 BridgeJS로 생성하고 뷰는 JS가 그린다 | 채택 |
-| [0023](ADR-0023-screen-structure-outside-view-bridge.md) | 화면 구조는 브리지 밖에 두고, 목록 항목은 경계용 값 타입으로 넘긴다 | 채택 |
+| [0020](ADR-0020-per-screen-view-bridge.md) | 플랫폼 뷰 경계는 화면마다 격리 없는 브리지 프로토콜 하나와 핸들 클래스 하나로 둔다 | 대체됨(ADR-0037, ADR-0046) |
+| [0021](ADR-0021-android-view-bridge-via-swift-java.md) | Android 뷰 브리지는 swift-java(JNI 모드)로 생성하고 Swift 런타임을 동적 라이브러리로 싣는다 | 대체됨(ADR-0037, ADR-0046) |
+| [0022](ADR-0022-web-view-bridge-via-bridgejs.md) | Web 뷰 브리지는 BridgeJS로 생성하고 뷰는 JS가 그린다 | 대체됨(ADR-0037, ADR-0046) |
+| [0023](ADR-0023-screen-structure-outside-view-bridge.md) | 화면 구조는 브리지 밖에 두고, 목록 항목은 경계용 값 타입으로 넘긴다 | 대체됨(ADR-0037, ADR-0046) |
 | [0024](ADR-0024-mufeature-sample-modules.md) | µFeature 샘플은 피처마다 Interface·Impl·Testing·Tests를 나누고, Impl은 조립 모듈만 import한다 | 채택 |
 | [0025](ADR-0025-sample-view-contract-state-and-action.md) | 샘플의 뷰 계약은 모두 `render(state)`와 `handle(action)`으로 둔다 | 채택 (TodoModular LoggedIn의 자식 화면 메서드는 ADR-0030으로 대체됨) |
 | [0026](ADR-0026-todomodular-web-views-in-react.md) | TodoModular 웹 뷰는 React와 TypeScript로 쓰고, 프레임워크는 JS 쪽에만 둔다 | 채택 (피처 뷰의 파일 배치는 ADR-0027로 대체됨) |
@@ -47,3 +47,4 @@
 | [0043](ADR-0043-shell-capabilities-over-channel.md) | 셸 기능은 채널의 request·response로 부르고, 프록시와 셸 처리 인터페이스를 생성한다 | 채택 |
 | [0044](ADR-0044-generated-shell-recorders.md) | 셸 기능 기록기를 프로토콜마다 생성해 코어 테스트에서 요청을 확인하고 응답을 넣는다 | 채택 |
 | [0045](ADR-0045-new-rib-channel-screen-templates.md) | `new-rib`의 플랫폼 템플릿은 채널 화면과 뷰 팩토리만 만든다 | 채택 |
+| [0046](ADR-0046-remove-per-screen-bridge-samples.md) | Web·Android Login 샘플과 화면별 브리지 코드를 지우고, Login 샘플은 iOS 직접 호출 예시로만 남긴다 | 채택 |
