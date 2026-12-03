@@ -43,7 +43,7 @@ final class AppLauncher {
     )
     private var isStarted = false
 
-    /// UI 테스트는 `-loginDelayMillis <ms>` 실행 인자로 지연을 늘려 잠깐 보이는 로딩 상태를 확실히 잡는다.
+    /// `-loginDelayMillis <ms>` 실행 인자로 지연을 바꾼다.
     private static var loginDelay: Duration {
         let override = UserDefaults.standard.integer(forKey: "loginDelayMillis")
         return override > 0 ? .milliseconds(override) : defaultLoginDelay

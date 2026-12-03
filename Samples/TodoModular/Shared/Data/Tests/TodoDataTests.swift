@@ -133,7 +133,6 @@ struct SampleTodoServerTests {
         #expect(todos == TodoStore.sampleTodos)
     }
 
-    /// 플랫폼 UI 테스트가 실패 화면과 다시 시도를 확인할 때 쓴다.
     @Test func failsTheConfiguredNumberOfTimesThenSucceeds() async throws {
         let server = SampleTodoServer(failuresBeforeSuccess: 2)
         let request = HTTPRequest(method: .get, path: "/todos")

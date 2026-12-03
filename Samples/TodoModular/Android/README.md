@@ -14,7 +14,7 @@
 | `feature/<피처>/ui` | 순수 Compose 뷰. 값과 콜백만 받습니다(ADR-0027) |
 | `feature/<피처>/adapter` | 브리지를 구현하고 값을 순수 뷰에 넘기는 화면 |
 | `feature/<피처>/demo` | 그 피처만 띄우는 데모 앱. 부모에게 갈 이벤트는 화면 아래에 보입니다. LoggedIn 데모의 자식은 가짜 의존성으로 만든 실제 목록·상세입니다 |
-| `app` | 전체 앱(`MainActivity`)과 계측 테스트 |
+| `app` | 전체 앱(`MainActivity`)과 `HttpURLConnection` 전송 계측 테스트 |
 
 앱에서 화면 종류를 피처 어댑터에 잇는 곳은 `MainActivity` 하나뿐입니다. Swift 메인 큐는 메인 Looper에 붙습니다(ADR-0010).
 
@@ -30,12 +30,12 @@ export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 cd Samples/TodoModular/Android
 (cd swift && swift test --disable-sandbox)                       # 화면 객체와 앱 컨트롤러(호스트)
 ./gradlew :app:assembleDebug                                     # Swift .so(arm64-v8a)를 넣은 APK
-./gradlew connectedDebugAndroidTest -PswiftAbis=x86_64           # x86_64 에뮬레이터에서 계측 테스트
+./gradlew :app:connectedDebugAndroidTest -PswiftAbis=x86_64      # x86_64 에뮬레이터에서 전송 계측 테스트(CI는 돌리지 않음)
 ./gradlew :feature:todolist:demo:installDebug                    # 피처 데모 앱 설치
 ```
 
 - Gradle 설정(`SWIFT_CLI`, `SWIFT_ANDROID_API`, `-PswiftAbis`)은 AndroidLogin과 같습니다([설명](../../AndroidLogin/README.md#gradle-설정)).
-- 계측 테스트는 로그인 흐름, 회전과 프로세스 종료 뒤 상태 복원, `HttpURLConnection` 전송(로컬 서버)을 확인합니다. 피처 `ui` 모듈에는 순수 뷰 테스트가 있습니다.
+- 계측 테스트는 `HttpURLConnection` 전송을 기기 안의 로컬 서버로 확인합니다. UI 테스트는 두지 않습니다.
 
 ## 인텐트 값
 

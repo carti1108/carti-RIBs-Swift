@@ -4,7 +4,6 @@
 
 - Swift `@MainActor` 작업은 libdispatch 메인 큐를 메인 Looper에 붙여 Android 메인 스레드에서 돕니다(ADR-0010).
 - Swift 6.4.2에는 사용자 정의 메인 실행기 공개 API가 없어 libdispatch SPI를 쓰며, 시작 시 자체검사가 연결이 끊기면 원인을 담아 실패시킵니다(ADR-0014).
-- 계측 테스트는 로그인 흐름 외에 구성 변경(회전)과 프로세스 종료 뒤 상태 복원을 확인합니다.
 
 ## 요구 사항
 
@@ -21,7 +20,6 @@ cd Samples/AndroidLogin
 (cd app/src/main/swift && swift test)                 # 화면 객체 + LoginShared 흐름(호스트)
 (cd app/src/main/swift && $TC/swift build --swift-sdk aarch64-unknown-linux-android28 --static-swift-stdlib)
 ./gradlew :app:assembleDebug                          # Swift .so(arm64-v8a) + libc++_shared.so를 APK에 넣음
-./gradlew :app:connectedDebugAndroidTest              # 에뮬레이터/기기에서 Compose 로그인 흐름 테스트
 ```
 
 ## Windows에서 빌드
@@ -36,7 +34,7 @@ swift sdk install https://download.swift.org/swift-6.4.2-release/android-sdk/swi
 ANDROID_NDK_HOME=$LOCALAPPDATA/Android/Sdk/ndk/30.0.16248370 SWIFT_ANDROID_NDK_LINK=0 \
   bash ~/.swiftpm/swift-sdks/swift-6.4.2-RELEASE_android.artifactbundle/swift-android/scripts/setup-android-sdk.sh
 cd Samples/AndroidLogin
-gradlew.bat :app:connectedDebugAndroidTest -PswiftAbis=x86_64   # vcvars64 셸, ANDROID_NDK_HOME·JAVA_HOME 설정
+gradlew.bat :app:assembleDebug -PswiftAbis=x86_64   # vcvars64 셸, ANDROID_NDK_HOME·JAVA_HOME 설정
 ```
 
 ## Gradle 설정

@@ -68,7 +68,7 @@ enum TodoWebApp {
     }
 }
 
-/// 페이지에서 읽는 값. E2E 테스트는 `?loginDelayMillis=<ms>`로 로그인 지연을 바꾼다.
+/// 페이지에서 읽는 값. `?loginDelayMillis=<ms>`로 로그인 지연을 바꾼다.
 @MainActor
 enum Page {
     static let defaultLoginDelay: Duration = .milliseconds(800)

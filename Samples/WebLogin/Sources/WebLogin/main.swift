@@ -4,7 +4,7 @@ import LoginShared
 import RIBsWeb
 
 /// 공유 코드의 `LoginApp`을 시작하고 루트 화면을 `#app`에 붙인다. JS가 `startLoginApp`으로 부른다.
-/// E2E 테스트는 `?loginDelayMillis=<ms>`로 로그인 지연을 늘려 로딩 상태를 확실히 잡는다.
+/// `?loginDelayMillis=<ms>`로 로그인 지연을 바꾼다.
 @MainActor
 enum WebLoginMain {
     static let defaultLoginDelay: Duration = .milliseconds(800)
