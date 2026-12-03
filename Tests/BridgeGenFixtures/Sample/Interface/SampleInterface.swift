@@ -190,3 +190,9 @@ public enum SampleViewAction: Equatable, Sendable {
 public struct SampleClock: Sendable {
     public let now: @Sendable () -> Date
 }
+
+/// 자식 화면 슬롯(#46). String raw 값이 있으면 그 값이 wire 이름이다.
+public enum SampleSlot: String, CaseIterable, Sendable {
+    case main
+    case side = "aside"
+}

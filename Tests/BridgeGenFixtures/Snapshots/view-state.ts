@@ -103,73 +103,124 @@ export type SampleViewAction =
   | { kind: "fetched"; value: FetchResult }
   | { kind: "saved"; value: SaveResult };
 
-// 앱 채널(ADR-0037). Swift → 호스트 메시지.
+// 앱 채널(ADR-0037). Swift → 셸 메시지.
 export type ChannelCoreMessage =
   | { v: 1; op: "mount"; screenId: string; feature: ChannelFeatureName; parentId?: string | null; slot?: string | null }
   | { v: 1; op: "render"; screenId: string; state: unknown }
   | { v: 1; op: "unmount"; screenId: string }
   | { v: 1; op: "request"; requestId: string; port: string; method: string; args: unknown };
 
-// 호스트 → Swift 메시지.
+// 셸 → Swift 메시지.
 export type ChannelHostMessage =
   | { v: 1; op: "action"; screenId: string; action: unknown }
   | { v: 1; op: "response"; requestId: string; result: unknown };
 
 export type ChannelFeatureName = "Sample";
 
-/** 피처 뷰. `mount`부터 `unmount`까지 같은 `screenId`로 `render`가 온다. */
-export interface ChannelFeatureView<State, Action> {
-  mount(screenId: string, dispatch: (action: Action) => void): void;
-  render(screenId: string, state: State): void;
-  unmount(screenId: string): void;
-}
+// 피처별 자식 슬롯. 값은 그 슬롯에 올라간 자식 화면의 screenId다.
+export type SampleSlots = { main?: string; aside?: string };
 
-export type ChannelFeatureViews = {
-  Sample: ChannelFeatureView<SampleViewState, SampleViewAction>;
+/** 채널 화면 하나. `state`는 첫 `render` 전까지 null이다. 바뀔 때마다 새 객체다. */
+export type ChannelScreen =
+  | { readonly screenId: string; readonly feature: "Sample"; readonly state: SampleViewState | null; readonly slots: SampleSlots; readonly dispatch: (action: SampleViewAction) => void };
+
+const channelSlots: Record<ChannelFeatureName, readonly string[]> = {
+  Sample: ["main", "aside"],
 };
 
+export interface ChannelStore {
+  /** Swift가 부르는 `send(message)`. */
+  send(message: string): void;
+  /** 부모 없이 올라간 화면 id. 올라간 순서다. */
+  roots(): readonly string[];
+  screen(screenId: string): ChannelScreen | undefined;
+  /** 메시지 하나를 반영할 때마다 부른다. 바뀐 화면만 새 객체가 되므로 참조 비교로 다시 그릴지 정할 수 있다. */
+  subscribe(listener: () => void): () => void;
+}
+
 /**
- * Swift가 부르는 `send(message)`를 받아 피처 뷰에 나눠 준다. 데모처럼 일부 피처만 둘 수 있다.
- * `receive`는 액션 메시지를 Swift(`receiveChannelMessage`)로 넘긴다.
+ * 화면 id 트리를 들고 있는 스토어를 만든다. 화면의 `dispatch`는 액션 메시지를 `receive`(Swift `receiveChannelMessage`)로 넘긴다.
+ * 형식이 틀린 메시지는 반영하지 않고 `onError`로 알린다.
  */
-export function createChannelDispatcher(
-  views: Partial<ChannelFeatureViews>,
+export function createChannelStore(
   receive: (message: string) => void,
   onError: (message: string, detail: unknown) => void = console.error,
-): { send(message: string): void } {
-  const features = new Map<string, ChannelFeatureName>();
-  // 피처마다 State·Action이 달라 여기서는 타입을 지운다. 값은 Swift 생성 코덱이 만든 것이다.
-  const view = (feature: ChannelFeatureName) => views[feature] as ChannelFeatureView<unknown, unknown> | undefined;
+): ChannelStore {
+  const screens = new Map<string, ChannelScreen>();
+  const places = new Map<string, { parentId: string; slot: string }>();
+  const listeners = new Set<() => void>();
+  let roots: readonly string[] = [];
+
+  const slotOf = (screen: ChannelScreen, slot: string) => (screen.slots as Record<string, string | undefined>)[slot];
+  const setSlot = (parentId: string, slot: string, child: string | undefined) => {
+    const parent = screens.get(parentId);
+    if (!parent) return;
+    const slots: Record<string, string | undefined> = { ...parent.slots };
+    if (child === undefined) delete slots[slot];
+    else slots[slot] = child;
+    screens.set(parentId, { ...parent, slots } as ChannelScreen);
+  };
+  // 자식부터 지운다. Swift도 자식을 먼저 내리지만, 부모만 내려와도 트리가 남지 않게 한다.
+  const remove = (screenId: string): void => {
+    for (const [child, place] of [...places]) if (place.parentId === screenId) remove(child);
+    const place = places.get(screenId);
+    places.delete(screenId);
+    if (!place) roots = roots.filter((id) => id !== screenId);
+    else {
+      const parent = screens.get(place.parentId);
+      if (parent && slotOf(parent, place.slot) === screenId) setSlot(place.parentId, place.slot, undefined);
+    }
+    screens.delete(screenId);
+  };
+
   return {
     send(text: string): void {
       const message = JSON.parse(text) as ChannelCoreMessage;
       if (message.v !== 1) return onError("RIBsChannel: unsupported version", text);
       switch (message.op) {
         case "mount": {
-          const target = view(message.feature);
-          if (!target) return onError(`RIBsChannel: no view for ${message.feature}`, text);
-          const screenId = message.screenId;
-          features.set(screenId, message.feature);
-          target.mount(screenId, (action) => {
+          const { screenId, feature } = message;
+          if (!(feature in channelSlots)) return onError(`RIBsChannel: unknown feature ${feature}`, text);
+          const parentId = message.parentId ?? null;
+          const slot = message.slot ?? null;
+          const parent = parentId === null ? undefined : screens.get(parentId);
+          if (parentId !== null && (!parent || slot === null || !channelSlots[parent.feature].includes(slot))) {
+            return onError(`RIBsChannel: no slot ${slot} in ${parentId}`, text);
+          }
+          if (screens.has(screenId)) remove(screenId);
+          const dispatch = (action: unknown) => {
             const reply: ChannelHostMessage = { v: 1, op: "action", screenId, action };
             receive(JSON.stringify(reply));
-          });
-          return;
+          };
+          screens.set(screenId, { screenId, feature, state: null, slots: {}, dispatch } as ChannelScreen);
+          if (parentId === null || slot === null) roots = [...roots, screenId];
+          else {
+            places.set(screenId, { parentId, slot });
+            setSlot(parentId, slot, screenId);
+          }
+          break;
         }
         case "render": {
-          const feature = features.get(message.screenId);
-          if (feature) view(feature)?.render(message.screenId, message.state);
-          return;
+          const screen = screens.get(message.screenId);
+          if (!screen) return;
+          screens.set(message.screenId, { ...screen, state: message.state } as ChannelScreen);
+          break;
         }
         case "unmount": {
-          const feature = features.get(message.screenId);
-          features.delete(message.screenId);
-          if (feature) view(feature)?.unmount(message.screenId);
-          return;
+          if (!screens.has(message.screenId)) return;
+          remove(message.screenId);
+          break;
         }
         default:
           return onError("RIBsChannel: unsupported message", text);
       }
+      for (const listener of [...listeners]) listener();
+    },
+    roots: () => roots,
+    screen: (screenId) => screens.get(screenId),
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
     },
   };
 }

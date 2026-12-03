@@ -30,7 +30,7 @@ struct SchemaJSONTests {
               "interfaceModule": "FeatureShelfInterface",
               "stateType": "ShelfViewState",
               "actionType": "ShelfViewAction",
-              "hasChildSlots": false,
+              "slots": [],
               "stateFields": [
                 { "name": "items", "type": { "array": { "named": "Item" } } },
                 { "name": "counts", "type": { "dictionary": { "key": { "primitive": "string" }, "value": { "named": "Level" } } } }

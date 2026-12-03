@@ -237,7 +237,8 @@ public struct FeatureSpec: Equatable, Sendable {
     public let actionTypeName: String
     public let stateFields: [ValueField]
     public let actions: [EnumCaseSpec]
-    public let hasChildSlots: Bool
+    /// 자식 화면을 둘 슬롯 이름(`<Feature>Slot`의 case, 선언 순서). 없으면 자식이 없는 피처다(#46).
+    public let slots: [String]
 
     public init(
         featureName: String,
@@ -246,7 +247,7 @@ public struct FeatureSpec: Equatable, Sendable {
         actionTypeName: String,
         stateFields: [ValueField],
         actions: [EnumCaseSpec],
-        hasChildSlots: Bool
+        slots: [String] = []
     ) {
         self.featureName = featureName
         self.interfaceModule = interfaceModule
@@ -254,7 +255,7 @@ public struct FeatureSpec: Equatable, Sendable {
         self.actionTypeName = actionTypeName
         self.stateFields = stateFields
         self.actions = actions
-        self.hasChildSlots = hasChildSlots
+        self.slots = slots
     }
 }
 
@@ -308,6 +309,8 @@ public enum BridgeGenError: Error, Equatable, CustomStringConvertible {
     case genericArgumentCount(context: String, typeName: String, expected: Int, actual: Int)
     /// wire가 쓰는 이름(`kind`)을 연관값 이름으로 썼다.
     case reservedName(context: String, name: String)
+    /// `<Feature>Slot` enum을 슬롯 이름으로 읽을 수 없다(#46).
+    case invalidSlot(feature: String, reason: String)
 
     public var description: String {
         switch self {
@@ -329,6 +332,8 @@ public enum BridgeGenError: Error, Equatable, CustomStringConvertible {
             return "\(context): 제네릭 타입 '\(typeName)'은 타입 인자 \(expected)개가 필요한데 \(actual)개를 받았습니다."
         case .reservedName(let context, let name):
             return "\(context): 연관값 이름 '\(name)'은 wire의 판별 필드와 겹칩니다. 이름을 바꾸세요."
+        case .invalidSlot(let feature, let reason):
+            return "\(feature)Slot: \(reason) 슬롯은 연관값 없는 case만, raw 타입은 없거나 String만 쓸 수 있습니다."
         }
     }
 
