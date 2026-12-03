@@ -1,10 +1,12 @@
 package com.carti.ribs.samples.todomodular
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import com.carti.ribs.samples.todomodular.core.HttpUrlConnectionTransport
-import com.carti.ribs.samples.todomodular.core.SwiftBridge
-import com.carti.ribs.samples.todomodular.swiftbridge.HTTPTransportHandle
+import com.carti.ribs.samples.todomodular.generated.HTTPRequest
+import com.carti.ribs.samples.todomodular.generated.HTTPRequestMethod
+import com.carti.ribs.samples.todomodular.generated.HTTPResponse
+import com.carti.ribs.samples.todomodular.generated.HTTPTransportError
+import com.carti.ribs.samples.todomodular.generated.ShellResult
 import java.net.ServerSocket
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
@@ -15,7 +17,6 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.swift.swiftkit.core.SwiftArena
 
 /** 서버가 받은 요청. 헤더 이름은 소문자로 둔다. */
 private data class ReceivedRequest(val method: String, val path: String, val headers: Map<String, String>, val body: String)
@@ -68,21 +69,13 @@ private class RecordingServer : AutoCloseable {
 }
 
 /**
- * `HttpUrlConnectionTransport`가 Swift가 넘긴 메서드·헤더 줄·본문을 그대로 보내는지 확인한다(ADR-0034).
- * 결과는 설치되지 않은 핸들로 가서 버려진다. 결과를 Swift가 받는 경로는 `TodoHttpTransportTest`와 Swift 호스트 테스트가 본다.
+ * `HttpUrlConnectionTransport`가 Swift가 넘긴 메서드·헤더·본문을 그대로 보내고 응답을 셸 기능 결과로 돌려주는지 확인한다(ADR-0034, ADR-0043).
+ * 결과가 채널을 거쳐 Swift에 닿는 경로는 생성 스토어 테스트(`ChannelStoreTest`)와 Swift 채널 테스트가 본다.
  */
 @RunWith(AndroidJUnit4::class)
 class HttpUrlConnectionTransportTest {
     private val server = RecordingServer()
-    private lateinit var transport: HttpUrlConnectionTransport
-
-    init {
-        // `SwiftBridge`는 메인 스레드에서 처음 불러야 한다(Swift 라이브러리를 불러오고 메인 Looper에 붙인다).
-        InstrumentationRegistry.getInstrumentation().runOnMainSync {
-            SwiftBridge.hashCode()
-            transport = HttpUrlConnectionTransport(server.baseUrl, HTTPTransportHandle.init(SwiftArena.ofAuto()))
-        }
-    }
+    private val transport = HttpUrlConnectionTransport(server.baseUrl)
 
     @After
     fun close() {
@@ -90,45 +83,61 @@ class HttpUrlConnectionTransportTest {
         server.close()
     }
 
-    private fun send(method: String, path: String, headers: String, body: String): ReceivedRequest {
-        // `start`는 메인 스레드에서 부른다(Swift가 그렇게 부른다).
-        InstrumentationRegistry.getInstrumentation().runOnMainSync {
-            transport.start(1L, method, path, headers, body)
-        }
+    private fun send(request: HTTPRequest): Pair<ReceivedRequest, ShellResult<HTTPResponse, HTTPTransportError>> {
+        val results = LinkedBlockingQueue<ShellResult<HTTPResponse, HTTPTransportError>>()
+        transport.send(request) { results += it }
         val received = server.received.poll(TIMEOUT_SECONDS, TimeUnit.SECONDS)
         assertNotNull("server received no request", received)
-        return received!!
+        val result = results.poll(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        assertNotNull("transport did not reply", result)
+        return received!! to result!!
     }
 
     @Test
-    fun postSendsHeaderLinesAndUtf8Body() {
-        val received = send(
-            "POST",
-            "/todos",
-            "Authorization: Bearer abc\nContent-Type: application/json\n",
-            """{"title":"운동"}""",
+    fun POST요청을보내면_헤더와UTF8본문을보내고응답을성공으로돌려주는지() {
+        // given
+        val request = HTTPRequest(
+            method = HTTPRequestMethod.Post,
+            path = "/todos",
+            headers = mapOf("Authorization" to "Bearer abc", "Content-Type" to "application/json"),
+            body = """{"title":"운동"}""",
         )
 
+        // when
+        val (received, result) = send(request)
+
+        // then
         assertEquals("POST", received.method)
         assertEquals("/api/todos", received.path)
         assertEquals("Bearer abc", received.headers["authorization"])
         assertEquals("application/json", received.headers["content-type"])
         assertEquals("""{"title":"운동"}""", received.body)
+        assertEquals(ShellResult.Success(HTTPResponse(status = 200, body = "{}".toByteArray().map { it.toUByte() })), result)
     }
 
     @Test
-    fun patchIsSentAsPatch() {
-        val received = send("PATCH", "/todos/7", "Content-Type: application/json\n", """{"done":true}""")
+    fun PATCH요청을보내면_PATCH로보내는지() {
+        // given
+        val request = HTTPRequest(HTTPRequestMethod.Patch, "/todos/7", mapOf("Content-Type" to "application/json"), """{"done":true}""")
 
+        // when
+        val (received, _) = send(request)
+
+        // then
         assertEquals("PATCH", received.method)
         assertEquals("/api/todos/7", received.path)
         assertEquals("""{"done":true}""", received.body)
     }
 
     @Test
-    fun deleteWithoutBodySendsNoBody() {
-        val received = send("DELETE", "/todos/7", "Authorization: Bearer abc\n", "")
+    fun 본문없는DELETE요청을보내면_본문없이보내는지() {
+        // given
+        val request = HTTPRequest(HTTPRequestMethod.Delete, "/todos/7", mapOf("Authorization" to "Bearer abc"), null)
 
+        // when
+        val (received, _) = send(request)
+
+        // then
         assertEquals("DELETE", received.method)
         assertEquals("Bearer abc", received.headers["authorization"])
         assertNull(received.headers["content-length"]?.takeIf { it != "0" })
@@ -136,10 +145,16 @@ class HttpUrlConnectionTransportTest {
     }
 
     @Test
-    fun headerValueContainingColonSpaceIsKeptWhole() {
-        val received = send("GET", "/todos", "X-Note: a: b\n", "")
+    fun 서버가닫혀있을때_요청을보내면_unreachable로실패하는지() {
+        // given
+        server.close()
+        val results = LinkedBlockingQueue<ShellResult<HTTPResponse, HTTPTransportError>>()
 
-        assertEquals("a: b", received.headers["x-note"])
+        // when
+        transport.send(HTTPRequest(HTTPRequestMethod.Get, "/todos", emptyMap(), null)) { results += it }
+
+        // then
+        assertEquals(ShellResult.Failure(HTTPTransportError.Unreachable), results.poll(TIMEOUT_SECONDS, TimeUnit.SECONDS))
     }
 
     private companion object {

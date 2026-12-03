@@ -41,7 +41,7 @@ cd Samples/TodoModular/Android
 
 | 키 | 동작 |
 |---|---|
-| `todoBaseUrl` | 할 일 API 서버 주소(`http://host:port/api`). 주면 `HttpURLConnection`으로 요청하고, 없으면 앱 안의 샘플 서버를 씁니다(ADR-0033) |
+| `todoBaseUrl` | 할 일 API 서버 주소(`http://host:port/api`). 주면 Swift가 앱 채널로 요청하고 `HttpUrlConnectionTransport`가 `HttpURLConnection`으로 보냅니다(ADR-0033, ADR-0043). 없으면 앱 안의 샘플 서버를 씁니다 |
 | `loginDelayMillis` | 로그인 응답 지연. 기본 800ms. 이름을 `fail`로 넣으면 로그인이 실패합니다 |
 
 ```sh
