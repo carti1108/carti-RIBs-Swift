@@ -3,7 +3,7 @@ import Testing
 
 /// `--schema-out`이 내는 언어 중립 스키마 JSON을 확인한다(#42).
 struct SchemaJSONTests {
-    @Test func 상태와액션과이름있는타입이있을때_스키마JSON을만들면_정해진순서와모양으로쓰는지() throws {
+    @Test func 상태와액션과이름있는타입이있을때_스키마JSON을만들면_정해진순서와중립이름으로쓰는지() throws {
         // given
         let interface = """
         public enum Level: Int { case low, high = 3 }
@@ -23,7 +23,7 @@ struct SchemaJSONTests {
         )
         let expected = """
         {
-          "version": 1,
+          "version": 2,
           "features": [
             {
               "name": "Shelf",
@@ -33,10 +33,10 @@ struct SchemaJSONTests {
               "hasChildSlots": false,
               "stateFields": [
                 { "name": "items", "type": { "array": { "named": "Item" } } },
-                { "name": "counts", "type": { "dictionary": { "key": { "primitive": "String" }, "value": { "named": "Level" } } } }
+                { "name": "counts", "type": { "dictionary": { "key": { "primitive": "string" }, "value": { "named": "Level" } } } }
               ],
               "actions": [
-                { "name": "select", "params": [{ "label": null, "name": "index", "type": { "primitive": "Int" } }] },
+                { "name": "select", "params": [{ "label": null, "name": "index", "type": { "primitive": "int32" } }] },
                 { "name": "close", "params": [] }
               ]
             }
@@ -46,14 +46,14 @@ struct SchemaJSONTests {
               "name": "Item",
               "kind": "struct",
               "fields": [
-                { "name": "title", "type": { "primitive": "String" } },
-                { "name": "tags", "type": { "optional": { "set": { "primitive": "String" } } } }
+                { "name": "title", "type": { "primitive": "string" } },
+                { "name": "tags", "type": { "optional": { "set": { "primitive": "string" } } } }
               ]
             },
             {
               "name": "Level",
               "kind": "enum",
-              "rawType": "Int",
+              "rawType": "int32",
               "cases": [
                 { "name": "low", "rawValue": "0", "params": [] },
                 { "name": "high", "rawValue": "3", "params": [] }

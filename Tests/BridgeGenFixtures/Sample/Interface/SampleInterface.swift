@@ -39,6 +39,55 @@ public enum Badge: Equatable, Sendable {
     case label(text: String, until: Date?)
 }
 
+/// 제네릭은 타입 인자 조합 하나로만 쓴다. 생성물 이름은 `Page`다(ADR-0040).
+public struct Page<Item: Equatable & Sendable>: Equatable, Sendable {
+    public var items: [Item]
+    public var nextCursor: String?
+
+    public init(items: [Item], nextCursor: String?) {
+        self.items = items
+        self.nextCursor = nextCursor
+    }
+}
+
+/// 자기 자신을 연관값으로 가리키는 재귀 enum.
+public indirect enum Expr: Equatable, Sendable {
+    case number(Int32)
+    case sum([Expr])
+    case negate(Expr)
+}
+
+/// 자기 자신을 배열 필드로 가리키는 재귀 struct.
+public struct Folder: Equatable, Sendable {
+    public var name: String
+    public var children: [Folder]
+
+    public init(name: String, children: [Folder]) {
+        self.name = name
+        self.children = children
+    }
+}
+
+/// 셸 기능의 선언한 오류 타입. 결과 안에서는 연관값이 없는 case도 `{"kind": …}` 객체다.
+public enum FetchError: Equatable, Sendable {
+    case denied
+    case notFound(path: String)
+}
+
+/// 값을 돌려주는 셸 기능 결과(ADR-0040 결정 6)와 같은 모양.
+public enum FetchResult: Equatable, Sendable {
+    case success(value: Tag)
+    case failure(error: FetchError)
+    case transport(message: String)
+}
+
+/// `Void`를 돌려주는 셸 기능 결과와 같은 모양. `success`에 `value`가 없다.
+public enum SaveResult: Equatable, Sendable {
+    case success
+    case failure(error: FetchError)
+    case transport(message: String)
+}
+
 public struct SampleViewState: Equatable, Sendable {
     public var tiny: Int8
     public var small: Int16
@@ -128,6 +177,13 @@ public enum SampleViewAction: Equatable, Sendable {
     case mark(Badge, labels: Set<String>)
     case resize(width: UInt16, height: Int8, scale: Float)
     case transfer(amount: Decimal, to: Int64)
+    /// Swift `Int`는 wire에서 `int32`다(ADR-0040).
+    case seek(offset: Int)
+    case loadPage(Page<Tag>)
+    case evaluate(Expr)
+    case browse(Folder)
+    case fetched(FetchResult)
+    case saved(SaveResult)
 }
 
 /// 화면 계약이 닿지 않으므로 생성 대상이 아니다. 지원하지 않는 필드가 있어도 생성이 성공해야 한다.

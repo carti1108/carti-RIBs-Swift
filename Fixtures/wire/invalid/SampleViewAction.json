@@ -9,5 +9,10 @@
   { "kind": "transfer", "amount": "1", "to": "9223372036854775808" },
   { "kind": "transfer", "amount": "12abc", "to": "1" },
   { "kind": "resize", "width": 1, "scale": 1 },
-  { "kind": "explode" }
+  { "kind": "explode" },
+  { "kind": "seek", "offset": 2147483648 },
+  { "kind": "seek", "offset": -2147483649 },
+  { "kind": "fetched", "value": { "kind": "failure", "error": "denied" } },
+  { "kind": "fetched", "value": { "kind": "success" } },
+  { "kind": "evaluate", "value": { "kind": "negate", "value": { "kind": "number", "value": 2147483648 } } }
 ]

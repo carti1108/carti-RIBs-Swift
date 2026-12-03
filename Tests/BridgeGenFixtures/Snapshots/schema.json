@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "features": [
     {
       "name": "Sample",
@@ -8,49 +8,55 @@
       "actionType": "SampleViewAction",
       "hasChildSlots": false,
       "stateFields": [
-        { "name": "tiny", "type": { "primitive": "Int8" } },
-        { "name": "small", "type": { "primitive": "Int16" } },
-        { "name": "medium", "type": { "primitive": "Int32" } },
-        { "name": "big", "type": { "primitive": "Int64" } },
-        { "name": "plain", "type": { "primitive": "Int" } },
-        { "name": "ubyte", "type": { "primitive": "UInt8" } },
-        { "name": "ushort", "type": { "primitive": "UInt16" } },
-        { "name": "uint", "type": { "primitive": "UInt32" } },
-        { "name": "ratio", "type": { "primitive": "Float" } },
-        { "name": "score", "type": { "primitive": "Double" } },
-        { "name": "flag", "type": { "primitive": "Bool" } },
-        { "name": "title", "type": { "primitive": "String" } },
-        { "name": "createdAt", "type": { "primitive": "Date" } },
-        { "name": "link", "type": { "primitive": "URL" } },
-        { "name": "id", "type": { "primitive": "UUID" } },
-        { "name": "blob", "type": { "primitive": "Data" } },
+        { "name": "tiny", "type": { "primitive": "int8" } },
+        { "name": "small", "type": { "primitive": "int16" } },
+        { "name": "medium", "type": { "primitive": "int32" } },
+        { "name": "big", "type": { "primitive": "int64" } },
+        { "name": "plain", "type": { "primitive": "int32" } },
+        { "name": "ubyte", "type": { "primitive": "uint8" } },
+        { "name": "ushort", "type": { "primitive": "uint16" } },
+        { "name": "uint", "type": { "primitive": "uint32" } },
+        { "name": "ratio", "type": { "primitive": "float32" } },
+        { "name": "score", "type": { "primitive": "float64" } },
+        { "name": "flag", "type": { "primitive": "bool" } },
+        { "name": "title", "type": { "primitive": "string" } },
+        { "name": "createdAt", "type": { "primitive": "timestamp-ms" } },
+        { "name": "link", "type": { "primitive": "url" } },
+        { "name": "id", "type": { "primitive": "uuid" } },
+        { "name": "blob", "type": { "primitive": "bytes" } },
         { "name": "tags", "type": { "array": { "named": "Tag" } } },
-        { "name": "labels", "type": { "set": { "primitive": "String" } } },
-        { "name": "counts", "type": { "dictionary": { "key": { "primitive": "String" }, "value": { "primitive": "Int" } } } },
-        { "name": "nested", "type": { "dictionary": { "key": { "primitive": "String" }, "value": { "array": { "optional": { "named": "Tag" } } } } } },
-        { "name": "optionalLink", "type": { "optional": { "primitive": "URL" } } },
+        { "name": "labels", "type": { "set": { "primitive": "string" } } },
+        { "name": "counts", "type": { "dictionary": { "key": { "primitive": "string" }, "value": { "primitive": "int32" } } } },
+        { "name": "nested", "type": { "dictionary": { "key": { "primitive": "string" }, "value": { "array": { "optional": { "named": "Tag" } } } } } },
+        { "name": "optionalLink", "type": { "optional": { "primitive": "url" } } },
         { "name": "priority", "type": { "named": "Priority" } },
         { "name": "channel", "type": { "named": "Channel" } },
         { "name": "mood", "type": { "named": "Mood" } },
         { "name": "badge", "type": { "named": "Badge" } },
         { "name": "history", "type": { "array": { "named": "Badge" } } },
-        { "name": "huge", "type": { "primitive": "UInt64" } },
-        { "name": "amount", "type": { "primitive": "Decimal" } },
-        { "name": "byChannel", "type": { "dictionary": { "key": { "named": "Channel" }, "value": { "primitive": "Int" } } } },
-        { "name": "byPriority", "type": { "dictionary": { "key": { "named": "Priority" }, "value": { "primitive": "String" } } } },
-        { "name": "byId", "type": { "dictionary": { "key": { "primitive": "Int64" }, "value": { "named": "Tag" } } } }
+        { "name": "huge", "type": { "primitive": "uint64" } },
+        { "name": "amount", "type": { "primitive": "decimal" } },
+        { "name": "byChannel", "type": { "dictionary": { "key": { "named": "Channel" }, "value": { "primitive": "int32" } } } },
+        { "name": "byPriority", "type": { "dictionary": { "key": { "named": "Priority" }, "value": { "primitive": "string" } } } },
+        { "name": "byId", "type": { "dictionary": { "key": { "primitive": "int64" }, "value": { "named": "Tag" } } } }
       ],
       "actions": [
         { "name": "refresh", "params": [] },
-        { "name": "pick", "params": [{ "label": "id", "name": "id", "type": { "primitive": "UUID" } }, { "label": "at", "name": "at", "type": { "primitive": "Date" } }] },
+        { "name": "pick", "params": [{ "label": "id", "name": "id", "type": { "primitive": "uuid" } }, { "label": "at", "name": "at", "type": { "primitive": "timestamp-ms" } }] },
         { "name": "setPriority", "params": [{ "label": null, "name": "value", "type": { "named": "Priority" } }] },
         { "name": "setChannel", "params": [{ "label": null, "name": "value", "type": { "named": "Channel" } }] },
-        { "name": "update", "params": [{ "label": "tags", "name": "tags", "type": { "array": { "named": "Tag" } } }, { "label": "counts", "name": "counts", "type": { "optional": { "dictionary": { "key": { "primitive": "String" }, "value": { "primitive": "Int" } } } } }] },
-        { "name": "upload", "params": [{ "label": null, "name": "value", "type": { "primitive": "Data" } }] },
-        { "name": "open", "params": [{ "label": null, "name": "value", "type": { "primitive": "URL" } }] },
-        { "name": "mark", "params": [{ "label": null, "name": "arg0", "type": { "named": "Badge" } }, { "label": "labels", "name": "labels", "type": { "set": { "primitive": "String" } } }] },
-        { "name": "resize", "params": [{ "label": "width", "name": "width", "type": { "primitive": "UInt16" } }, { "label": "height", "name": "height", "type": { "primitive": "Int8" } }, { "label": "scale", "name": "scale", "type": { "primitive": "Float" } }] },
-        { "name": "transfer", "params": [{ "label": "amount", "name": "amount", "type": { "primitive": "Decimal" } }, { "label": "to", "name": "to", "type": { "primitive": "Int64" } }] }
+        { "name": "update", "params": [{ "label": "tags", "name": "tags", "type": { "array": { "named": "Tag" } } }, { "label": "counts", "name": "counts", "type": { "optional": { "dictionary": { "key": { "primitive": "string" }, "value": { "primitive": "int32" } } } } }] },
+        { "name": "upload", "params": [{ "label": null, "name": "value", "type": { "primitive": "bytes" } }] },
+        { "name": "open", "params": [{ "label": null, "name": "value", "type": { "primitive": "url" } }] },
+        { "name": "mark", "params": [{ "label": null, "name": "arg0", "type": { "named": "Badge" } }, { "label": "labels", "name": "labels", "type": { "set": { "primitive": "string" } } }] },
+        { "name": "resize", "params": [{ "label": "width", "name": "width", "type": { "primitive": "uint16" } }, { "label": "height", "name": "height", "type": { "primitive": "int8" } }, { "label": "scale", "name": "scale", "type": { "primitive": "float32" } }] },
+        { "name": "transfer", "params": [{ "label": "amount", "name": "amount", "type": { "primitive": "decimal" } }, { "label": "to", "name": "to", "type": { "primitive": "int64" } }] },
+        { "name": "seek", "params": [{ "label": "offset", "name": "offset", "type": { "primitive": "int32" } }] },
+        { "name": "loadPage", "params": [{ "label": null, "name": "value", "type": { "named": "Page" } }] },
+        { "name": "evaluate", "params": [{ "label": null, "name": "value", "type": { "named": "Expr" } }] },
+        { "name": "browse", "params": [{ "label": null, "name": "value", "type": { "named": "Folder" } }] },
+        { "name": "fetched", "params": [{ "label": null, "name": "value", "type": { "named": "FetchResult" } }] },
+        { "name": "saved", "params": [{ "label": null, "name": "value", "type": { "named": "SaveResult" } }] }
       ]
     }
   ],
@@ -59,14 +65,14 @@
       "name": "Tag",
       "kind": "struct",
       "fields": [
-        { "name": "name", "type": { "primitive": "String" } },
-        { "name": "color", "type": { "primitive": "UInt8" } }
+        { "name": "name", "type": { "primitive": "string" } },
+        { "name": "color", "type": { "primitive": "uint8" } }
       ]
     },
     {
       "name": "Priority",
       "kind": "enum",
-      "rawType": "Int",
+      "rawType": "int32",
       "cases": [
         { "name": "low", "rawValue": "0", "params": [] },
         { "name": "normal", "rawValue": "5", "params": [] },
@@ -76,7 +82,7 @@
     {
       "name": "Channel",
       "kind": "enum",
-      "rawType": "String",
+      "rawType": "string",
       "cases": [
         { "name": "email", "rawValue": "email", "params": [] },
         { "name": "push", "rawValue": "push_notification", "params": [] }
@@ -97,8 +103,63 @@
       "rawType": null,
       "cases": [
         { "name": "none", "params": [] },
-        { "name": "count", "params": [{ "label": null, "name": "value", "type": { "primitive": "Int32" } }] },
-        { "name": "label", "params": [{ "label": "text", "name": "text", "type": { "primitive": "String" } }, { "label": "until", "name": "until", "type": { "optional": { "primitive": "Date" } } }] }
+        { "name": "count", "params": [{ "label": null, "name": "value", "type": { "primitive": "int32" } }] },
+        { "name": "label", "params": [{ "label": "text", "name": "text", "type": { "primitive": "string" } }, { "label": "until", "name": "until", "type": { "optional": { "primitive": "timestamp-ms" } } }] }
+      ]
+    },
+    {
+      "name": "Page",
+      "kind": "struct",
+      "fields": [
+        { "name": "items", "type": { "array": { "named": "Tag" } } },
+        { "name": "nextCursor", "type": { "optional": { "primitive": "string" } } }
+      ]
+    },
+    {
+      "name": "Expr",
+      "kind": "enum",
+      "rawType": null,
+      "cases": [
+        { "name": "number", "params": [{ "label": null, "name": "value", "type": { "primitive": "int32" } }] },
+        { "name": "sum", "params": [{ "label": null, "name": "value", "type": { "array": { "named": "Expr" } } }] },
+        { "name": "negate", "params": [{ "label": null, "name": "value", "type": { "named": "Expr" } }] }
+      ]
+    },
+    {
+      "name": "Folder",
+      "kind": "struct",
+      "fields": [
+        { "name": "name", "type": { "primitive": "string" } },
+        { "name": "children", "type": { "array": { "named": "Folder" } } }
+      ]
+    },
+    {
+      "name": "FetchError",
+      "kind": "enum",
+      "rawType": null,
+      "cases": [
+        { "name": "denied", "params": [] },
+        { "name": "notFound", "params": [{ "label": "path", "name": "path", "type": { "primitive": "string" } }] }
+      ]
+    },
+    {
+      "name": "FetchResult",
+      "kind": "enum",
+      "rawType": null,
+      "cases": [
+        { "name": "success", "params": [{ "label": "value", "name": "value", "type": { "named": "Tag" } }] },
+        { "name": "failure", "params": [{ "label": "error", "name": "error", "type": { "named": "FetchError" } }] },
+        { "name": "transport", "params": [{ "label": "message", "name": "message", "type": { "primitive": "string" } }] }
+      ]
+    },
+    {
+      "name": "SaveResult",
+      "kind": "enum",
+      "rawType": null,
+      "cases": [
+        { "name": "success", "params": [] },
+        { "name": "failure", "params": [{ "label": "error", "name": "error", "type": { "named": "FetchError" } }] },
+        { "name": "transport", "params": [{ "label": "message", "name": "message", "type": { "primitive": "string" } }] }
       ]
     }
   ]

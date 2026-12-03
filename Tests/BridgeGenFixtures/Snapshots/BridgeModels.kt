@@ -90,6 +90,173 @@ sealed interface Badge {
     }
 }
 
+data class Page(
+    val items: List<Tag>,
+    val nextCursor: String?
+) {
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("items", JSONArray().apply { items.forEach { x0 -> put(x0.toJson()) } })
+        put("nextCursor", nextCursor ?: JSONObject.NULL)
+    }
+
+    companion object {
+        fun fromJson(json: JSONObject): Page = Page(
+            items = (json.opt("items") as JSONArray).let { a0 -> List(a0.length()) { i0 -> Tag.fromJson(a0.get(i0) as JSONObject) } },
+            nextCursor = json.opt("nextCursor").let { v0 -> if (bridgeIsNull(v0)) null else (v0 as String) }
+        )
+    }
+}
+
+sealed interface Expr {
+    fun toJson(): JSONObject
+
+    data class Number(
+        val value: Int
+    ) : Expr {
+        override fun toJson(): JSONObject = JSONObject().apply {
+            put("kind", "number")
+            put("value", value)
+        }
+    }
+    data class Sum(
+        val value: List<Expr>
+    ) : Expr {
+        override fun toJson(): JSONObject = JSONObject().apply {
+            put("kind", "sum")
+            put("value", JSONArray().apply { value.forEach { x0 -> put(x0.toJson()) } })
+        }
+    }
+    data class Negate(
+        val value: Expr
+    ) : Expr {
+        override fun toJson(): JSONObject = JSONObject().apply {
+            put("kind", "negate")
+            put("value", value.toJson())
+        }
+    }
+
+    companion object {
+        fun fromJson(json: JSONObject): Expr = when (val kind = json.getString("kind")) {
+            "number" -> Number(value = bridgeInteger(json.opt("value"), Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt())
+            "sum" -> Sum(value = (json.opt("value") as JSONArray).let { a0 -> List(a0.length()) { i0 -> Expr.fromJson(a0.get(i0) as JSONObject) } })
+            "negate" -> Negate(value = Expr.fromJson(json.opt("value") as JSONObject))
+            else -> error("Unknown Expr kind: $kind")
+        }
+    }
+}
+
+data class Folder(
+    val name: String,
+    val children: List<Folder>
+) {
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("name", name)
+        put("children", JSONArray().apply { children.forEach { x0 -> put(x0.toJson()) } })
+    }
+
+    companion object {
+        fun fromJson(json: JSONObject): Folder = Folder(
+            name = (json.opt("name") as String),
+            children = (json.opt("children") as JSONArray).let { a0 -> List(a0.length()) { i0 -> Folder.fromJson(a0.get(i0) as JSONObject) } }
+        )
+    }
+}
+
+sealed interface FetchError {
+    fun toJson(): JSONObject
+
+    data object Denied : FetchError {
+        override fun toJson(): JSONObject = JSONObject().put("kind", "denied")
+    }
+    data class NotFound(
+        val path: String
+    ) : FetchError {
+        override fun toJson(): JSONObject = JSONObject().apply {
+            put("kind", "notFound")
+            put("path", path)
+        }
+    }
+
+    companion object {
+        fun fromJson(json: JSONObject): FetchError = when (val kind = json.getString("kind")) {
+            "denied" -> Denied
+            "notFound" -> NotFound(path = (json.opt("path") as String))
+            else -> error("Unknown FetchError kind: $kind")
+        }
+    }
+}
+
+sealed interface FetchResult {
+    fun toJson(): JSONObject
+
+    data class Success(
+        val value: Tag
+    ) : FetchResult {
+        override fun toJson(): JSONObject = JSONObject().apply {
+            put("kind", "success")
+            put("value", value.toJson())
+        }
+    }
+    data class Failure(
+        val error: FetchError
+    ) : FetchResult {
+        override fun toJson(): JSONObject = JSONObject().apply {
+            put("kind", "failure")
+            put("error", error.toJson())
+        }
+    }
+    data class Transport(
+        val message: String
+    ) : FetchResult {
+        override fun toJson(): JSONObject = JSONObject().apply {
+            put("kind", "transport")
+            put("message", message)
+        }
+    }
+
+    companion object {
+        fun fromJson(json: JSONObject): FetchResult = when (val kind = json.getString("kind")) {
+            "success" -> Success(value = Tag.fromJson(json.opt("value") as JSONObject))
+            "failure" -> Failure(error = FetchError.fromJson(json.opt("error") as JSONObject))
+            "transport" -> Transport(message = (json.opt("message") as String))
+            else -> error("Unknown FetchResult kind: $kind")
+        }
+    }
+}
+
+sealed interface SaveResult {
+    fun toJson(): JSONObject
+
+    data object Success : SaveResult {
+        override fun toJson(): JSONObject = JSONObject().put("kind", "success")
+    }
+    data class Failure(
+        val error: FetchError
+    ) : SaveResult {
+        override fun toJson(): JSONObject = JSONObject().apply {
+            put("kind", "failure")
+            put("error", error.toJson())
+        }
+    }
+    data class Transport(
+        val message: String
+    ) : SaveResult {
+        override fun toJson(): JSONObject = JSONObject().apply {
+            put("kind", "transport")
+            put("message", message)
+        }
+    }
+
+    companion object {
+        fun fromJson(json: JSONObject): SaveResult = when (val kind = json.getString("kind")) {
+            "success" -> Success
+            "failure" -> Failure(error = FetchError.fromJson(json.opt("error") as JSONObject))
+            "transport" -> Transport(message = (json.opt("message") as String))
+            else -> error("Unknown SaveResult kind: $kind")
+        }
+    }
+}
+
 data class SampleViewState(
     val tiny: Byte,
     val small: Short,
@@ -284,6 +451,54 @@ sealed interface SampleViewAction {
             put("to", to.toString())
         }
     }
+    data class Seek(
+        val offset: Int
+    ) : SampleViewAction {
+        override fun toJson(): JSONObject = JSONObject().apply {
+            put("kind", "seek")
+            put("offset", offset)
+        }
+    }
+    data class LoadPage(
+        val value: Page
+    ) : SampleViewAction {
+        override fun toJson(): JSONObject = JSONObject().apply {
+            put("kind", "loadPage")
+            put("value", value.toJson())
+        }
+    }
+    data class Evaluate(
+        val value: Expr
+    ) : SampleViewAction {
+        override fun toJson(): JSONObject = JSONObject().apply {
+            put("kind", "evaluate")
+            put("value", value.toJson())
+        }
+    }
+    data class Browse(
+        val value: Folder
+    ) : SampleViewAction {
+        override fun toJson(): JSONObject = JSONObject().apply {
+            put("kind", "browse")
+            put("value", value.toJson())
+        }
+    }
+    data class Fetched(
+        val value: FetchResult
+    ) : SampleViewAction {
+        override fun toJson(): JSONObject = JSONObject().apply {
+            put("kind", "fetched")
+            put("value", value.toJson())
+        }
+    }
+    data class Saved(
+        val value: SaveResult
+    ) : SampleViewAction {
+        override fun toJson(): JSONObject = JSONObject().apply {
+            put("kind", "saved")
+            put("value", value.toJson())
+        }
+    }
 
     companion object {
         fun fromJson(json: JSONObject): SampleViewAction = when (val kind = json.getString("kind")) {
@@ -297,6 +512,12 @@ sealed interface SampleViewAction {
             "mark" -> Mark(arg0 = Badge.fromJson(json.opt("arg0") as JSONObject), labels = (json.opt("labels") as JSONArray).let { a0 -> List(a0.length()) { i0 -> (a0.get(i0) as String) } }.toSet())
             "resize" -> Resize(width = bridgeInteger(json.opt("width"), 0, UShort.MAX_VALUE.toLong()).toUShort(), height = bridgeInteger(json.opt("height"), Byte.MIN_VALUE.toLong(), Byte.MAX_VALUE.toLong()).toByte(), scale = (json.opt("scale") as Number).toFloat())
             "transfer" -> Transfer(amount = java.math.BigDecimal(json.opt("amount") as String), to = (json.opt("to") as String).toLong())
+            "seek" -> Seek(offset = bridgeInteger(json.opt("offset"), Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt())
+            "loadPage" -> LoadPage(value = Page.fromJson(json.opt("value") as JSONObject))
+            "evaluate" -> Evaluate(value = Expr.fromJson(json.opt("value") as JSONObject))
+            "browse" -> Browse(value = Folder.fromJson(json.opt("value") as JSONObject))
+            "fetched" -> Fetched(value = FetchResult.fromJson(json.opt("value") as JSONObject))
+            "saved" -> Saved(value = SaveResult.fromJson(json.opt("value") as JSONObject))
             else -> error("Unknown SampleViewAction kind: $kind")
         }
     }

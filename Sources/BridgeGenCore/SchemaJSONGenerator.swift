@@ -1,9 +1,10 @@
 /// 파싱한 계약을 언어 중립 JSON으로 쓴다(`--schema-out`). 새 언어 생성기는 이 파일만 읽으면 된다.
 ///
-/// 타입 표기: `{ "primitive": "Int64" }`, `{ "optional": T }`, `{ "array": T }`, `{ "set": T }`,
-/// `{ "dictionary": T }`(키는 String), `{ "named": "이름" }`. 순서는 생성 순서를 따라 출력이 늘 같다.
+/// 타입 표기: `{ "primitive": "int64" }`(중립 이름, ADR-0040), `{ "optional": T }`, `{ "array": T }`, `{ "set": T }`,
+/// `{ "dictionary": { "key": K, "value": V } }`, `{ "named": "이름" }`, `{ "mapped": "이름" }`.
+/// 제네릭 타입은 인자를 채운 필드로 한 번만 나온다. 순서는 생성 순서를 따라 출력이 늘 같다.
 public enum SchemaJSONGenerator {
-    public static let version = 1
+    public static let version = 2
 
     public static func generate(schema: BridgeSchema) -> String {
         var lines: [String] = []
@@ -54,7 +55,7 @@ public enum SchemaJSONGenerator {
             lines.append("      ]")
         case .enum(let e):
             lines.append("      \"kind\": \"enum\",")
-            lines.append("      \"rawType\": \(e.rawType.map { string($0.rawValue) } ?? "null"),")
+            lines.append("      \"rawType\": \(e.rawType.map { string($0.neutralName) } ?? "null"),")
             lines.append("      \"cases\": [")
             lines.append(contentsOf: joinedItems(e.cases.map(enumCase), indent: "        "))
             lines.append("      ]")
@@ -83,7 +84,7 @@ public enum SchemaJSONGenerator {
 
     private static func type(_ type: BridgeType) -> String {
         switch type {
-        case .primitive(let p): "{ \"primitive\": \(string(p.rawValue)) }"
+        case .primitive(let p): "{ \"primitive\": \(string(p.neutralName)) }"
         case .optional(let inner): "{ \"optional\": \(self.type(inner)) }"
         case .array(let inner): "{ \"array\": \(self.type(inner)) }"
         case .set(let inner): "{ \"set\": \(self.type(inner)) }"

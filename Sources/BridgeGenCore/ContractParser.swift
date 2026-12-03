@@ -13,10 +13,22 @@ public struct FeatureInput: Sendable {
     }
 }
 
-/// 모델 소스에서 모은 타입 선언. 파싱은 화면 계약이 닿을 때 한다.
-enum TypeDeclaration {
-    case `struct`(StructDeclSyntax)
-    case `enum`(EnumDeclSyntax)
+/// 선언에서 읽은 필드. 타입은 아직 해석하지 않았다.
+struct RawField {
+    let name: String
+    let type: TypeSyntax
+}
+
+struct RawParam {
+    let label: String?
+    let name: String
+    let type: TypeSyntax
+}
+
+struct RawCase {
+    let name: String
+    let params: [RawParam]
+    let rawValue: String?
 }
 
 public enum ContractParser {
@@ -36,6 +48,7 @@ public enum ContractParser {
         }
 
         var parsedFeatures: [FeatureSpec] = []
+        var specializations: [String: [BridgeType]] = [:]
         for input in inputs {
             let tree = Parser.parse(source: input.interfaceSource)
             collectImports(from: tree, into: &imports)
@@ -52,43 +65,42 @@ public enum ContractParser {
             guard case .enum(let actionDecl) = declarations[actionName] else {
                 throw BridgeGenError.missingViewAction(feature: input.featureName)
             }
-            let stateSpec = try parseStruct(stateDecl, fullName: stateName)
-            let actionSpec = try parseEnum(actionDecl, fullName: actionName)
+            let stateFields = parseStructFields(stateDecl)
+            let actionCases = try parseEnumCases(actionDecl, rawType: nil, context: actionName)
 
             let hasChildSlots = findProtocol(named: controllableName, in: tree.statements)?
                 .memberBlock.members.contains { $0.decl.is(FunctionDeclSyntax.self) } ?? false
 
-            let resolvedFields = try stateSpec.fields.map { field in
+            var resolver = TypeResolver(declarations: declarations, typeMap: typeMap)
+            resolver.adopt(specializations)
+            let resolvedFields = try stateFields.map { field in
                 ValueField(
                     name: field.name,
-                    type: try resolveType(
-                        field.type,
+                    type: try resolver.resolve(field.type, in: ResolveContext(
                         scope: [stateName],
-                        available: declarations,
-                        typeMap: typeMap,
-                        context: "\(input.featureName).\(field.name)"
-                    )
+                        shapeContext: "\(stateName).\(field.name)",
+                        nameContext: "\(input.featureName).\(field.name)"
+                    ))
                 )
             }
 
-            let resolvedActions = try actionSpec.cases.map { c in
+            let resolvedActions = try actionCases.map { c in
                 EnumCaseSpec(
                     name: c.name,
                     params: try c.params.map { p in
                         EnumParam(
                             label: p.label,
                             name: p.name,
-                            type: try resolveType(
-                                p.type,
+                            type: try resolver.resolve(p.type, in: ResolveContext(
                                 scope: [actionName],
-                                available: declarations,
-                                typeMap: typeMap,
-                                context: "\(input.featureName).\(c.name).\(p.name)"
-                            )
+                                shapeContext: "\(actionName).\(c.name).\(p.name)",
+                                nameContext: "\(input.featureName).\(c.name).\(p.name)"
+                            ))
                         )
                     }
                 )
             }
+            specializations = resolver.specializations
 
             parsedFeatures.append(FeatureSpec(
                 featureName: input.featureName,
@@ -106,6 +118,8 @@ public enum ContractParser {
         var orderedNames: [String] = []
         var visiting: Set<String> = []
         var usedMappings: [String: TypeMapping] = [:]
+        var finalResolver = TypeResolver(declarations: declarations, typeMap: typeMap)
+        finalResolver.adopt(specializations)
 
         func visitType(_ type: BridgeType, context: String) throws {
             switch type {
@@ -123,32 +137,42 @@ public enum ContractParser {
                 guard let declaration = declarations[fullName] else {
                     throw BridgeGenError.unresolvedType(context: context, typeName: fullName)
                 }
-                let spec = try parse(declaration, fullName: fullName)
                 visiting.insert(fullName)
-                let scope = fullName.split(separator: ".").map(String.init)
-                let resolvedSpec: NamedTypeSpec
-                switch spec {
-                case .struct(let s):
-                    let fields = try s.fields.map { f -> ValueField in
-                        let resolved = try resolveType(f.type, scope: scope, available: declarations, typeMap: typeMap, context: "\(fullName).\(f.name)")
-                        try visitType(resolved, context: "\(fullName).\(f.name)")
-                        return ValueField(name: f.name, type: resolved)
-                    }
-                    resolvedSpec = .struct(StructSpec(fullName: s.fullName, simpleName: s.simpleName, fields: fields))
-                case .enum(let e):
-                    let cases = try e.cases.map { c -> EnumCaseSpec in
-                        let params = try c.params.map { p -> EnumParam in
-                            let resolved = try resolveType(p.type, scope: scope, available: declarations, typeMap: typeMap, context: "\(fullName).\(c.name).\(p.name)")
-                            try visitType(resolved, context: "\(fullName).\(c.name).\(p.name)")
-                            return EnumParam(label: p.label, name: p.name, type: resolved)
-                        }
-                        return EnumCaseSpec(name: c.name, params: params, rawValue: c.rawValue)
-                    }
-                    resolvedSpec = .enum(EnumSpec(fullName: e.fullName, simpleName: e.simpleName, cases: cases, rawType: e.rawType))
-                }
+                let spec = try resolveDeclaration(declaration, fullName: fullName)
                 visiting.remove(fullName)
-                usedTypes[fullName] = resolvedSpec
+                usedTypes[fullName] = spec
                 orderedNames.append(fullName)
+            }
+        }
+
+        /// 선언의 필드·연관값을 해석한다. 제네릭이면 처음 쓰인 타입 인자로 채운다.
+        func resolveDeclaration(_ declaration: TypeDeclaration, fullName: String) throws -> NamedTypeSpec {
+            let arguments = finalResolver.specializations[fullName] ?? []
+            let substitutions = Dictionary(uniqueKeysWithValues: zip(declaration.genericParameterNames, arguments))
+            let scope = fullName.split(separator: ".").map(String.init)
+            func resolved(_ syntax: TypeSyntax, _ context: String) throws -> BridgeType {
+                let type = try finalResolver.resolve(syntax, in: ResolveContext(scope: scope, substitutions: substitutions, context: context))
+                try visitType(type, context: context)
+                return type
+            }
+            switch declaration {
+            case .struct(let decl):
+                let fields = try parseStructFields(decl).map { f in
+                    ValueField(name: f.name, type: try resolved(f.type, "\(fullName).\(f.name)"))
+                }
+                return .struct(StructSpec(fullName: fullName, simpleName: decl.name.text, fields: fields, genericArguments: arguments))
+            case .enum(let decl):
+                let rawType = rawType(of: decl)
+                let cases = try parseEnumCases(decl, rawType: rawType, context: fullName).map { c in
+                    EnumCaseSpec(
+                        name: c.name,
+                        params: try c.params.map { p in
+                            EnumParam(label: p.label, name: p.name, type: try resolved(p.type, "\(fullName).\(c.name).\(p.name)"))
+                        },
+                        rawValue: c.rawValue
+                    )
+                }
+                return .enum(EnumSpec(fullName: fullName, simpleName: decl.name.text, cases: cases, rawType: rawType, genericArguments: arguments))
             }
         }
 
@@ -228,32 +252,8 @@ public enum ContractParser {
         }
     }
 
-    private static func parse(_ declaration: TypeDeclaration, fullName: String) throws -> NamedTypeSpec {
-        switch declaration {
-        case .struct(let decl): .struct(try parseStruct(decl, fullName: fullName))
-        case .enum(let decl): .enum(try parseEnum(decl, fullName: fullName))
-        }
-    }
-
-    private static func parseStruct(_ decl: StructDeclSyntax, fullName: String) throws -> StructSpec {
-        StructSpec(fullName: fullName, simpleName: decl.name.text, fields: try parseStructFields(decl, context: fullName))
-    }
-
-    private static func parseEnum(_ decl: EnumDeclSyntax, fullName: String) throws -> EnumSpec {
-        let rawType = rawType(of: decl)
-        return EnumSpec(
-            fullName: fullName,
-            simpleName: decl.name.text,
-            cases: try parseEnumCases(decl, rawType: rawType, context: fullName),
-            rawType: rawType
-        )
-    }
-
-    private static func parseStructFields(
-        _ structDecl: StructDeclSyntax,
-        context: String
-    ) throws -> [ValueField] {
-        var fields: [ValueField] = []
+    private static func parseStructFields(_ structDecl: StructDeclSyntax) -> [RawField] {
+        var fields: [RawField] = []
         for member in structDecl.memberBlock.members {
             guard let varDecl = member.decl.as(VariableDeclSyntax.self) else { continue }
             let isStatic = varDecl.modifiers.contains {
@@ -267,19 +267,21 @@ public enum ContractParser {
                       let typeSyntax = binding.typeAnnotation?.type else {
                     continue
                 }
-                let type = try parseSyntaxType(typeSyntax, context: "\(context).\(name)")
-                fields.append(ValueField(name: name, type: type))
+                fields.append(RawField(name: name, type: typeSyntax))
             }
         }
         return fields
     }
 
+    /// wire에서 연관값 enum의 판별 필드로 쓰는 이름. 연관값 이름으로 쓸 수 없다(ADR-0040).
+    private static let discriminator = "kind"
+
     private static func parseEnumCases(
         _ enumDecl: EnumDeclSyntax,
         rawType: RawValueType?,
         context: String
-    ) throws -> [EnumCaseSpec] {
-        var cases: [EnumCaseSpec] = []
+    ) throws -> [RawCase] {
+        var cases: [RawCase] = []
         for member in enumDecl.memberBlock.members {
             guard let caseDecl = member.decl.as(EnumCaseDeclSyntax.self) else { continue }
             for element in caseDecl.elements {
@@ -287,65 +289,23 @@ public enum ContractParser {
                 let raw = try rawType.map {
                     try rawValue(of: element, rawType: $0, previous: cases.last?.rawValue, context: "\(context).\(caseName)")
                 }
-                var params: [EnumParam] = []
+                var params: [RawParam] = []
                 if let paramList = element.parameterClause?.parameters {
                     for (idx, param) in paramList.enumerated() {
                         let rawFirst = param.firstName?.text
                         let rawSecond = param.secondName?.text
                         let label: String? = (rawFirst == "_" || rawFirst == nil) ? nil : rawFirst
                         let paramName = rawSecond ?? (rawFirst == "_" ? nil : rawFirst) ?? (paramList.count == 1 ? "value" : "arg\(idx)")
-                        let type = try parseSyntaxType(param.type, context: "\(context).\(caseName).\(paramName)")
-                        params.append(EnumParam(label: label, name: paramName, type: type))
+                        if paramName == discriminator {
+                            throw BridgeGenError.reservedName(context: "\(context).\(caseName)", name: paramName)
+                        }
+                        params.append(RawParam(label: label, name: paramName, type: param.type))
                     }
                 }
-                cases.append(EnumCaseSpec(name: caseName, params: params, rawValue: raw))
+                cases.append(RawCase(name: caseName, params: params, rawValue: raw))
             }
         }
         return cases
-    }
-
-    private static func parseSyntaxType(_ typeSyntax: TypeSyntax, context: String) throws -> BridgeType {
-        if let opt = typeSyntax.as(OptionalTypeSyntax.self) {
-            return .optional(try parseSyntaxType(opt.wrappedType, context: context))
-        }
-        if let arr = typeSyntax.as(ArrayTypeSyntax.self) {
-            return .array(try parseSyntaxType(arr.element, context: context))
-        }
-        if let dict = typeSyntax.as(DictionaryTypeSyntax.self) {
-            return try parseDictionary(key: dict.key, value: dict.value, context: context)
-        }
-        if let ident = typeSyntax.as(IdentifierTypeSyntax.self) {
-            let name = ident.name.text
-            let genericArgs = ident.genericArgumentClause?.arguments.compactMap { $0.argument.as(TypeSyntax.self) } ?? []
-            switch (name, genericArgs.count) {
-            case ("Optional", 1): return .optional(try parseSyntaxType(genericArgs[0], context: context))
-            case ("Array", 1): return .array(try parseSyntaxType(genericArgs[0], context: context))
-            case ("Set", 1): return .set(try parseSyntaxType(genericArgs[0], context: context))
-            case ("Dictionary", 2): return try parseDictionary(key: genericArgs[0], value: genericArgs[1], context: context)
-            default: break
-            }
-            if let primitive = BridgePrimitive(rawValue: name) {
-                return .primitive(primitive)
-            }
-            if ident.genericArgumentClause == nil {
-                return .named(name)
-            }
-        }
-        if let member = typeSyntax.as(MemberTypeSyntax.self) {
-            return .named(member.trimmedDescription)
-        }
-        throw BridgeGenError.unsupportedType(context: context, typeName: typeSyntax.trimmedDescription)
-    }
-
-    /// 키는 기본 타입이나 이름 있는 타입(값 타입·`--type-map` 타입)만 된다. 컬렉션·Optional 키는 막는다.
-    private static func parseDictionary(key: TypeSyntax, value: TypeSyntax, context: String) throws -> BridgeType {
-        let keyType = try parseSyntaxType(key, context: context)
-        switch keyType {
-        case .primitive, .named, .mapped:
-            return .dictionary(key: keyType, value: try parseSyntaxType(value, context: context))
-        case .optional, .array, .set, .dictionary:
-            throw BridgeGenError.unsupportedDictionaryKey(context: context, keyType: key.trimmedDescription)
-        }
     }
 
     /// `enum X: String`·`enum X: Int`의 raw 타입. Swift 규칙상 raw 타입은 상속 목록 맨 앞이다.
@@ -380,42 +340,6 @@ public enum ContractParser {
                 throw BridgeGenError.unsupportedRawValue(context: context, rawValue: expr.trimmedDescription)
             }
             return String(value)
-        }
-    }
-
-    private static func resolveType(
-        _ type: BridgeType,
-        scope: [String],
-        available: [String: TypeDeclaration],
-        typeMap: [String: TypeMapping],
-        context: String
-    ) throws -> BridgeType {
-        func resolve(_ inner: BridgeType) throws -> BridgeType {
-            try resolveType(inner, scope: scope, available: available, typeMap: typeMap, context: context)
-        }
-        switch type {
-        case .primitive, .mapped:
-            return type
-        case .optional(let inner):
-            return .optional(try resolve(inner))
-        case .array(let inner):
-            return .array(try resolve(inner))
-        case .set(let inner):
-            return .set(try resolve(inner))
-        case .dictionary(let key, let value):
-            return .dictionary(key: try resolve(key), value: try resolve(value))
-        case .named(let rawName):
-            // `--type-map`이 선언보다 우선한다. 계약 쪽 타입을 그대로 두고 wire 형태만 바꾸려는 것이다.
-            if typeMap[rawName] != nil {
-                return .mapped(rawName)
-            }
-            for end in stride(from: scope.count, through: 0, by: -1) {
-                let candidate = (Array(scope.prefix(end)) + [rawName]).joined(separator: ".")
-                if available[candidate] != nil {
-                    return .named(candidate)
-                }
-            }
-            throw BridgeGenError.unresolvedType(context: context, typeName: rawName)
         }
     }
 }

@@ -87,6 +87,6 @@ struct SampleSnapshotTests {
 
         // then
         #expect(!names.contains("SampleClock"))
-        #expect(Set(names) == ["Tag", "Priority", "Channel", "Mood", "Badge"])
+        #expect(Set(names) == ["Tag", "Priority", "Channel", "Mood", "Badge", "Page", "Expr", "Folder", "FetchError", "FetchResult", "SaveResult"])
     }
 }

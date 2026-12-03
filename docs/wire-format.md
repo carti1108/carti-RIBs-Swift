@@ -1,6 +1,6 @@
 # 채널 wire format v1
 
-Web·Android 호스트와 공유 Swift 코어가 주고받는 메시지 형식이다. 결정의 이유는 [ADR-0037](adr/ADR-0037-single-json-channel-per-app.md)(채널)과 [ADR-0038](adr/ADR-0038-wire-v1-value-rules.md)(값 규칙)에 있다. Swift 구현은 `Sources/RIBsChannel`과 bridge-gen 생성 코덱이다. 세 언어가 같은 픽스처([Fixtures/wire](../Fixtures/wire/README.md))로 이 형식을 확인한다.
+Web·Android 호스트와 공유 Swift 코어가 주고받는 메시지 형식이다. 결정의 이유는 [ADR-0037](adr/ADR-0037-single-json-channel-per-app.md)(채널), [ADR-0038](adr/ADR-0038-wire-v1-value-rules.md)(값 규칙), [ADR-0040](adr/ADR-0040-wire-neutral-type-rules.md)(중립 이름·제네릭·재귀·셸 기능 결과)에 있다. Swift 구현은 `Sources/RIBsChannel`과 bridge-gen 생성 코덱이다. 세 언어가 같은 픽스처([Fixtures/wire](../Fixtures/wire/README.md))로 이 형식을 확인한다.
 
 ## 채널
 
@@ -39,15 +39,18 @@ Web·Android 호스트와 공유 Swift 코어가 주고받는 메시지 형식�
 
 `screenId`·`requestId`는 코어가 정하는 문자열이다. 호스트는 값의 형식을 해석하지 않는다.
 
-`result`는 셋 중 하나다(포트 프록시는 #45에서 만든다).
+`result`는 셋 중 하나다(포트 프록시는 #45에서 만든다). 아래 세 case를 가진 연관값 enum의 wire와 같다.
 
 ```json
 {"kind": "success", "value": …}
-{"kind": "failure", "error": {…}}
+{"kind": "failure", "error": {"kind": …}}
 {"kind": "transport", "message": "설명"}
 ```
 
-`failure`는 포트 함수가 선언한 오류 타입의 값이다. 플랫폼이 만드는 오류(네트워크 끊김, 호스트 예외)는 모두 `transport`다.
+- `value`는 반환 타입의 wire다. 반환 타입이 `Void`면 `{"kind": "success"}`로 `value`를 뺀다. 받는 쪽은 그때 `value`가 있어도 무시한다.
+- `error`는 포트 함수가 선언한 오류 타입의 wire다. 오류 타입이 enum이면 화면 액션처럼 연관값이 없어도 늘 `{"kind": …}` 객체다.
+- 플랫폼이 만드는 오류(연결 실패, 입출력 실패, 타임아웃, 호스트 예외)는 모두 `transport`다. `message`만 담고 공통 오류 코드는 두지 않는다.
+- `throws`가 없는 함수의 `failure`, 모르는 `kind`, 디코딩할 수 없는 `value`·`error`는 코어가 `transport` 오류로 바꿔 호출자에게 돌려준다.
 
 ### 예
 
@@ -73,40 +76,45 @@ Web·Android 호스트와 공유 Swift 코어가 주고받는 메시지 형식�
 
 ## 값
 
-`state`·`action`·`args`·`result` 안의 값은 bridge-gen이 Swift 타입에서 만든 형식을 따른다. 원칙은 Swift 타입 하나에 정보를 잃지 않는 wire 형태 하나다. 언어별 타입은 생성기가 정한다.
+`state`·`action`·`args`·`result` 안의 값은 bridge-gen이 Swift 타입에서 만든 형식을 따른다. 원칙은 타입 하나에 정보를 잃지 않는 wire 형태 하나다. 언어별 타입은 생성기가 정한다. 중립 이름은 스키마 JSON(`--schema-out`)이 쓰는 이름이고, 다른 언어의 코어도 이 이름으로 타입을 맞춘다.
 
-| Swift | wire | TS | Kotlin |
-|---|---|---|---|
-| `Bool` | `true`/`false` | `boolean` | `Boolean` |
-| `Int`, `Int8`~`Int32`, `UInt8`~`UInt32` | 정수 숫자 | `number` | `Int`·`Byte`·`Short`·`UByte`·`UShort`·`UInt` |
-| `Int64`, `UInt64` | 10진 문자열 | 브랜드 문자열 `Int64`·`UInt64` | `Long`, `ULong` |
-| `Double`, `Float` | 숫자 | `number` | `Double`, `Float` |
-| `Decimal` | 문자열(`-?[0-9]+(\.[0-9]+)?`) | `string` | `java.math.BigDecimal` |
-| `String` | 문자열 | `string` | `String` |
-| `URL`, `UUID` | 문자열(`absoluteString`, `uuidString`) | `string` | `String` |
-| `Date` | epoch 밀리초 정수 | `number` | `Long` |
-| `Data` | Base64 문자열 | `string` | `String` |
-| `Optional` | 값 또는 `null`. 필드는 없어도 `null`로 본다 | `T \| null` | `T?` |
-| `Array`, `Set` | 배열. `Set`은 원소가 순서를 가지면 정렬 | `T[]` | `List`, `Set` |
-| `[String: V]` | 객체 | `Record<string, V>` | `Map<String, V>` |
-| `[E: V]`, `E`는 String raw 값 enum | 객체(키는 raw 값) | `Partial<Record<E, V>>` | `Map<E, V>` |
-| 그 밖의 키 `[K: V]` | `[{"key": k, "value": v}]`. 키가 순서를 가지면 정렬 | `{ key: K; value: V }[]` | `Map<K, V>` |
-| struct | 프로퍼티 이름을 키로 한 객체 | 객체 타입 | `data class` |
-| raw 값을 명시한 enum | raw 값 | 리터럴 유니언 | `enum class`(`rawValue`) |
-| 연관값 없는 enum | case 이름 문자열 | 리터럴 유니언 | `enum class` |
-| 연관값 enum | `{"kind": "case 이름", 연관값 이름: 값, …}`. 이름 없는 연관값은 `value`(하나)·`arg0`… | 판별 유니언 | `sealed interface` |
-| `--type-map`으로 정한 타입 | 정한 기본형(`string`·`number`·`bool`) | 정한 타입, 없으면 wire 타입 | 정한 타입과 변환 식, 없으면 wire 타입 |
+| 중립 이름 | Swift | wire | TS | Kotlin |
+|---|---|---|---|---|
+| `bool` | `Bool` | `true`/`false` | `boolean` | `Boolean` |
+| `int8`·`int16`·`int32` | `Int8`·`Int16`·`Int32`, `Int` | 정수 숫자 | `number` | `Byte`·`Short`·`Int` |
+| `uint8`·`uint16`·`uint32` | `UInt8`·`UInt16`·`UInt32` | 정수 숫자 | `number` | `UByte`·`UShort`·`UInt` |
+| `int64`·`uint64` | `Int64`·`UInt64` | 10진 문자열 | 브랜드 문자열 `Int64`·`UInt64` | `Long`, `ULong` |
+| `float32`·`float64` | `Float`·`Double` | 숫자 | `number` | `Float`, `Double` |
+| `decimal` | `Decimal` | 문자열(`-?[0-9]+(\.[0-9]+)?`) | `string` | `java.math.BigDecimal` |
+| `string` | `String` | 문자열 | `string` | `String` |
+| `url`, `uuid` | `URL`, `UUID` | 문자열(`absoluteString`, `uuidString`) | `string` | `String` |
+| `timestamp-ms` | `Date` | epoch 밀리초 정수 | `number` | `Long` |
+| `bytes` | `Data` | Base64 문자열 | `string` | `String` |
+| — | `Optional` | 값 또는 `null`. 필드는 없어도 `null`로 본다 | `T \| null` | `T?` |
+| — | `Array`, `Set` | 배열. `Set`은 원소가 순서를 가지면 정렬 | `T[]` | `List`, `Set` |
+| — | `[String: V]` | 객체 | `Record<string, V>` | `Map<String, V>` |
+| — | `[E: V]`, `E`는 String raw 값 enum | 객체(키는 raw 값) | `Partial<Record<E, V>>` | `Map<E, V>` |
+| — | 그 밖의 키 `[K: V]` | `[{"key": k, "value": v}]`. 키가 순서를 가지면 정렬 | `{ key: K; value: V }[]` | `Map<K, V>` |
+| — | struct | 프로퍼티 이름을 키로 한 객체 | 객체 타입 | `data class` |
+| — | raw 값을 명시한 enum | raw 값 | 리터럴 유니언 | `enum class`(`rawValue`) |
+| — | 연관값 없는 enum | case 이름 문자열 | 리터럴 유니언 | `enum class` |
+| — | 연관값 enum | `{"kind": "case 이름", 연관값 이름: 값, …}`. 이름 없는 연관값은 `value`(하나)·`arg0`… | 판별 유니언 | `sealed interface` |
+| — | 제네릭 struct·enum(`Page<Tag>`) | 인자를 채운 struct·enum과 같다 | `Page`(인자를 채운 필드) | `Page`(인자를 채운 필드) |
+| — | `--type-map`으로 정한 타입 | 정한 기본형(`string`·`number`·`bool`) | 정한 타입, 없으면 wire 타입 | 정한 타입과 변환 식, 없으면 wire 타입 |
 
 - 화면 액션(`<Feature>ViewAction`)은 연관값이 없어도 늘 `{"kind": …}` 객체다.
+- `kind`는 Swift case 이름 그대로다(Kotlin 생성물은 하위 타입 이름의 첫 글자를 소문자로 바꾼 값). 따로 지정하는 수단은 없다. 연관값 이름이 `kind`면 생성 단계에서 오류다.
 - 튜플·클로저·프로토콜 타입은 생성 단계에서 오류다. 튜플은 struct로 바꾼다.
-- `Int`는 숫자로 보낸다. TS `number`가 정확히 담는 범위(±2^53)와 Kotlin `Int`(32비트)를 넘는 값이 필요하면 `Int64`를 쓴다.
+- Swift `Int`는 `int32`다. 생성 Swift 코덱은 32비트 밖의 값을 디코딩 오류로 던지고, 인코딩하면 계약 위반으로 멈춘다. 더 큰 값은 `Int64`를 쓴다.
+- 제네릭 struct·enum은 계약 안에서 타입 인자 조합 하나로만 쓴다. 생성물 이름은 원래 이름 하나라 다른 인자로 또 쓰거나 인자 없이 쓰면 생성 단계에서 오류다.
+- 자기 자신을 `[T]`·`T?`·딕셔너리 값·`indirect` case로 가리키는 재귀 타입은 다른 타입과 같은 규칙으로 보낸다.
 - `Double`·`Float`의 NaN·무한대는 JSON에 쓸 수 없다. 인코딩하면 계약 위반으로 멈춘다.
 
 ### 디코딩 오류
 
 받은 값이 Swift 타입에 정보를 잃지 않고 들어가지 않으면 디코딩이 실패한다.
 
-- 정수 자리에 소수(`1.5`)나 범위 밖 값, 숫자로 온 `Int64`, 범위 밖 10진 문자열
+- 정수 자리에 소수(`1.5`)나 범위 밖 값(Swift `Int`는 32비트 범위), 숫자로 온 `Int64`, 범위 밖 10진 문자열
 - 문법에 맞지 않는 `Decimal`(`12abc`), 잘못된 Base64·UUID·URL
 - 모르는 enum 값·`kind`, 빠진 필드, 같은 키가 두 번 든 `[{key, value}]`
 
