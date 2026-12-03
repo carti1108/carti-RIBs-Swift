@@ -21,25 +21,15 @@ val swiftLibraryName = "TodoModularBridge"
 val wireFixturesDir = rootDir.resolve("../../../Fixtures/wire").canonicalFile
 val wireFixtureModels = rootDir.resolve("../../../Tests/BridgeGenFixtures/Snapshots").canonicalFile
 // 교차 빌드는 호스트 빌드(`swift test`)와 다른 scratch 경로를 쓴다. 같은 `.build`면 SwiftBuild 빌드 DB를 함께 써서
-// 번갈아 빌드할 때마다 플러그인 도구(swift-syntax, swift-java)를 처음부터 다시 컴파일한다.
+// 번갈아 빌드할 때마다 플러그인 도구를 처음부터 다시 컴파일한다.
 val swiftScratchDir = swiftPackageDir.resolve(".build/android")
-
-// swift-java(JNI 모드)가 `swift build` 중에 만드는 Java 바인딩 소스와, 그 소스가 기대는 swiftkit-core jar.
-val swiftJavaGeneratedDir =
-    swiftScratchDir.resolve("plugins/outputs/swift/$swiftLibraryName/destination/JExtractSwiftPlugin/src/generated/java")
-val swiftKitCoreJar = swiftScratchDir.resolve("checkouts/swift-java/SwiftKitCore/build/libs/swiftkit-core-0.7.0.jar")
-// swift-java 플러그인은 JAVA_HOME의 JDK로 Gradle을 돌리고, PATH의 `swift`로 빌드 설정을 읽는다.
-val swiftJavaHome: String = System.getenv("JAVA_HOME") ?: System.getProperty("java.home")
-val swiftToolchainPath: String =
-    listOfNotNull(file(swiftExecutable).parentFile?.takeIf { it.isAbsolute }?.path, System.getenv("PATH"))
-        .joinToString(File.pathSeparator)
 
 /** Android ABI → Swift 트리플 아키텍처, NDK 트리플. Apple Silicon 에뮬레이터는 arm64-v8a다. */
 val swiftAbis = mapOf(
     "arm64-v8a" to ("aarch64" to "aarch64-linux-android"),
     "x86_64" to ("x86_64" to "x86_64-linux-android"),
 )
-// SwiftJava는 동적 라이브러리 전용이라 Swift 런타임을 SDK의 .so로 함께 넣는다. 목록은 AndroidLogin과 같다.
+// Swift 런타임은 SDK의 .so로 함께 넣는다(ADR-0021). 목록은 AndroidLogin과 같다.
 val swiftRuntimeLibs = listOf(
     "libswiftCore.so", "libswift_Concurrency.so", "libswift_StringProcessing.so", "libswift_RegexParser.so",
     "libswift_Builtin_float.so", "libswift_math.so", "libswiftAndroid.so", "libswiftObservation.so",
@@ -61,14 +51,12 @@ android {
         compose = true
     }
 
-    // swift-java가 만든 Java 소스는 Java 17 문법(instanceof 패턴)을 쓴다.
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
 
     sourceSets["main"].jniLibs.directories.add(swiftJniLibsDir.get().asFile.path)
-    sourceSets["main"].java.directories.add(swiftJavaGeneratedDir.path)
     // 공용 wire 픽스처 테스트(#43): 테스트용 계약의 Kotlin 생성물을 테스트 소스로 컴파일한다.
     sourceSets["test"].kotlin.directories.add(wireFixtureModels.path)
 }
@@ -88,8 +76,6 @@ fun swiftSdkRoot(): File {
 fun Exec.swiftEnvironment() {
     workingDir(swiftPackageDir)
     environment("ANDROID_NDK_HOME", androidNdkHome)
-    environment("JAVA_HOME", swiftJavaHome)
-    environment("PATH", swiftToolchainPath)
 }
 
 val swiftLibTasks = requestedAbis.map { abi ->
@@ -109,7 +95,8 @@ val swiftLibTasks = requestedAbis.map { abi ->
         outputs.upToDateWhen { false } // SwiftPM이 증분 빌드를 맡는다.
     }
 
-    tasks.register<Copy>("swiftCopy$variantName") {
+    // Sync: 전에 넣었다가 빠진 .so가 jniLibs에 남지 않게 한다.
+    tasks.register<Sync>("swiftCopy$variantName") {
         dependsOn(build)
         from(provider { swiftSdkRoot().resolve("swift-android/ndk-sysroot/usr/lib/$ndkTriple") }) {
             include("libc++_shared.so")
@@ -121,13 +108,11 @@ val swiftLibTasks = requestedAbis.map { abi ->
             val output = providers.exec {
                 workingDir(swiftPackageDir)
                 environment("ANDROID_NDK_HOME", androidNdkHome)
-                environment("JAVA_HOME", swiftJavaHome)
-                environment("PATH", swiftToolchainPath)
                 commandLine(listOf(swiftExecutable) + buildArgs + "--show-bin-path")
             }.standardOutput.asText.get().trim().lines().last()
             file(output)
         }) {
-            include("lib$swiftLibraryName.so", "libSwiftJava.so")
+            include("lib$swiftLibraryName.so")
         }
         into(swiftJniLibsDir.map { it.dir(abi) })
     }
@@ -136,9 +121,6 @@ val swiftLibTasks = requestedAbis.map { abi ->
 tasks.named("preBuild") { dependsOn(swiftLibTasks) }
 
 dependencies {
-    // `swiftBuild*` 작업이 만든다. preBuild가 그 작업에 의존하므로 컴파일 시점에는 있다.
-    // 피처 UI 모듈이 생성된 핸들과 SwiftArena를 직접 쓰므로 api로 내보낸다.
-    api(files(swiftKitCoreJar))
     api(platform(libs.androidx.compose.bom))
     api(libs.androidx.compose.material3)
     api(libs.androidx.activity.compose)

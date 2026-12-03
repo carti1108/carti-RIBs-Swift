@@ -261,10 +261,10 @@ jobs:
           [ -n "$bundle" ] || { echo "Android Swift SDK를 찾지 못했습니다"; exit 1; }
           ANDROID_NDK_HOME="$ndk" bash "$bundle/swift-android/scripts/setup-android-sdk.sh"
       # Gradle의 교차 빌드는 .build/android를 scratch 경로로 쓴다. 호스트 테스트와 빌드 DB를 나눠
-      # 서로의 플러그인 도구(swift-syntax, swift-java) 빌드를 무효로 만들지 않는다(bridge/build.gradle.kts).
+      # 서로의 플러그인 도구 빌드를 무효로 만들지 않는다(bridge/build.gradle.kts).
       - name: TodoModular Android Swift 호스트 테스트
         working-directory: Samples/TodoModular/Android/swift
-        run: swift test --disable-sandbox
+        run: swift test
       # wire 픽스처 Kotlin 테스트(:bridge:testDebugUnitTest)도 같은 Gradle 호출에서 돌려 Swift 빌드를 한 번만 부른다.
       - name: APK 빌드, wire 픽스처 Kotlin 테스트
         run: |

@@ -173,7 +173,9 @@ Windows 호스트에서 Android 샘플을 빌드하는 방법은 [Android 샘플
 
 ### swift-java를 쓰는 Android 샘플은 Windows 호스트에서 빌드되지 않는다
 
-`Samples/TodoModular/Android`와 `Samples/AndroidLogin`은 swift-java 0.7.0을 씁니다(ADR-0021). Windows 호스트에서는 호스트 빌드와 Android 교차 빌드가 모두 swift-java 플러그인 단계에서 실패합니다. macOS나 Linux에서 빌드합니다.
+`Samples/AndroidLogin`은 swift-java 0.7.0을 씁니다(ADR-0021). Windows 호스트에서는 호스트 빌드와 Android 교차 빌드가 모두 swift-java 플러그인 단계에서 실패합니다. macOS나 Linux에서 빌드합니다.
+
+`Samples/TodoModular/Android`는 2026-12-03에 swift-java를 뺐습니다(앱 채널과 손으로 쓴 JNI만 씀). 아래 TodoModular 기록은 그 전의 것이고, 뺀 뒤로는 Windows에서 다시 빌드해 보지 않았습니다.
 
 - 원인은 swift-java 플러그인이 경로를 `URL.path(percentEncoded: false)`로 넘기는 데 있습니다. Windows에서는 이 값이 `/C:/Users/...` 모양이라 실행 파일과 출력 파일을 찾지 못합니다. 업스트림 이슈는 [swiftlang/swift-java#920](https://github.com/swiftlang/swift-java/issues/920)입니다(2026-11-25 기준 열림, 0.7.0이 최신 릴리스).
 - 호스트 빌드(`Samples/TodoModular/Android/swift`에서 `swift build`): Kotlin이 구현하는 Swift 프로토콜(`enableJavaCallbacks`)을 처리하는 `JExtractSwiftPlugin`이 Gradle 래퍼를 실행하지 못합니다(`Plugins/JExtractSwiftPlugin/JExtractSwiftPlugin.swift:216-221`).
