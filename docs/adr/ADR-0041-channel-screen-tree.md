@@ -19,9 +19,9 @@
   (4) 슬롯을 피처 이름이 고정된 필드로 두기(예: LoggedIn `list: TodoList`): 부모 계약이 자식 피처를 알게 된다. 슬롯 이름만 두고 그 자리에 무엇이 올지는 조립 쪽이 정한다.
   (5) LoggedIn 슬롯 하나(`content`)에 맨 위 화면만 두기: 상세를 목록 옆에 두는 셸(태블릿)을 만들 수 없다. `list`·`detail` 두 자리로 두고 가릴지는 셸이 정한다.
 - 결과:
-  - TodoModular Web·Android의 LoggedIn → TodoList → TodoDetail이 id 트리로 그려진다. Web `prepareChannelHost`·`prepareChannelSlot`·`SlotRenderer`·`PlaceholderScreen`, Android `BridgedScreen`·`ScreenContext`·`ScreenRegistry`·`PlaceholderScreen`·`PlaceholderScreenHandle`, Kotlin `channelScreenId`·`ComposeFeatureView`가 없어졌다.
+  - TodoModular Web·Android의 LoggedIn → TodoList → TodoDetail이 id 트리로 그려진다. Web `prepareChannelHost`·`prepareChannelSlot`·`SlotRenderer`·`PlaceholderScreen`, Android `PlaceholderScreen`·`PlaceholderScreenHandle`·채널 화면의 화면 등록부 사용, Kotlin `channelScreenId`·`ComposeFeatureView`가 없어졌다.
   - 피처 데모(LoggedIn)는 자리표시 화면 대신 가짜 의존성으로 만든 실제 목록·상세를 붙인다. 자리표시는 채널 화면이 아니라 id 트리에 놓을 수 없다.
   - 생성 TS·Kotlin은 디스패처 대신 스토어를 포함한다. 테스트용 계약의 생성 스토어는 node와 Kotlin JVM 테스트가 직접 돌린다.
-  - `new-rib --connect` 템플릿이 만드는 화면별 브리지 화면(Web `WebScreen`, Android `BridgedScreen`)은 루트·부모 슬롯에 놓을 수 없다. Android `BridgedScreen`은 샘플에서 지웠고 Web `WebScreen`은 남아 있다. 템플릿은 채널 화면으로 따로 바꾼다.
+  - `new-rib --connect` 템플릿이 만드는 화면별 브리지 화면(Web `WebScreen`, Android `BridgedScreen`)은 루트·부모 슬롯에 놓을 수 없다. 템플릿 결과물을 컴파일하는 테스트가 두 기반 클래스를 쓰므로 샘플 지원 모듈에 남겨 둔다. 템플릿은 채널 화면으로 따로 바꾼다.
   - ADR-0039 결정 3(피처 뷰 인터페이스·디스패처 생성)과 결정 6(Swift 슬롯 배치)을 이 ADR이 대체한다. 결정 1·2·4·5는 그대로다.
 - 관련: ADR-0025, ADR-0030, ADR-0037, ADR-0039
