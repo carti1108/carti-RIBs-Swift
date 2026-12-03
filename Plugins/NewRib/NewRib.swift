@@ -16,26 +16,31 @@ import PackagePlugin
 ///
 ///     swift package --allow-writing-to-package-directory new-rib \
 ///         --feature Profile [--root Features] [--prefix Feature] [--swiftui iOS/Features/Profile] \
-///         [--android Android/swift/Sources --android-bridge TodoModularBridge --android-support TodoAndroidSupport] \
-///         [--web Web/Sources --web-bridge TodoModularWeb --web-support TodoWebSupport]
+///         [--android Android/swift/Sources --android-support TodoAndroidSupport] \
+///         [--web Web/Sources --web-support TodoWebSupport]
 ///
 /// - <root>/<Name>/Interface/<Name>Interface.swift, Sources/<Name>.swift, Testing/<Name>Fakes.swift, Tests/<Name>Tests.swift
 /// - <swiftui>/UI/<Name>View.swift, <swiftui>/Adapter/<Name>Screen.swift (선택)
-/// - <android>/<Prefix><Name>Android/<Name>AndroidScreen.swift, <android>/<android-bridge>/<Name>Handle.swift (선택, ADR-0031)
-/// - <web>/<Prefix><Name>Web/<Name>WebScreen.swift, <web>/<web-bridge>/<Name>Bridge.swift (선택, ADR-0031)
+/// - <android>/<Prefix><Name>Android/<Name>AndroidScreen.swift (선택, ADR-0045)
+/// - <web>/<Prefix><Name>Web/<Name>WebScreen.swift (선택, ADR-0045)
 ///
-/// 연결 모드: 플랫폼 연결 코드만 만든다. 공유 코드와 플랫폼 코드가 다른 패키지에 있을 때 플랫폼 패키지에서 돌린다.
+/// 연결 모드: 플랫폼 화면만 만든다. 공유 코드와 플랫폼 코드가 다른 패키지에 있을 때 플랫폼 패키지에서 돌린다.
 ///
 ///     swift package --allow-writing-to-package-directory new-rib \
-///         --connect Profile [--prefix Feature] --web Sources --web-bridge TodoModularWeb --web-support TodoWebSupport
+///         --connect Profile [--prefix Feature] --web Sources --web-support TodoWebSupport
 ///
-/// `--android`·`--web`은 TodoModular 샘플의 구조를 전제로 한다. support 모듈에 `BridgedScreen`/`WebScreen`이 있어야 한다.
+/// `--android`·`--web`은 TodoModular 샘플의 앱 채널 구조를 전제로 한다. support 모듈에 `ChannelBridgedScreen`(Android)·
+/// `ChannelWebScreen`(Web)이 있어야 한다. 조립 쪽 등록(채널 화면 함수)은 고치지 않고 넣을 줄을 출력한다.
 ///
 /// 하나라도 이미 있으면 아무것도 만들지 않고 실패한다. `Package.swift`는 고치지 않고 넣을 줄을 출력한다.
 @main
 struct NewRib: CommandPlugin {
     func performCommand(context: PluginContext, arguments: [String]) throws {
         var extractor = ArgumentExtractor(arguments)
+        // 화면별 브리지 파일을 만들던 옵션(ADR-0031). 채널 화면은 브리지 타깃에 파일을 두지 않는다.
+        for option in ["android-bridge", "web-bridge"] where !extractor.extractOption(named: option).isEmpty {
+            throw NewRibError("--\(option) was removed: platform screens use the app channel and need no bridge file (ADR-0045)")
+        }
         let options = try Options(
             name: extractor.extractOption(named: "name").last,
             feature: extractor.extractOption(named: "feature").last,
@@ -49,13 +54,11 @@ struct NewRib: CommandPlugin {
             android: try Platform(
                 "android",
                 sources: extractor.extractOption(named: "android").last,
-                bridge: extractor.extractOption(named: "android-bridge").last,
                 support: extractor.extractOption(named: "android-support").last
             ),
             web: try Platform(
                 "web",
                 sources: extractor.extractOption(named: "web").last,
-                bridge: extractor.extractOption(named: "web-bridge").last,
                 support: extractor.extractOption(named: "web-support").last
             )
         )
@@ -83,34 +86,24 @@ struct OutputFile {
     let content: String
 }
 
-/// 플랫폼 연결 코드를 둘 곳. 옵션 셋(`--<p>`, `--<p>-bridge`, `--<p>-support`)은 함께 주거나 모두 뺀다.
+/// 플랫폼 화면을 둘 곳. 두 옵션(`--<p>`, `--<p>-support`)은 함께 주거나 모두 뺀다.
 struct Platform {
-    /// 플랫폼 Swift 패키지의 소스 디렉터리. 이 아래에 피처 타깃과 브리지 타깃 디렉터리가 있다.
+    /// 플랫폼 Swift 패키지의 소스 디렉터리. 이 아래에 피처 화면 타깃 디렉터리를 만든다.
     let sources: String
-    /// swift-java·BridgeJS가 도는 타깃(디렉터리 이름과 같다).
-    let bridge: String
-    /// 화면 기반 클래스가 있는 모듈.
+    /// 채널 화면 기반 클래스가 있는 모듈.
     let support: String
 
-    init?(_ option: String, sources: String?, bridge: String?, support: String?) throws {
-        if sources == nil, bridge == nil, support == nil { return nil }
-        guard let sources, let bridge, let support else {
-            throw NewRibError("--\(option), --\(option)-bridge and --\(option)-support must be given together")
+    init?(_ option: String, sources: String?, support: String?) throws {
+        if sources == nil, support == nil { return nil }
+        guard let sources, let support else {
+            throw NewRibError("--\(option) and --\(option)-support must be given together")
         }
-        for module in [bridge, support]
-        where module.isEmpty || !module.unicodeScalars.allSatisfy({ ($0.isASCII && CharacterSet.alphanumerics.contains($0)) || $0 == "_" }) {
-            throw NewRibError("--\(option)-bridge and --\(option)-support must be module names: \(module)")
-        }
+        guard !support.isEmpty,
+              support.unicodeScalars.allSatisfy({ ($0.isASCII && CharacterSet.alphanumerics.contains($0)) || $0 == "_" })
+        else { throw NewRibError("--\(option)-support must be a module name: \(support)") }
         guard !sources.isEmpty else { throw NewRibError("--\(option) must not be empty") }
         self.sources = sources
-        self.bridge = bridge
         self.support = support
-    }
-
-    /// 두 플랫폼의 브리지 파일이 같은 타깃에 들어가면 같은 이름의 타입이 두 번 선언된다.
-    static func validate(android: Platform?, web: Platform?) throws {
-        guard let android, let web, android.sources == web.sources, android.bridge == web.bridge else { return }
-        throw NewRibError("--android-bridge and --web-bridge must be different bridge targets")
     }
 }
 
@@ -123,7 +116,6 @@ enum Options {
         name: String?, feature: String?, connect: String?, sources: String?, tests: String?, module: String?,
         root: String?, prefix: String?, swiftUI: String?, android: Platform?, web: Platform?
     ) throws {
-        try Platform.validate(android: android, web: web)
         if let connect {
             guard name == nil, feature == nil, sources == nil, tests == nil, module == nil, root == nil, swiftUI == nil else {
                 throw NewRibError("--connect takes only --prefix, --android and --web options")
@@ -211,28 +203,16 @@ enum Options {
     private static func platformFiles(name: String, module: String, android: Platform?, web: Platform?) -> [OutputFile] {
         var files: [OutputFile] = []
         if let android {
-            files += [
-                OutputFile(
-                    path: "\(android.sources)/\(module)Android/\(name)AndroidScreen.swift",
-                    content: Templates.androidScreen(name, module: module, support: android.support)
-                ),
-                OutputFile(
-                    path: "\(android.sources)/\(android.bridge)/\(name)Handle.swift",
-                    content: Templates.androidHandle(name, module: module)
-                ),
-            ]
+            files.append(OutputFile(
+                path: "\(android.sources)/\(module)Android/\(name)AndroidScreen.swift",
+                content: Templates.channelScreen(name, module: module, support: android.support, platform: .android)
+            ))
         }
         if let web {
-            files += [
-                OutputFile(
-                    path: "\(web.sources)/\(module)Web/\(name)WebScreen.swift",
-                    content: Templates.webScreen(name, module: module, support: web.support)
-                ),
-                OutputFile(
-                    path: "\(web.sources)/\(web.bridge)/\(name)Bridge.swift",
-                    content: Templates.webBridge(name, module: module, support: web.support)
-                ),
-            ]
+            files.append(OutputFile(
+                path: "\(web.sources)/\(module)Web/\(name)WebScreen.swift",
+                content: Templates.channelScreen(name, module: module, support: web.support, platform: .web)
+            ))
         }
         return files
     }
@@ -258,15 +238,27 @@ enum Options {
         }
     }
 
+    /// 조립 쪽 등록은 TodoModular의 이름(`AndroidChannelScreens`, `AppChannelScreens`, `ChannelViewFactories`)으로 안내한다.
     private static func platformSteps(name: String, prefix: String, android: Platform?, web: Platform?) -> [String] {
+        let field = Templates.lowerCamel(name)
+        let makeScreen = "channel.makeScreen(\(name)ChannelFeature.self)"
         var lines: [String] = []
         if let android {
-            lines.append("  - Android: declare \(prefix)\(name)Android (depends on the Interface, RIBsAndroid, \(android.support)) and add it to \(android.bridge).")
-            lines.append("    \(name)Handle.swift expects a @MainActor global `controller` with screen(id:as:) in \(android.bridge). Write the Kotlin adapter that implements \(name)ViewBridge.")
+            lines += [
+                "  - Android: declare \(prefix)\(name)Android (depends on \(prefix)\(name)Interface, RIBs, RIBsChannel, \(android.support)).",
+                "    Add `\(field): \(name)AndroidViewFactory.ChannelScreenMaker` to AndroidChannelScreens",
+                "    and `\(field): { \(makeScreen) }` to AppChannelScreens.",
+            ]
         }
         if let web {
-            lines.append("  - Web: declare \(prefix)\(name)Web (depends on the Interface, JavaScriptKit, \(web.support)) and add it to \(web.bridge).")
-            lines.append("    Pass \(Templates.lowerCamel(name))ViewFactory(view) to \(name)Builder. Write the JS view that implements \(name)ViewBridge.")
+            lines += [
+                "  - Web: declare \(prefix)\(name)Web (depends on \(prefix)\(name)Interface, RIBs, RIBsChannel, \(web.support)).",
+                "    Add `static func \(field)(_ channel: Channel) -> \(name)WebViewFactory { \(name)WebViewFactory { \(makeScreen) } }`",
+                "    to ChannelViewFactories.",
+            ]
+        }
+        if android != nil || web != nil {
+            lines.append("  - Re-run bridge-gen for \(name)ChannelFeature, then write the Compose view / JS view for the screen.")
         }
         return lines
     }

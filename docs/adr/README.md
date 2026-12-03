@@ -32,7 +32,7 @@
 | [0028](ADR-0028-sample-boundary-check-script.md) | 샘플의 모듈 경계는 import 문을 읽는 스크립트로 검사한다 | 채택 |
 | [0029](ADR-0029-new-rib-feature-template.md) | `new-rib`에 µFeature 피처 모드를 두고, 템플릿을 ViewState/ViewAction과 순수 뷰·어댑터 모양으로 바꾼다 | 채택 |
 | [0030](ADR-0030-detail-navigation-by-intent.md) | 상세 화면 전환은 뷰 계약에 의도 이름으로 두고, 사용자가 제스처로 닫은 것은 `ViewAction`으로 알린다 | 채택 |
-| [0031](ADR-0031-new-rib-platform-connection-templates.md) | 플랫폼 연결 코드는 빌드 때 생성하지 않고 `new-rib` 템플릿으로 한 번 만든다 | 채택 |
+| [0031](ADR-0031-new-rib-platform-connection-templates.md) | 플랫폼 연결 코드는 빌드 때 생성하지 않고 `new-rib` 템플릿으로 한 번 만든다 | 채택 (템플릿 내용과 옵션은 ADR-0045로 대체됨) |
 | [0032](ADR-0032-sample-data-layer-with-foundation-essentials.md) | 샘플의 데이터 계층은 공유 모듈 `TodoData`에 두고, 이 모듈에만 FoundationEssentials를 허용한다 | 채택 (Web의 `?todoFailures=`와 "실제 전송 구현은 없다"는 ADR-0033으로 대체됨) |
 | [0033](ADR-0033-platform-http-transports.md) | 전송 계층은 플랫폼의 HTTP 스택으로 구현하고, Android는 Kotlin이 보내고 Swift가 결과를 받는다 | 채택 (요청 모델과 Android `start` 인자는 ADR-0034로 넓힘) |
 | [0034](ADR-0034-write-requests-auth-and-problem-details.md) | 쓰기 요청과 인증 헤더는 공유 코드가 만들고, 전송 계층은 메서드·헤더·본문을 그대로 보낸다 | 채택 (401 경로와 토큰 갱신은 ADR-0036으로 넓힘) |
@@ -46,3 +46,4 @@
 | [0042](ADR-0042-per-repo-wire-spec-and-versions.md) | wire 명세와 픽스처는 레포마다 따로 두고, 버전 번호가 같을 때만 호환을 약속한다 | 채택 |
 | [0043](ADR-0043-shell-capabilities-over-channel.md) | 셸 기능은 채널의 request·response로 부르고, 프록시와 셸 처리 인터페이스를 생성한다 | 채택 |
 | [0044](ADR-0044-generated-shell-recorders.md) | 셸 기능 기록기를 프로토콜마다 생성해 코어 테스트에서 요청을 확인하고 응답을 넣는다 | 채택 |
+| [0045](ADR-0045-new-rib-channel-screen-templates.md) | `new-rib`의 플랫폼 템플릿은 채널 화면과 뷰 팩토리만 만든다 | 채택 |
