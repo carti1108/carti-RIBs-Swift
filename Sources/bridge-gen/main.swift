@@ -11,6 +11,8 @@ struct Options {
     var kotlinOut: String?
     var kotlinPackage: String?
     var schemaOut: String?
+    /// Swift 소스 대신 읽을 스키마 JSON(#51). 주면 TS·Kotlin·스키마 출력만 만든다.
+    var schemaIn: String?
     /// 사용자 타입의 wire 형태와 언어별 변환(#43). 형식은 `TypeMap.parse` 참고.
     var typeMap: String?
     var checkOnly: Bool = false
@@ -38,12 +40,18 @@ func parseOptions(_ args: [String]) -> Options? {
         case "--kotlin-out": options.kotlinOut = value
         case "--kotlin-package": options.kotlinPackage = value
         case "--schema-out": options.schemaOut = value
+        case "--schema-in": options.schemaIn = value
         case "--type-map": options.typeMap = value
         default: return nil
         }
         i += 2
     }
-    guard !options.featuresDir.isEmpty else { return nil }
+    if options.schemaIn != nil {
+        // 스키마에는 Swift 타입이 없어 Swift 코덱을 만들 수 없다.
+        guard options.featuresDir.isEmpty, options.coreDirs.isEmpty, options.swiftOut == nil else { return nil }
+    } else {
+        guard !options.featuresDir.isEmpty else { return nil }
+    }
     if options.kotlinOut != nil && options.kotlinPackage == nil { return nil }
     return options
 }
@@ -92,11 +100,27 @@ func run() throws -> Int32 {
           [--module-prefix <prefix>] [--extra-import <module> ...]
           [--swift-out <file>] [--ts-out <file>]
           [--kotlin-out <file> --kotlin-package <pkg>] [--schema-out <file>] [--type-map <json>] [--check]
+               bridge-gen --schema-in <json> [--ts-out <file>]
+          [--kotlin-out <file> --kotlin-package <pkg>] [--schema-out <file>] [--type-map <json>] [--check]
         """
         FileHandle.standardError.write(Data((usage + "\n").utf8))
         return 2
     }
 
+    var typeMap: [String: TypeMapping] = [:]
+    if let path = options.typeMap {
+        typeMap = try TypeMap.parse(try String(contentsOfFile: path, encoding: .utf8))
+    }
+    let schema: BridgeSchema
+    if let schemaIn = options.schemaIn {
+        schema = try SchemaInput.read(try String(contentsOfFile: schemaIn, encoding: .utf8), typeMap: typeMap)
+    } else {
+        schema = try parseSwiftContract(options: options, typeMap: typeMap)
+    }
+    return try emit(schema: schema, options: options) ? 0 : 1
+}
+
+func parseSwiftContract(options: Options, typeMap: [String: TypeMapping]) throws -> BridgeSchema {
     let fm = FileManager.default
     var modelSources: [String] = []
     for coreDir in options.coreDirs {
@@ -123,18 +147,15 @@ func run() throws -> Int32 {
         ))
     }
 
-    var typeMap: [String: TypeMapping] = [:]
-    if let path = options.typeMap {
-        typeMap = try TypeMap.parse(try String(contentsOfFile: path, encoding: .utf8))
-    }
-
-    let schema = try ContractParser.parseSchema(
+    return try ContractParser.parseSchema(
         features: featureInputs,
         modelSources: modelSources,
         extraImports: options.extraImports,
         typeMap: typeMap
     )
+}
 
+func emit(schema: BridgeSchema, options: Options) throws -> Bool {
     var allOk = true
     if let schemaOut = options.schemaOut {
         let content = SchemaJSONGenerator.generate(schema: schema)
@@ -161,7 +182,7 @@ func run() throws -> Int32 {
         }
     }
 
-    return allOk ? 0 : 1
+    return allOk
 }
 
 do {
