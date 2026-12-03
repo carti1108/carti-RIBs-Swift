@@ -5,7 +5,7 @@ import PackageDescription
 //   TodoWebSupport     DOM 화면 기반 클래스, 루트 화면, 자리표시 화면
 //   FeatureXxxWeb      피처의 웹 화면(뷰 계약 구현)과 뷰 팩토리. 자기 Interface만 안다. (iOS의 FeatureXxxUI)
 //   TodoModularWeb     BridgeJS가 JS로 내보내는 층, 전체 앱과 피처별 데모 조립
-// `@JS` 선언은 TodoModularWeb 한 타깃에만 둔다. Android가 swift-java 층을 TodoModularBridge 하나에 두는 것과 같다.
+// `@JS` 선언은 TodoModularWeb 한 타깃에만 둔다. Android가 JNI 함수를 TodoModularBridge 하나에 두는 것과 같다.
 // 빌드: swift package --swift-sdk <wasm SDK> js (README 참고)
 
 let ribs: Target.Dependency = .product(name: "RIBs", package: "RIBs")

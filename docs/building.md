@@ -5,9 +5,9 @@
 | 플랫폼 | 상태 |
 |---|---|
 | macOS·iOS | 로컬 빌드·테스트, iOS 샘플 앱 빌드와 전송 테스트. CI에서 매번 검사([아래](#ci)) |
-| Linux | Static Linux SDK(musl, x86_64·aarch64)로 `RIBs`·`LoginShared`·`RIBsWeb` 교차 빌드 확인. WSL Ubuntu 24.04에서 루트 `swift test`(145개, `NewRibTests` 포함), TodoModular Android Swift 호스트 테스트(13개), 웹 샘플 빌드와 e2e 통과(2026-11-25, [아래](#wsl에서-빌드)) |
+| Linux | Static Linux SDK(musl, x86_64·aarch64)로 `RIBs`·`LoginShared` 교차 빌드 확인. WSL Ubuntu 24.04에서 루트 `swift test`(145개, `NewRibTests` 포함), TodoModular Android Swift 호스트 테스트(13개), 웹 샘플 빌드와 e2e 통과(2026-11-25, [아래](#wsl에서-빌드)) |
 | Wasm·Android | 6.4.2 Swift SDK 빌드, 웹 샘플 빌드와 wire 테스트, Android 샘플 APK 빌드와 wire 픽스처 Kotlin 테스트. CI에서 매번 검사([아래](#ci)) |
-| Windows | 6.4.2 툴체인으로 루트 `swift build`·`swift test`(132개), `Samples/TodoModular/Shared`의 `swift build`·`swift test`(72개) 통과(2026-11-25). 웹 샘플은 빌드 불가([아래](#웹-샘플은-windows-호스트에서-빌드되지-않는다)). swift-java를 쓰는 Android 샘플도 빌드 불가([아래](#swift-java를-쓰는-android-샘플은-windows-호스트에서-빌드되지-않는다)) |
+| Windows | 6.4.2 툴체인으로 루트 `swift build`·`swift test`(132개), `Samples/TodoModular/Shared`의 `swift build`·`swift test`(72개) 통과(2026-11-25). 웹 샘플은 빌드 불가([아래](#웹-샘플은-windows-호스트에서-빌드되지-않는다)). Android 샘플은 swift-java를 뺀 뒤 다시 빌드해 보지 않음([아래](#android-샘플의-windows-빌드)) |
 
 ## CI
 
@@ -18,20 +18,20 @@
 | `boundaries` | Ubuntu | 샘플 모듈 경계(`scripts/check-sample-boundaries.sh`), `Sources/RIBs` import 제한(ADR-0004) | `Samples/**` |
 | `linux` | `swift:6.4.2` 컨테이너 | 루트와 `Samples/TodoModular/Shared`의 `swift build`·`swift test` | `Tests/**`, `Samples/LoginShared/**`, `Samples/TodoModular/Shared/**` |
 | `macos` | macOS | 루트 `swift build`·`swift test`, 공개 API 검사 | `Tests/**`, `Samples/LoginShared/**`, `api/**`, `scripts/check-api.sh` |
-| `web` | Ubuntu 24.04 | TodoModular 웹과 WebLogin의 Wasm 빌드, TodoModular 웹의 wire 테스트와 `npm run build` | 공유 코드, 두 웹 샘플 |
+| `web` | Ubuntu 24.04 | TodoModular 웹의 Wasm 빌드, wire 테스트와 `npm run build` | `Samples/TodoModular/Shared/**`, TodoModular 웹 |
 | `ios` | macOS | TodoModular·iOSLogin 앱 빌드, `URLSession` 전송 테스트, 피처 Example 앱 빌드 | 공유 코드, 두 iOS 샘플 |
-| `android` | Ubuntu 24.04 | TodoModular Swift 호스트 테스트, 두 앱의 APK 빌드, wire 픽스처 Kotlin 테스트 | 공유 코드, 두 Android 샘플 |
+| `android` | Ubuntu 24.04 | TodoModular Swift 호스트 테스트, APK 빌드, wire 픽스처 Kotlin 테스트 | `Samples/TodoModular/Shared/**`, TodoModular Android |
 
-- "공유 코드"는 `Samples/LoginShared/**`와 `Samples/TodoModular/Shared/**`입니다.
+- `ios` 잡의 "공유 코드"는 `Samples/LoginShared/**`와 `Samples/TodoModular/Shared/**`입니다.
 - `.github/**`, `Package.swift`, `Sources/**`, `Plugins/**`가 바뀌면 모든 잡이 돕니다.
 - 마크다운(`**/*.md`)은 샘플 폴더 안에 있어도 모든 필터에서 뺍니다. 문서(`docs/**`, `.md`)만 바뀌면 `changes` 잡 하나로 끝납니다.
 - UI 테스트(XCUITest, 브라우저 e2e, 에뮬레이터 계측)는 두지 않습니다. 화면 흐름은 플랫폼 호스트 테스트(앱 컨트롤러, 화면 객체)와 공유 패키지 테스트가 확인합니다.
-- Android 잡은 Swift 교차 빌드 결과(`.build`)를 캐시합니다. 깨끗한 빌드 시간의 대부분이 swift-java·swift-syntax 같은 의존성 컴파일이기 때문입니다([증분 빌드](#µfeature-샘플의-증분-빌드)).
+- Android 잡은 Swift 교차 빌드 결과(`.build`)를 캐시합니다. 깨끗한 빌드 시간의 대부분이 의존성 컴파일이기 때문입니다([증분 빌드](#µfeature-샘플의-증분-빌드)).
 - 웹 잡은 Node.js와 Swift 툴체인을 함께 쓰려고 컨테이너 대신 러너에 툴체인을 설치합니다(`.github/actions/setup-swift-linux`).
 
 ## 공개 API 검사
 
-공개 라이브러리 타깃(`RIBs`, `RIBsSwiftUI`, `RIBsUIKit`, `RIBsWeb`, `RIBsAndroid`)의 API를 `swift-api-digester` 덤프로 `api/`에 체크인해 둡니다(ADR-0011). macOS·Xcode에서만 돕니다.
+공개 라이브러리 타깃(`RIBs`, `RIBsSwiftUI`, `RIBsUIKit`, `RIBsAndroid`, `RIBsChannel`)의 API를 `swift-api-digester` 덤프로 `api/`에 체크인해 둡니다(ADR-0011). macOS·Xcode에서만 돕니다.
 
 ```sh
 scripts/check-api.sh            # 덤프와 비교. 다르면 깨지는 변경과 diff를 출력하고 실패
@@ -54,7 +54,7 @@ swift package --disable-sandbox preview-documentation --target RIBs   # 로컬 �
 
 샘플별 빌드·실행 절차는 각 README에 있습니다.
 
-- 기본 샘플: [iOS](../Samples/iOSLogin/README.md), [Android](../Samples/AndroidLogin/README.md), [Web](../Samples/WebLogin/README.md)
+- Login 샘플(iOS, 직접 호출): [iOS](../Samples/iOSLogin/README.md)
 - µFeature 샘플(`Samples/TodoModular`, ADR-0024): [개요](../Samples/TodoModular/README.md), [iOS](../Samples/TodoModular/iOS/README.md), [Web](../Samples/TodoModular/Web/README.md), [Android](../Samples/TodoModular/Android/README.md)
 
 ### 웹 샘플의 Wasm 크기
@@ -67,10 +67,9 @@ swift package --disable-sandbox preview-documentation --target RIBs   # 로컬 �
 |---|---|---|---|---|
 | `TodoModularWeb.wasm` | 디버그 | 22.8MB | 6.3MB | 측정 안 함 |
 | `TodoModularWeb.wasm` | 릴리스 + `wasm-opt` | 8.5MB | 3.0MB | 2.2MB |
-| `WebLogin.wasm` | 릴리스 + `wasm-opt` | 4.1MB | 1.5MB | 1.1MB |
 
 - 웹 서버는 `.wasm`을 brotli나 gzip으로 압축해 보내야 합니다. 압축하지 않으면 릴리스도 8.5MB를 받습니다.
-- WebLogin은 Foundation을 쓰지 않습니다. TodoModular는 데이터 계층(`TodoData`)이 `FoundationEssentials`를 씁니다(ADR-0032). 두 샘플의 차이(압축 전 4.4MB) 중 얼마가 `FoundationEssentials`인지는 나눠 재지 않았습니다.
+- TodoModular는 데이터 계층(`TodoData`)이 `FoundationEssentials`를 씁니다(ADR-0032). 같은 날 잰 WebLogin(Foundation 없음, 2026-12-03에 지움)은 릴리스 + `wasm-opt`로 4.1MB였습니다. 그 차이 중 얼마가 `FoundationEssentials`인지는 나눠 재지 않았습니다.
 
 ```sh
 TC=~/Library/Developer/Toolchains/swift-6.4.2-RELEASE.xctoolchain/usr/bin
@@ -121,7 +120,7 @@ TodoModular에서 한 곳을 고쳤을 때 무엇이 다시 컴파일되는지 �
 - Interface를 고치면 공유 패키지·Web·iOS는 그 Interface를 import하는 부모 피처(LoggedIn)까지 다시 컴파일한다. 형제 피처(TodoList, LoggedOut)는 그대로다. Android는 Interface 모듈 하나만 다시 컴파일했다.
 - 공유 패키지와 Web(디버그, SwiftPM)은 공개 API가 그대로여도 `TodoCore`를 고치면 그 위의 모듈을 모두 다시 컴파일했다. 같은 수정에 iOS(Xcode)는 6개, Android(Swift 릴리스)는 `TodoCore` 하나만 다시 컴파일했다. 빌드 시스템마다 모듈 경계를 넘는 증분 판단이 다른 것으로 보이며, 원인은 확인하지 않았다.
 - 샘플이 작아 시간 차이는 몇 초다. iOS의 "변경 없음" 14초와 Android의 20초는 컴파일이 아니라 `xcodebuild`·Gradle 자체의 고정 비용이다.
-- Android 깨끗한 빌드 531초의 대부분은 swift-java와 swift-syntax 같은 의존성 컴파일이다. CI는 이 부분을 캐시한다.
+- Android 깨끗한 빌드 531초의 대부분은 swift-java와 swift-syntax 같은 의존성 컴파일이다(측정 당시. 2026-12-03에 swift-java를 뺐다). CI는 이 부분을 캐시한다.
 
 측정 방법:
 
@@ -155,11 +154,9 @@ set SDKROOT=%LOCALAPPDATA%\Programs\Swift\Platforms\6.4.2\Windows.platform\Devel
 swift build && swift test
 ```
 
-Windows 호스트에서 Android 샘플을 빌드하는 방법은 [Android 샘플 README](../Samples/AndroidLogin/README.md#windows에서-빌드)에 있습니다.
-
 ### 웹 샘플은 Windows 호스트에서 빌드되지 않는다
 
-`Samples/WebLogin`과 `Samples/TodoModular/Web`은 Windows 호스트에서 빌드할 수 없습니다. macOS나 Linux에서 빌드합니다.
+`Samples/TodoModular/Web`은 Windows 호스트에서 빌드할 수 없습니다. macOS나 Linux에서 빌드합니다.
 
 - 원인은 JavaScriptKit 0.63.0의 `PackageToJS` 플러그인입니다. `stderr`를 Darwin·Glibc·Musl·Android에서만 import해서 Windows에서 컴파일되지 않습니다.
 
@@ -171,40 +168,23 @@ Windows 호스트에서 Android 샘플을 빌드하는 방법은 [Android 샘플
 - 2026-11-25 기준 0.63.0이 최신 릴리스이고, 업스트림 `main`에도 같은 코드가 있습니다. 업스트림 이슈는 [swiftwasm/JavaScriptKit#818](https://github.com/swiftwasm/JavaScriptKit/issues/818)입니다(열림).
 - Windows PC에서는 WSL로 빌드합니다([아래](#wsl에서-빌드)).
 
-### swift-java를 쓰는 Android 샘플은 Windows 호스트에서 빌드되지 않는다
+### Android 샘플의 Windows 빌드
 
-`Samples/AndroidLogin`은 swift-java 0.7.0을 씁니다(ADR-0021). Windows 호스트에서는 호스트 빌드와 Android 교차 빌드가 모두 swift-java 플러그인 단계에서 실패합니다. macOS나 Linux에서 빌드합니다.
+`Samples/TodoModular/Android`는 2026-12-03에 swift-java를 뺐습니다(앱 채널과 손으로 쓴 JNI만 씀). 그 뒤로 Windows 호스트에서 다시 빌드해 보지 않았습니다.
 
-`Samples/TodoModular/Android`는 2026-12-03에 swift-java를 뺐습니다(앱 채널과 손으로 쓴 JNI만 씀). 아래 TodoModular 기록은 그 전의 것이고, 뺀 뒤로는 Windows에서 다시 빌드해 보지 않았습니다.
-
-- 원인은 swift-java 플러그인이 경로를 `URL.path(percentEncoded: false)`로 넘기는 데 있습니다. Windows에서는 이 값이 `/C:/Users/...` 모양이라 실행 파일과 출력 파일을 찾지 못합니다. 업스트림 이슈는 [swiftlang/swift-java#920](https://github.com/swiftlang/swift-java/issues/920)입니다(2026-11-25 기준 열림, 0.7.0이 최신 릴리스).
-- 호스트 빌드(`Samples/TodoModular/Android/swift`에서 `swift build`): Kotlin이 구현하는 Swift 프로토콜(`enableJavaCallbacks`)을 처리하는 `JExtractSwiftPlugin`이 Gradle 래퍼를 실행하지 못합니다(`Plugins/JExtractSwiftPlugin/JExtractSwiftPlugin.swift:216-221`).
-
-  ```
-  Error: Executable "\C:\...\Samples\TodoModular\Android\swift\.build\checkouts\swift-java\gradlew" is not found or cannot be executed.
-  error: CustomTask Build\ SwiftKitCore,\ compile\ Java\ callbacks,\ and\ generate\ Swift\ wrappers ... failed with a nonzero exit code.
-  ```
-
-- 앱 빌드(`Samples/TodoModular/Android`에서 `gradlew.bat :app:assembleDebug -PswiftAbis=x86_64`, vcvars64 셸): `:bridge:swiftBuildX86_64`가 18분쯤 의존성을 빌드한 뒤 `_StaticBuildConfigPlugin`에서 실패합니다. 출력 파일 인자가 `/C:/.../static-build-config.json`입니다.
-
-  ```
-  error: CustomTask Run\ -print-static-build-config ... failed with a nonzero exit code.
-  > Task :bridge:swiftBuildX86_64 FAILED
-  ```
-
-- 위의 Windows 행에 있던 "Android `.so` 교차 빌드, APK 빌드, 에뮬레이터 계측 테스트 통과"는 2026-11-14 기록입니다. AndroidLogin이 swift-java로 바뀌기(2026-11-20) 전이라 지금 코드에는 해당하지 않아 지웠습니다. AndroidLogin을 지금 코드로 다시 빌드해 보지는 않았습니다. 같은 플러그인을 거치므로 같은 자리에서 실패할 것으로 봅니다.
-- 의존성을 고쳐 쓰는 방법(패치, fork)은 쓰지 않습니다. Windows PC에서는 WSL로 빌드합니다([아래](#wsl에서-빌드)).
+- 빼기 전에는 호스트 빌드와 Android 교차 빌드가 모두 swift-java 0.7.0 플러그인 단계에서 실패했습니다(2026-11-25). 플러그인이 경로를 `URL.path(percentEncoded: false)`로 넘겨 Windows에서 `/C:/Users/...` 모양이 되기 때문입니다. 업스트림 이슈는 [swiftlang/swift-java#920](https://github.com/swiftlang/swift-java/issues/920)입니다.
+- 같은 플러그인을 쓰던 AndroidLogin은 지웠습니다(ADR-0046).
+- 의존성을 고쳐 쓰는 방법(패치, fork)은 쓰지 않습니다. Windows PC에서 확인된 경로는 WSL입니다([아래](#wsl에서-빌드)).
 
 ### WSL에서 빌드
 
-Windows PC에서 웹 샘플과 swift-java를 쓰는 Android Swift 패키지는 WSL Ubuntu에서 빌드합니다. 2026-11-25에 Ubuntu 24.04(WSL 2, x86_64)에서 확인했습니다.
+Windows PC에서 웹 샘플은 WSL Ubuntu에서 빌드합니다. 2026-11-25에 Ubuntu 24.04(WSL 2, x86_64)에서 확인했습니다.
 
 | 대상 | 결과 |
 |---|---|
 | 루트 `swift test` | 145개 통과. `NewRibTests`(생성한 뼈대·연결 코드 빌드) 6개 포함 |
 | `Samples/TodoModular/Android/swift`의 `swift test --disable-sandbox` | 13개 통과 |
 | `Samples/TodoModular/Web`: `swift package ... js` → `npm ci` → `npm run build` → `npm run test:e2e` | e2e 24개 통과 |
-| `Samples/WebLogin` e2e | 5개 통과 |
 
 설치한 것:
 
@@ -241,6 +221,6 @@ TC=~/Library/Developer/Toolchains/swift-6.4.2-RELEASE.xctoolchain/usr/bin
 $TC/swift sdk install https://download.swift.org/swift-6.4.2-release/static-sdk/swift-6.4.2-RELEASE/swift-6.4.2-RELEASE_static-linux-0.1.0.artifactbundle.tar.gz \
   --checksum 3786b179936d9cc9e266dd506bd1654176358d7b25288e243359f4d17cc4dc5a
 for sdk in x86_64-swift-linux-musl aarch64-swift-linux-musl; do
-  for t in RIBs LoginShared RIBsWeb; do $TC/swift build --swift-sdk $sdk --target $t; done
+  for t in RIBs LoginShared; do $TC/swift build --swift-sdk $sdk --target $t; done
 done
 ```
