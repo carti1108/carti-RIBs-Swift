@@ -11,6 +11,8 @@ import Testing
 import TodoAppRoot
 import TodoCore
 import TodoCoreTesting
+import TodoData
+import TodoShellTesting
 
 @MainActor
 final class FakeRootView: RootViewControllable {
@@ -68,6 +70,37 @@ final class TodoAppTests {
         await runCurrent()
         auth.respond(.success(userName: "carti"))
         await runCurrent()
+    }
+
+    /// 셸 기능 기록기로 나간 요청을 확인하고 응답을 넣는다(ADR-0044). 피처 테스트는 TodoData를 모르므로 앱 루트에서 보인다.
+    @Test func 로그인해목록요청이나갔을때_응답을넣으면_받은할일을보여주는지() async throws {
+        // given
+        let transport = HTTPTransportRecorder()
+        let remoteFactory = FakeAppViewFactory()
+        let remoteAuth = FakeAuthService()
+        let remote = TodoApp(
+            viewFactory: remoteFactory,
+            authService: remoteAuth,
+            todoRepository: RemoteTodoRepository(client: TodoAPIClient(transport: transport)),
+            clock: ManualClock()
+        )
+        defer { remote.stop() }
+        try remote.start(host: FakeHost())
+        remoteFactory.loggedOut.views.last?.listener?.handle(.loginTapped(rawName: "carti"))
+        await runCurrent()
+        remoteAuth.respond(.success(userName: "carti"))
+        await runCurrent()
+        try #require(transport.calls.count == 1)
+        guard case .send(let request, let reply) = transport.calls[0] else { return }
+        #expect(request == HTTPRequest(method: .get, path: "/todos"))
+
+        // when
+        reply.succeed(HTTPResponse(status: 200, body: Array(#"[{"id": 5, "title": "장보기", "done": true}]"#.utf8)))
+        await runCurrent()
+
+        // then
+        #expect(remoteFactory.todoList.views.last?.state?.todos == [Todo(id: 5, title: "장보기", isDone: true)])
+        #expect(transport.pendingCalls.isEmpty)
     }
 
     @Test func startShowsLoggedOut() throws {
