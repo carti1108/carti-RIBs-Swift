@@ -16,7 +16,7 @@ public final class SampleTodoServer: HTTPTransport {
     private var remainingFailures: Int
     private let clock: any TodoClock
 
-    /// `failuresBeforeSuccess`번은 503을 돌려준 뒤 성공한다. UI 테스트가 실패 화면과 다시 시도를 확인할 때 쓴다.
+    /// `failuresBeforeSuccess`번은 503을 돌려준 뒤 성공한다. 실패 화면과 다시 시도를 볼 때 쓴다.
     public init(delay: Duration = .zero, failuresBeforeSuccess: Int = 0, clock: any TodoClock = TaskSleepClock()) {
         precondition(delay >= .zero, "delay must not be negative: \(delay)")
         precondition(failuresBeforeSuccess >= 0, "failuresBeforeSuccess must not be negative: \(failuresBeforeSuccess)")

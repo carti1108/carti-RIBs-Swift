@@ -10,7 +10,7 @@
 | `Features/<피처>/Adapter` | 뷰 계약을 구현하고 값을 순수 뷰에 넘기는 화면과 팩토리 |
 | `Features/<피처>/Example` | 그 피처만 띄우는 Example 앱. 부모 대신 받은 이벤트를 화면에 보여 줍니다 |
 | `Transport` | `URLSessionHTTPTransport`(ADR-0033)와 루프백 서버 테스트 |
-| `App` | 전체 앱(`TodoModularApp.swift`)과 UI 테스트 |
+| `App` | 전체 앱(`TodoModularApp.swift`) |
 
 앱에서 피처 어댑터를 모두 아는 곳은 `AppViewFactory` 하나뿐입니다.
 
@@ -21,8 +21,8 @@ Xcode와 Tuist 4.191.5가 필요합니다(`mise install tuist@4.191.5` 등).
 ```sh
 cd Samples/TodoModular/iOS
 tuist generate --no-open
-xcodebuild test -workspace TodoModular.xcworkspace -scheme TodoModular \
-  -destination 'platform=iOS Simulator,name=iPhone 17'          # 전체 앱 UI 테스트
+xcodebuild build -workspace TodoModular.xcworkspace -scheme TodoModular \
+  -destination 'platform=iOS Simulator,name=iPhone 17'          # 전체 앱 빌드
 xcodebuild test -workspace TodoModular.xcworkspace -scheme TodoTransport \
   -destination 'platform=iOS Simulator,name=iPhone 17' -only-testing:TodoTransportTests   # 실제 소켓으로 URLSession 전송 확인
 ```
@@ -38,5 +38,4 @@ xcodebuild test -workspace TodoModular.xcworkspace -scheme TodoTransport \
 | `-todoFailures <n>` | 할 일 요청을 처음 n번 실패시킵니다. 오류·다시 시도 화면 확인용 |
 
 - 트리 상태는 `@SceneStorage`에 저장하고, 앱이 다시 뜨면 같은 화면으로 돌아옵니다.
-- 상세 화면은 화면 왼쪽 끝에서 밀어 닫아도 RIB 트리가 따라옵니다(ADR-0030). UI 테스트 `testSwipeBackClosesDetailAndKeepsTreeInSync`가 확인합니다.
-- CI는 UI 테스트를 실패한 것만 한 번 더 돌립니다([빌드 문서](../../../docs/building.md#ci)).
+- 상세 화면은 화면 왼쪽 끝에서 밀어 닫아도 RIB 트리가 따라옵니다(ADR-0030).

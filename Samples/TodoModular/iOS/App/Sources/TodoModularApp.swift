@@ -82,7 +82,7 @@ final class AppLauncher {
     )
     private var isStarted = false
 
-    /// UI 테스트는 `-loginDelayMillis <ms>` 실행 인자로 지연을 늘린다.
+    /// `-loginDelayMillis <ms>` 실행 인자로 지연을 바꾼다.
     private static var loginDelay: Duration {
         let override = UserDefaults.standard.integer(forKey: "loginDelayMillis")
         return override > 0 ? .milliseconds(override) : defaultLoginDelay
@@ -99,7 +99,7 @@ final class AppLauncher {
         return SampleTodoServer(failuresBeforeSuccess: todoFailures)
     }
 
-    /// UI 테스트는 `-todoFailures <n>` 실행 인자로 할 일 요청을 처음 n번 실패시킨다.
+    /// `-todoFailures <n>` 실행 인자로 할 일 요청을 처음 n번 실패시킨다. 오류·다시 시도 화면을 손으로 볼 때 쓴다.
     private static var todoFailures: Int {
         max(0, UserDefaults.standard.integer(forKey: "todoFailures"))
     }

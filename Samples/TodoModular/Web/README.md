@@ -27,13 +27,13 @@ swift.org 툴체인 6.4.2와 Swift SDK `swift-6.4.2-RELEASE_wasm`, Node.js 22가
 TC=~/Library/Developer/Toolchains/swift-6.4.2-RELEASE.xctoolchain/usr/bin
 cd Samples/TodoModular/Web
 $TC/swift package --swift-sdk swift-6.4.2-RELEASE_wasm js   # .build/plugins/PackageToJS/outputs/Package 생성
-npm ci                                                # React, Vite, TypeScript, WASI shim, Puppeteer
+npm ci                                                # React, Vite, TypeScript, WASI shim
 npm run dev                                           # 개발 서버(http://localhost:5173)
 npm run build                                         # 타입 검사 뒤 dist/에 빌드
-npm run test:e2e                                      # 빌드한 뒤 전체 앱과 피처 데모 e2e
+npm run test:wire                                     # 생성 스토어·코덱 wire 테스트(node)
 ```
 
-할 일 목록은 `fetch`로 같은 출처의 `/api/todos`에서 읽습니다(ADR-0033). 개발 서버와 빌드 결과에서는 정적 JSON `public/api/todos`가 응답합니다. e2e는 테스트 서버(`e2e/support.js`)가 이 경로를 맡아 실패 응답도 만듭니다.
+할 일 목록은 `fetch`로 같은 출처의 `/api/todos`에서 읽습니다(ADR-0033). 개발 서버와 빌드 결과에서는 정적 JSON `public/api/todos`가 응답합니다.
 
 Wasm을 먼저 빌드해야 합니다. 타입 검사가 `.build` 안의 `bridge-js.d.ts`를 읽습니다. Swift 쪽을 고치면 `swift package ... js`를 다시 돌립니다.
 
@@ -48,4 +48,3 @@ Wasm을 먼저 빌드해야 합니다. 타입 검사가 `.build` 안의 `bridge-
 - 데모 페이지는 부모 RIB 대신 받은 이벤트를 화면 아래 `#demoEvent`에 보여 줍니다.
 - `?loginDelayMillis=<ms>`로 로그인 지연을 바꿉니다. 이름을 `fail`로 넣으면 로그인이 실패합니다.
 - 전체 앱은 상태를 탭의 `sessionStorage`(`ribs.todomodular.savedState`)에 저장하고 새로고침하면 같은 화면으로 돌아옵니다(ADR-0013). 데모 페이지는 저장하지 않습니다.
-- `npm ci`가 Chrome을 내려받지 못한 환경에서는 `PUPPETEER_EXECUTABLE_PATH`에 설치된 Chrome 경로를 넣어 E2E를 돌립니다.
