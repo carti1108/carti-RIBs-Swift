@@ -20,8 +20,8 @@ struct SchemaInputTests {
         try SchemaInput.read(try read("BridgeGenFixtures/Snapshots/schema.json"))
     }
 
-    /// 상태 필드 하나, 액션 하나인 피처. `extra`는 `features[0]` 안에 덧붙일 필드다.
-    private func minimalSchema(version: Int = 3, feature extra: String = "", action: String, types: String = "") -> String {
+    /// 상태 필드 하나, 액션 하나인 피처. `extra`는 `features[0]` 안에, `topLevel`은 맨 위 객체에 덧붙일 필드다.
+    private func minimalSchema(version: Int = 3, feature extra: String = "", action: String, types: String = "", topLevel: String = "") -> String {
         """
         {
           "version": \(version),
@@ -30,7 +30,7 @@ struct SchemaInputTests {
               "stateFields": [{ "name": "title", "type": { "primitive": "string" } }],
               "actions": [\(action)]\(extra) }
           ],
-          "types": [\(types)]
+          "types": [\(types)]\(topLevel)
         }
         """
     }
@@ -122,14 +122,9 @@ struct SchemaInputTests {
         // given
         let text = minimalSchema(
             action: #"{ "name": "close", "params": [] }"#,
-            types: #"{ "name": "ClipError", "kind": "struct", "fields": [] }"#
-        ).replacingOccurrences(of: "\n}", with: """
-        ,
-          "shellCapabilities": [
-            { "name": "Clipboard", "methods": [{ "name": "read", "params": [], "returnType": null, "errorType": "ClipError" }] }
-          ]
-        }
-        """)
+            types: #"{ "name": "ClipError", "kind": "struct", "fields": [] }"#,
+            topLevel: #",  "shellCapabilities": [{ "name": "Clipboard", "methods": [{ "name": "read", "params": [], "returnType": null, "errorType": "ClipError" }] }]"#
+        )
 
         // when / then
         #expect(throws: SchemaInputError.invalid(path: "shellCapabilities[0].methods[0].errorType", reason: "'ClipError'이 types의 enum이 아닙니다")) {
