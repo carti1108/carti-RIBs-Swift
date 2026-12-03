@@ -23,4 +23,6 @@ android {
 
 dependencies {
     implementation(project(":feature:loggedin:adapter"))
+    implementation(project(":feature:todolist:adapter"))
+    implementation(project(":feature:tododetail:adapter"))
 }

@@ -7,13 +7,13 @@
 | 위치 | 내용 |
 |---|---|
 | `swift/Sources/FeatureXxxAndroid` | 피처의 Android 화면(뷰 계약 구현)과 뷰 팩토리 |
-| `swift/Sources/TodoAndroidSupport` | 화면 기반 클래스, 루트 화면, 데모용 자리표시 화면 |
+| `swift/Sources/TodoAndroidSupport` | 채널 화면 기반 클래스(`ChannelBridgedScreen`), 루트 화면 |
 | `swift/Sources/TodoModularAndroid` | 앱 컨트롤러, 전체 앱과 피처별 데모 조립 |
 | `swift/Sources/TodoModularBridge` | JNI 진입점(`@_cdecl`)과 swift-java 내보내기 |
 | `bridge` | Kotlin 쪽 브리지(`SwiftBridge`, `RibActivity`), `HttpUrlConnectionTransport`. Swift 교차 빌드를 Gradle에 잇습니다 |
 | `feature/<피처>/ui` | 순수 Compose 뷰. 값과 콜백만 받습니다(ADR-0027) |
 | `feature/<피처>/adapter` | 브리지를 구현하고 값을 순수 뷰에 넘기는 화면 |
-| `feature/<피처>/demo` | 그 피처만 띄우는 데모 앱. 부모에게 갈 이벤트는 화면 아래에, 자식 피처는 자리표시 화면으로 보입니다 |
+| `feature/<피처>/demo` | 그 피처만 띄우는 데모 앱. 부모에게 갈 이벤트는 화면 아래에 보입니다. LoggedIn 데모의 자식은 가짜 의존성으로 만든 실제 목록·상세입니다 |
 | `app` | 전체 앱(`MainActivity`)과 계측 테스트 |
 
 앱에서 화면 종류를 피처 어댑터에 잇는 곳은 `MainActivity` 하나뿐입니다. Swift 메인 큐는 메인 Looper에 붙습니다(ADR-0010).

@@ -1,189 +1,274 @@
-import FeatureLoggedInAndroid
-import FeatureLoggedOutAndroid
-import RIBsChannel
-import FeatureTodoDetailAndroid
-import FeatureTodoListAndroid
+import FeatureLoggedInInterface
+import FeatureLoggedOutInterface
+import FeatureTodoDetailInterface
+import FeatureTodoListInterface
 import RIBs
+import RIBsChannel
 import Testing
 import TodoAndroidSupport
 import TodoCore
 import TodoCoreTesting
 import TodoModularAndroid
 
-/// 화면 트리(JSON)에서 노드를 읽는 도우미.
+/// 루트 화면의 화면 트리(JSON). 채널 화면은 싣지 않고 데모 이벤트만 싣는다.
 @MainActor
 private func tree(_ controller: some RibController) throws -> RibState {
     try RibState(decoding: controller.encodedTree)
 }
 
-/// 코덱은 브리지 층에 있어 여기서는 쓰지 않는다. 테스트는 화면의 `send`로 입력을 넣는다.
+/// 채널 메시지로 Kotlin 스토어가 볼 화면 트리를 흉내 낸다. 코덱은 브리지 층에 있어 쓰지 않고,
+/// 상태는 타입 그대로 기록하고 입력은 채널 화면의 `onAction`으로 넣는다.
 @MainActor
-private final class DiscardingChannelHost: ChannelHost {
-    func send(_ message: String) {}
-}
+private final class RecordingChannel: ChannelHost {
+    private struct Placement {
+        let feature: String
+        let parentId: String?
+        let slot: String?
+    }
 
-private struct UnusedActionDecoder: Error {}
+    private final class ScreenID {
+        var value = ""
+    }
 
-@MainActor
-private func makeTestChannelScreens() -> AndroidChannelScreens {
-    let channel = Channel(host: DiscardingChannelHost())
-    func maker<State, Action>(_ feature: String) -> @MainActor () -> ChannelScreen<State, Action> {
-        {
-            channel.makeScreen(
-                feature: feature,
-                encodeState: { _ in .null },
-                decodeAction: { _ in throw UnusedActionDecoder() }
-            )
+    private struct UnusedActionDecoder: Error {}
+
+    private var mounted: [String: Placement] = [:]
+    private var screens: [String: AnyObject] = [:]
+    private var states: [String: Any] = [:]
+    private lazy var channel = Channel(host: self)
+
+    func send(_ message: String) {
+        switch try! ChannelMessage.decode(message) {
+        case let .mount(screenId, feature, parentId, slot):
+            mounted[screenId] = Placement(feature: feature, parentId: parentId, slot: slot)
+        case let .unmount(screenId):
+            mounted[screenId] = nil
+        default:
+            break
         }
     }
-    return AndroidChannelScreens(
-        loggedOut: maker("LoggedOut"),
-        loggedIn: maker("LoggedIn"),
-        todoList: maker("TodoList"),
-        todoDetail: maker("TodoDetail")
-    )
+
+    var screenMakers: AndroidChannelScreens {
+        AndroidChannelScreens(
+            loggedOut: maker("LoggedOut"),
+            loggedIn: maker("LoggedIn"),
+            todoList: maker("TodoList"),
+            todoDetail: maker("TodoDetail")
+        )
+    }
+
+    /// 부모 없이 올라간 화면. 앱과 데모는 하나만 올린다.
+    var root: String? {
+        let roots = mounted.filter { $0.value.parentId == nil }.map(\.key)
+        precondition(roots.count <= 1, "expected one root screen, got \(roots)")
+        return roots.first
+    }
+
+    func feature(_ screenId: String?) -> String? {
+        screenId.flatMap { mounted[$0]?.feature }
+    }
+
+    func child(of parentId: String?, in slot: LoggedInSlot) -> String? {
+        mounted.first { $0.value.parentId == parentId && $0.value.slot == slot.rawValue }?.key
+    }
+
+    func state<State>(_ screenId: String?, as type: State.Type) -> State? {
+        screenId.flatMap { states[$0] as? State }
+    }
+
+    /// 올라가 있는 화면에만 입력을 넣는다. Kotlin도 내려간 화면에는 보낼 수 없다.
+    func send<State, Action>(_ action: Action, to screenId: String?, of type: ChannelScreen<State, Action>.Type) {
+        guard let screenId, mounted[screenId] != nil,
+              let screen = screens[screenId] as? ChannelScreen<State, Action>
+        else {
+            Issue.record("screen \(String(describing: screenId)) is not mounted as \(type)")
+            return
+        }
+        screen.onAction?(action)
+    }
+
+    private func maker<State, Action>(_ feature: String) -> @MainActor () -> ChannelScreen<State, Action> {
+        { [unowned self] in
+            let id = ScreenID()
+            let screen: ChannelScreen<State, Action> = channel.makeScreen(
+                feature: feature,
+                encodeState: { [unowned self] state in
+                    states[id.value] = state
+                    return .null
+                },
+                decodeAction: { _ in throw UnusedActionDecoder() }
+            )
+            id.value = screen.id
+            screens[screen.id] = screen
+            return screen
+        }
+    }
 }
 
-private func child(_ state: RibState?) -> RibState? { state?["child"]?.stateValue }
-private func kind(_ state: RibState?) -> String? { state?["kind"]?.stringValue }
-private func id(_ state: RibState?) throws -> Int64 { try #require(state?["id"]?.intValue) }
+private typealias LoggedOutChannel = ChannelScreen<LoggedOutViewState, LoggedOutViewAction>
+private typealias TodoListChannel = ChannelScreen<TodoListViewState, TodoListViewAction>
 
 @MainActor
 struct TodoAppControllerTests {
     private let auth = FakeAuthService()
+    private let recorder = RecordingChannel()
     private let controller: TodoAppController
 
     init() {
-        controller = TodoAppController(authService: auth, clock: ManualClock(), channelScreens: makeTestChannelScreens(), sink: { _ in })
+        controller = TodoAppController(authService: auth, clock: ManualClock(), channelScreens: recorder.screenMakers, sink: { _ in })
     }
 
-    @Test func startsAtLoggedOutScreen() throws {
-        #expect(controller.start(savedState: nil) == false)
-
-        #expect(kind(child(try tree(controller))) == LoggedOutAndroidViewFactory.kind)
-        controller.stop()
-    }
-
-    @Test func loginShowsLoggedInWithTodoList() async throws {
-        controller.start(savedState: nil)
-        let loggedOut = try #require(controller.screen(id: try id(child(try tree(controller))), as: LoggedOutAndroidScreen.self))
-
-        loggedOut.send(.loginTapped(rawName: " carti "))
-        await runCurrent()
-        #expect(loggedOut.currentState.isLoading)
-        auth.respond(.success(userName: "carti"))
-        await runCurrent()
-
-        let loggedInNode = child(try tree(controller))
-        #expect(kind(loggedInNode) == LoggedInAndroidViewFactory.kind)
-        let loggedIn = try #require(controller.screen(id: try id(loggedInNode), as: LoggedInAndroidScreen.self))
-        #expect(loggedIn.currentState.userName == "carti")
-        #expect(kind(child(loggedInNode)) == TodoListAndroidViewFactory.kind)
-        controller.stop()
-    }
-
-    /// 화면 트리의 `child`는 맨 위 화면이다. 상세가 닫히면 다시 붙이지 않아도 목록이 나온다(ADR-0030).
-    @Test func backPressClosesDetailAndAnotherCanOpen() async throws {
-        controller.start(savedState: nil)
-        let loggedOut = try #require(controller.screen(id: try id(child(try tree(controller))), as: LoggedOutAndroidScreen.self))
-        loggedOut.send(.loginTapped(rawName: "carti"))
+    private func logIn() async {
+        recorder.send(.loginTapped(rawName: "carti"), to: recorder.root, of: LoggedOutChannel.self)
         await runCurrent()
         auth.respond(.success(userName: "carti"))
         await runCurrent()
-        let listNode = child(child(try tree(controller)))
-        try #require(controller.screen(id: try id(listNode), as: TodoListAndroidScreen.self)).send(.todoTapped(id: 2))
-        #expect(kind(child(child(try tree(controller)))) == TodoDetailAndroidViewFactory.kind)
+    }
 
-        #expect(controller.handleBackPress())
+    @Test func 처음시작하면_로그아웃화면을맨위에올리는지() {
+        // given / when
+        let restored = controller.start(savedState: nil)
 
-        let top = child(child(try tree(controller)))
-        #expect(kind(top) == TodoListAndroidViewFactory.kind)
-        #expect(try id(top) == id(listNode))
-
-        // 트리에 상세가 남아 있으면 다음 상세가 열리지 않는다.
-        try #require(controller.screen(id: try id(top), as: TodoListAndroidScreen.self)).send(.todoTapped(id: 1))
-        let detailNode = child(child(try tree(controller)))
-        let detail = try #require(controller.screen(id: try id(detailNode), as: TodoDetailAndroidScreen.self))
-        #expect(detail.currentState.title == "우유 사기")
+        // then
+        #expect(restored == false)
+        #expect(recorder.feature(recorder.root) == "LoggedOut")
         controller.stop()
     }
 
-    @Test func restoresOpenDetailFromSavedState() async throws {
+    @Test func 로그아웃화면일때_로그인에성공하면_로그인화면의list슬롯에목록을올리는지() async {
+        // given
         controller.start(savedState: nil)
-        let loggedOut = try #require(controller.screen(id: try id(child(try tree(controller))), as: LoggedOutAndroidScreen.self))
-        loggedOut.send(.loginTapped(rawName: "carti"))
+        let loggedOut = recorder.root
+
+        // when
+        recorder.send(.loginTapped(rawName: " carti "), to: loggedOut, of: LoggedOutChannel.self)
         await runCurrent()
+        let isLoading = recorder.state(loggedOut, as: LoggedOutViewState.self)?.isLoading
         auth.respond(.success(userName: "carti"))
         await runCurrent()
-        let listNode = child(child(try tree(controller)))
-        try #require(controller.screen(id: try id(listNode), as: TodoListAndroidScreen.self)).send(.todoTapped(id: 2))
+
+        // then
+        #expect(isLoading == true)
+        let loggedIn = recorder.root
+        #expect(recorder.feature(loggedIn) == "LoggedIn")
+        #expect(recorder.state(loggedIn, as: LoggedInViewState.self)?.userName == "carti")
+        #expect(recorder.feature(recorder.child(of: loggedIn, in: .list)) == "TodoList")
+        #expect(recorder.child(of: loggedIn, in: .detail) == nil)
+        controller.stop()
+    }
+
+    /// 상세가 닫히면 detail 슬롯이 비고 목록은 그대로 남는다(ADR-0030).
+    @Test func 상세가열려있을때_뒤로가기하면_상세를내리고다른상세를열수있는지() async throws {
+        // given
+        controller.start(savedState: nil)
+        await logIn()
+        let loggedIn = recorder.root
+        let list = recorder.child(of: loggedIn, in: .list)
+        recorder.send(.todoTapped(id: 2), to: list, of: TodoListChannel.self)
+        #expect(recorder.feature(recorder.child(of: loggedIn, in: .detail)) == "TodoDetail")
+
+        // when
+        let handled = controller.handleBackPress()
+
+        // then
+        #expect(handled)
+        #expect(recorder.child(of: loggedIn, in: .detail) == nil)
+        #expect(recorder.child(of: loggedIn, in: .list) == list)
+        recorder.send(.todoTapped(id: 1), to: list, of: TodoListChannel.self)
+        let detail = recorder.child(of: loggedIn, in: .detail)
+        #expect(recorder.state(detail, as: TodoDetailViewState.self)?.title == "우유 사기")
+        controller.stop()
+    }
+
+    @Test func 상세를연상태를저장했을때_되살리면_detail슬롯에같은상세를올리는지() async throws {
+        // given
+        controller.start(savedState: nil)
+        await logIn()
+        recorder.send(.todoTapped(id: 2), to: recorder.child(of: recorder.root, in: .list), of: TodoListChannel.self)
         let saved = try #require(controller.saveState())
         controller.stop()
+        let restoredRecorder = RecordingChannel()
+        let restored = TodoAppController(authService: FakeAuthService(), clock: ManualClock(), channelScreens: restoredRecorder.screenMakers, sink: { _ in })
 
-        let restored = TodoAppController(authService: FakeAuthService(), clock: ManualClock(), channelScreens: makeTestChannelScreens(), sink: { _ in })
-        #expect(restored.start(savedState: saved))
+        // when
+        let didRestore = restored.start(savedState: saved)
         // 상세는 목록을 불러온 뒤에 열린다(ADR-0032).
         await runCurrent()
-        let detailNode = child(child(try tree(restored)))
-        #expect(kind(detailNode) == TodoDetailAndroidViewFactory.kind)
-        let detail = try #require(restored.screen(id: try id(detailNode), as: TodoDetailAndroidScreen.self))
-        #expect(detail.currentState.title == "RIB 문서 읽기")
+
+        // then
+        #expect(didRestore)
+        let detail = restoredRecorder.child(of: restoredRecorder.root, in: .detail)
+        #expect(restoredRecorder.feature(detail) == "TodoDetail")
+        #expect(restoredRecorder.state(detail, as: TodoDetailViewState.self)?.title == "RIB 문서 읽기")
         restored.stop()
     }
 }
 
 @MainActor
 struct FeatureDemoControllerTests {
+    private let recorder = RecordingChannel()
+
     private func makeDemo(_ feature: DemoFeature) -> FeatureDemoController {
-        FeatureDemoController(feature: feature, authService: FakeAuthService(), clock: ManualClock(), channelScreens: makeTestChannelScreens(), sink: { _ in })
+        FeatureDemoController(feature: feature, authService: FakeAuthService(), clock: ManualClock(), channelScreens: recorder.screenMakers, sink: { _ in })
     }
 
     @Test(arguments: [
-        (DemoFeature.loggedOut, LoggedOutAndroidViewFactory.kind),
-        (.loggedIn, LoggedInAndroidViewFactory.kind),
-        (.todoList, TodoListAndroidViewFactory.kind),
-        (.todoDetail, TodoDetailAndroidViewFactory.kind),
+        (DemoFeature.loggedOut, "LoggedOut"),
+        (.loggedIn, "LoggedIn"),
+        (.todoList, "TodoList"),
+        (.todoDetail, "TodoDetail"),
     ])
-    func showsOnlyTheChosenFeature(feature: DemoFeature, expectedKind: String) throws {
+    func 피처를고르면_그피처만맨위에올리는지(feature: DemoFeature, expectedFeature: String) throws {
+        // given
         let demo = makeDemo(feature)
 
-        #expect(demo.start(savedState: nil) == false)
+        // when
+        let restored = demo.start(savedState: nil)
 
-        let root = try tree(demo)
-        #expect(kind(root) == HostScreenKind.root)
-        #expect(kind(child(root)) == expectedKind)
+        // then
+        #expect(restored == false)
+        #expect(try tree(demo)["kind"]?.stringValue == HostScreenKind.root)
+        #expect(recorder.feature(recorder.root) == expectedFeature)
         #expect(demo.saveState() == nil)
         demo.stop()
+        #expect(recorder.root == nil)
     }
 
-    @Test func loggedInDemoUsesPlaceholderChildrenAndRoutesToDetail() throws {
+    @Test func 로그인데모일때_목록항목을누르면_실제상세를열고뒤로가기로닫는지() {
+        // given
         let demo = makeDemo(.loggedIn)
         demo.start(savedState: nil)
-        let listNode = child(child(try tree(demo)))
-        #expect(kind(listNode) == HostScreenKind.placeholder)
+        let loggedIn = recorder.root
+        let list = recorder.child(of: loggedIn, in: .list)
+        #expect(recorder.feature(list) == "TodoList")
 
-        try #require(demo.screen(id: try id(listNode), as: PlaceholderScreen.self)).tapAction()
+        // when
+        recorder.send(.todoTapped(id: 1), to: list, of: TodoListChannel.self)
+        let detail = recorder.child(of: loggedIn, in: .detail)
+        let handled = demo.handleBackPress()
 
-        let detailNode = child(child(try tree(demo)))
-        let detail = try #require(demo.screen(id: try id(detailNode), as: PlaceholderScreen.self))
-        #expect(detail.currentState.title == "자리표시 상세 #1")
-        #expect(demo.handleBackPress())
-        #expect(kind(child(child(try tree(demo)))) == HostScreenKind.placeholder)
+        // then
+        #expect(recorder.state(detail, as: TodoDetailViewState.self)?.title == "우유 사기")
+        #expect(handled)
+        #expect(recorder.child(of: loggedIn, in: .detail) == nil)
+        #expect(recorder.child(of: loggedIn, in: .list) == list)
         demo.stop()
     }
 
-    @Test func todoListDemoShowsParentEventAndTogglesSelectedTodo() async throws {
+    @Test func 목록데모일때_항목을누르면_부모이벤트를보이고항목을토글하는지() async throws {
+        // given
         let demo = makeDemo(.todoList)
         demo.start(savedState: nil)
         await runCurrent()
-        let listNode = child(try tree(demo))
-        let list = try #require(demo.screen(id: try id(listNode), as: TodoListAndroidScreen.self))
+        let list = recorder.root
 
-        list.send(.todoTapped(id: 1))
+        // when
+        recorder.send(.todoTapped(id: 1), to: list, of: TodoListChannel.self)
         await runCurrent()
 
+        // then
         #expect(try tree(demo)["event"]?.stringValue == "didSelectTodo(id: 1)")
-        #expect(list.currentState.todos.first?.isDone == true)
+        #expect(recorder.state(list, as: TodoListViewState.self)?.todos.first?.isDone == true)
         demo.stop()
     }
 }

@@ -2,31 +2,29 @@ package com.carti.ribs.samples.todomodular
 
 import androidx.compose.runtime.Composable
 import com.carti.ribs.samples.todomodular.core.RibActivity
-import com.carti.ribs.samples.todomodular.core.channelScreenId
 import com.carti.ribs.samples.todomodular.core.RibTreeStarter
 import com.carti.ribs.samples.todomodular.core.SwiftBridge
-import com.carti.ribs.samples.todomodular.feature.loggedin.adapter.LOGGED_IN_KIND
 import com.carti.ribs.samples.todomodular.feature.loggedin.adapter.LoggedInScreen
-import com.carti.ribs.samples.todomodular.feature.loggedout.adapter.LOGGED_OUT_KIND
 import com.carti.ribs.samples.todomodular.feature.loggedout.adapter.LoggedOutScreen
-import com.carti.ribs.samples.todomodular.feature.tododetail.adapter.TODO_DETAIL_KIND
 import com.carti.ribs.samples.todomodular.feature.tododetail.adapter.TodoDetailScreen
-import com.carti.ribs.samples.todomodular.feature.todolist.adapter.TODO_LIST_KIND
 import com.carti.ribs.samples.todomodular.feature.todolist.adapter.TodoListScreen
-import org.json.JSONObject
+import com.carti.ribs.samples.todomodular.generated.ChannelScreen
+import com.carti.ribs.samples.todomodular.generated.LoggedInChannelScreen
+import com.carti.ribs.samples.todomodular.generated.LoggedOutChannelScreen
+import com.carti.ribs.samples.todomodular.generated.TodoDetailChannelScreen
+import com.carti.ribs.samples.todomodular.generated.TodoListChannelScreen
 
-/** 전체 앱. 화면 종류를 피처 어댑터 모듈의 Composable로 잇는 곳은 여기뿐이다. */
+/** 전체 앱. 채널 화면을 피처 어댑터 모듈의 Composable로 잇는 곳은 여기뿐이다. */
 class MainActivity : RibActivity() {
     override val startTree: RibTreeStarter = SwiftBridge::start
 
     @Composable
-    override fun FeatureNode(node: JSONObject) {
-        when (node.getString("kind")) {
-            LOGGED_OUT_KIND -> LoggedOutScreen(channelScreenId(node))
-            LOGGED_IN_KIND -> LoggedInScreen(channelScreenId(node)) { RibNode(node.optJSONObject("child")) }
-            TODO_LIST_KIND -> TodoListScreen(channelScreenId(node))
-            TODO_DETAIL_KIND -> TodoDetailScreen(channelScreenId(node))
-            else -> error("Unknown screen kind: ${node.getString("kind")}")
+    override fun FeatureScreen(screen: ChannelScreen) {
+        when (screen) {
+            is LoggedOutChannelScreen -> LoggedOutScreen(screen)
+            is LoggedInChannelScreen -> LoggedInScreen(screen)
+            is TodoListChannelScreen -> TodoListScreen(screen)
+            is TodoDetailChannelScreen -> TodoDetailScreen(screen)
         }
     }
 }

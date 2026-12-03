@@ -17,21 +17,21 @@ extension HostRootScreen: RootViewControllable {}
 /// 피처별 Android 뷰 팩토리를 모아 `TodoAppViewFactory`를 채운다. 피처 화면 모듈을 모두 아는 곳은 여기뿐이다.
 @MainActor
 final class AndroidAppViewFactory: TodoAppViewFactory {
-    private let context: ScreenContext
+    private let renderer: AndroidRenderer
     private let loggedOut: LoggedOutAndroidViewFactory
     private let loggedIn: LoggedInAndroidViewFactory
     private let todoList: TodoListAndroidViewFactory
     private let todoDetail: TodoDetailAndroidViewFactory
 
-    init(context: ScreenContext, channelScreens: AndroidChannelScreens) {
-        self.context = context
-        loggedOut = LoggedOutAndroidViewFactory(context: context, makeChannelScreen: channelScreens.loggedOut)
-        loggedIn = LoggedInAndroidViewFactory(context: context, makeChannelScreen: channelScreens.loggedIn)
-        todoList = TodoListAndroidViewFactory(context: context, makeChannelScreen: channelScreens.todoList)
-        todoDetail = TodoDetailAndroidViewFactory(context: context, makeChannelScreen: channelScreens.todoDetail)
+    init(renderer: AndroidRenderer, channelScreens: AndroidChannelScreens) {
+        self.renderer = renderer
+        loggedOut = LoggedOutAndroidViewFactory(makeChannelScreen: channelScreens.loggedOut)
+        loggedIn = LoggedInAndroidViewFactory(makeChannelScreen: channelScreens.loggedIn)
+        todoList = TodoListAndroidViewFactory(makeChannelScreen: channelScreens.todoList)
+        todoDetail = TodoDetailAndroidViewFactory(makeChannelScreen: channelScreens.todoDetail)
     }
 
-    func makeRootView() -> HostRootScreen { HostRootScreen(context: context) }
+    func makeRootView() -> HostRootScreen { HostRootScreen(renderer: renderer) }
     func makeLoggedOutView() -> any LoggedOutViewContract { loggedOut.makeLoggedOutView() }
     func makeLoggedInView() -> any LoggedInViewContract { loggedIn.makeLoggedInView() }
     func makeTodoListView() -> any TodoListViewContract { todoList.makeTodoListView() }
@@ -55,7 +55,7 @@ public final class TodoAppController: RibController {
     ) {
         stack = RenderStack(sink: sink)
         app = TodoApp(
-            viewFactory: AndroidAppViewFactory(context: stack.context, channelScreens: channelScreens),
+            viewFactory: AndroidAppViewFactory(renderer: stack.renderer, channelScreens: channelScreens),
             authService: authService,
             todoRepository: todoRepository,
             clock: clock
@@ -72,10 +72,6 @@ public final class TodoAppController: RibController {
             try? app.start(host: stack.host, savedState: nil)
             return false
         }
-    }
-
-    public func screen<Screen: AndroidScreen>(id: Int64, as type: Screen.Type) -> Screen? {
-        stack.registry.screen(id: id, as: type)
     }
 
     public func handleBackPress() -> Bool { app.handleBackPress() }

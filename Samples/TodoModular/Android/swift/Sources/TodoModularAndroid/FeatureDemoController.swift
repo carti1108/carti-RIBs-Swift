@@ -25,7 +25,7 @@ public enum DemoFeature: String, CaseIterable, Sendable {
 }
 
 /// 피처 하나만 띄운다(iOS `FeatureXxxExample`과 같은 역할). 부모는 `TestParentRouter`가 맡고,
-/// 부모에게 갈 이벤트는 루트 화면의 `event`로 보여 준다. 자식 피처는 자리표시 화면으로 채운다.
+/// 부모에게 갈 이벤트는 루트 화면의 `event`로 보여 준다. 자식 피처는 가짜 의존성으로 만든 실제 피처를 붙인다(ADR-0041).
 @MainActor
 public final class FeatureDemoController: RibController {
     private let feature: DemoFeature
@@ -49,7 +49,7 @@ public final class FeatureDemoController: RibController {
         self.clock = clock
         self.channelScreens = channelScreens
         stack = RenderStack(sink: sink)
-        root = HostRootScreen(context: stack.context)
+        root = HostRootScreen(renderer: stack.renderer)
     }
 
     /// 단독 실행은 상태를 되살리지 않는다.
@@ -62,10 +62,6 @@ public final class FeatureDemoController: RibController {
         root.showScreen(child.viewControllable)
         router = child
         return false
-    }
-
-    public func screen<Screen: AndroidScreen>(id: Int64, as type: Screen.Type) -> Screen? {
-        stack.registry.screen(id: id, as: type)
     }
 
     public func handleBackPress() -> Bool {
@@ -85,30 +81,38 @@ public final class FeatureDemoController: RibController {
     public var encodedTree: String { stack.renderer.encodedTree }
 
     private func build() -> any ViewableRouting {
-        let context = stack.context
         switch feature {
         case .loggedOut:
-            return LoggedOutBuilder(dependency: self, viewFactory: LoggedOutAndroidViewFactory(context: context, makeChannelScreen: channelScreens.loggedOut))
+            return LoggedOutBuilder(dependency: self, viewFactory: LoggedOutAndroidViewFactory(makeChannelScreen: channelScreens.loggedOut))
                 .build(listener: self)
         case .loggedIn:
+            let todoStore = TodoStore()
             let dependency = FakeLoggedInDependency(
                 clock: clock,
-                listBuilder: PlaceholderTodoListBuilder(context: context),
-                detailBuilder: PlaceholderTodoDetailBuilder(context: context)
+                listBuilder: TodoListBuilder(dependency: FakeTodoListDependency(todoStore: todoStore), viewFactory: todoListViewFactory),
+                detailBuilder: TodoDetailBuilder(dependency: FakeTodoDetailDependency(todoStore: todoStore), viewFactory: todoDetailViewFactory)
             )
-            return LoggedInBuilder(dependency: dependency, viewFactory: LoggedInAndroidViewFactory(context: context, makeChannelScreen: channelScreens.loggedIn))
+            return LoggedInBuilder(dependency: dependency, viewFactory: LoggedInAndroidViewFactory(makeChannelScreen: channelScreens.loggedIn))
                 .build(listener: self, userName: "demo")
         case .todoList:
-            return TodoListBuilder(dependency: todoListDependency, viewFactory: TodoListAndroidViewFactory(context: context, makeChannelScreen: channelScreens.todoList))
+            return TodoListBuilder(dependency: todoListDependency, viewFactory: todoListViewFactory)
                 .build(listener: self)
         case .todoDetail:
             let dependency = FakeTodoDetailDependency()
             guard let firstID = dependency.todoStore.todos.first?.id,
-                  let child = TodoDetailBuilder(dependency: dependency, viewFactory: TodoDetailAndroidViewFactory(context: context, makeChannelScreen: channelScreens.todoDetail))
+                  let child = TodoDetailBuilder(dependency: dependency, viewFactory: todoDetailViewFactory)
                       .build(listener: self, todoID: firstID)
             else { preconditionFailure("sample store should contain at least one todo") }
             return child
         }
+    }
+
+    private var todoListViewFactory: TodoListAndroidViewFactory {
+        TodoListAndroidViewFactory(makeChannelScreen: channelScreens.todoList)
+    }
+
+    private var todoDetailViewFactory: TodoDetailAndroidViewFactory {
+        TodoDetailAndroidViewFactory(makeChannelScreen: channelScreens.todoDetail)
     }
 
     private lazy var todoListDependency = FakeTodoListDependency()
@@ -129,43 +133,4 @@ extension FeatureDemoController: LoggedOutListener, LoggedInListener, TodoListLi
     public func didRequireSignIn() { root.showEvent("didRequireSignIn()") }
 
     public func didRequestCloseDetail() { root.showEvent("didRequestCloseDetail()") }
-}
-
-/// 로그인 피처 단독 실행에서 자식 목록 대신 붙는다. 버튼으로 1번 선택을 보낸다.
-@MainActor
-private final class PlaceholderTodoListBuilder: TodoListBuildable {
-    private let context: ScreenContext
-
-    init(context: ScreenContext) { self.context = context }
-
-    func build(listener: any TodoListListener) -> any ViewableRouting {
-        let screen = PlaceholderScreen(context: context, title: "자리표시 목록", actionTitle: "1번 선택") { [weak listener] in
-            listener?.didSelectTodo(id: 1)
-        }
-        return StubRouter(interactor: Interactor(), viewController: screen)
-    }
-}
-
-@MainActor
-private final class PlaceholderTodoDetailBuilder: TodoDetailBuildable {
-    private let context: ScreenContext
-
-    init(context: ScreenContext) { self.context = context }
-
-    func build(listener: any TodoDetailListener, todoID: Int64) -> (any TodoDetailRouting)? {
-        let screen = PlaceholderScreen(context: context, title: "자리표시 상세 #\(todoID)", actionTitle: "닫기") { [weak listener] in
-            listener?.didRequestCloseDetail()
-        }
-        return PlaceholderTodoDetailRouter(todoID: todoID, viewController: screen)
-    }
-}
-
-@MainActor
-private final class PlaceholderTodoDetailRouter: ViewableRouter<Interactor, PlaceholderScreen>, TodoDetailRouting {
-    let todoID: Int64
-
-    init(todoID: Int64, viewController: PlaceholderScreen) {
-        self.todoID = todoID
-        super.init(interactor: Interactor(), viewController: viewController)
-    }
 }
