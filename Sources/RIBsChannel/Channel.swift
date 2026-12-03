@@ -30,6 +30,10 @@ public protocol ChannelFeature {
 ///
 /// 재진입: 호스트로 보내는 중이거나 액션을 전달하는 중에 들어온 액션은 형식만 바로 검사하고,
 /// 전달은 큐에 넣었다가 바깥 작업이 끝난 뒤 들어온 순서대로 한다. 그사이 화면이 내려가면 버린다.
+///
+/// render 합치기(#54): 액션 하나를 전달하는 동안 생긴 `render`는 화면마다 마지막 상태만 남겼다가
+/// 그 액션 처리가 끝나는 지점에서 처음 render한 화면 순서대로 보낸다. `mount`·`unmount`는 바로 보내고,
+/// 내려간 화면의 대기 render는 버린다. 액션 밖(비동기 작업 등)의 render는 끝나는 지점을 알 수 없어 바로 보낸다.
 @MainActor
 public final class Channel {
     /// 디코딩한 액션을 화면에 넘기는 일. 전달할 때 화면이 아직 올라가 있는지 다시 본다.
@@ -40,6 +44,8 @@ public final class Channel {
     private var actionHandlers: [String: (JSONValue) throws -> Delivery] = [:]
     private var busyDepth = 0
     private var pendingDeliveries: [Delivery] = []
+    private var isDelivering = false
+    private var pendingRenders: [(screenId: String, state: JSONValue)] = []
 
     public init(host: any ChannelHost) {
         self.host = host
@@ -94,22 +100,50 @@ public final class Channel {
         drainIfIdle()
     }
 
+    /// 액션 전달 중이면 화면의 마지막 상태로 모아 두고, 아니면 바로 보낸다.
+    func render(screenId: String, state: JSONValue) {
+        guard isDelivering else {
+            send(.render(screenId: screenId, state: state))
+            return
+        }
+        if let index = pendingRenders.firstIndex(where: { $0.screenId == screenId }) {
+            pendingRenders[index].state = state
+        } else {
+            pendingRenders.append((screenId, state))
+        }
+    }
+
     /// 바깥 작업이 없을 때만 큐를 비운다. 전달 중 들어온 액션은 같은 루프에서 차례로 처리한다.
+    /// 액션 하나를 전달한 뒤마다 모아 둔 render를 보낸다. 그 render를 보내는 중 들어온 액션은 다음 차례가 된다.
     private func drainIfIdle() {
         guard busyDepth == 0 else { return }
         busyDepth += 1
         while !pendingDeliveries.isEmpty {
-            pendingDeliveries.removeFirst()()
+            let delivery = pendingDeliveries.removeFirst()
+            isDelivering = true
+            delivery()
+            isDelivering = false
+            flushPendingRenders()
         }
         busyDepth -= 1
+    }
+
+    private func flushPendingRenders() {
+        let renders = pendingRenders
+        pendingRenders = []
+        for render in renders {
+            send(.render(screenId: render.screenId, state: render.state))
+        }
     }
 
     func add(screenId: String, handler: @escaping (JSONValue) throws -> Delivery) {
         actionHandlers[screenId] = handler
     }
 
+    /// 액션을 더 받지 않고, 보내지 않은 render도 버린다.
     func remove(screenId: String) {
         actionHandlers[screenId] = nil
+        pendingRenders.removeAll { $0.screenId == screenId }
     }
 }
 
@@ -159,10 +193,11 @@ public final class ChannelScreen<State, Action> {
         channel.send(.mount(screenId: id, feature: feature, parentId: nil, slot: nil))
     }
 
-    /// 상태 전체를 `render`로 보낸다. 올라가 있지 않으면 아무것도 하지 않는다.
+    /// 상태 전체를 `render`로 보낸다. 액션을 처리하는 중이면 그 액션이 끝날 때 마지막 상태만 보낸다.
+    /// 올라가 있지 않으면 아무것도 하지 않는다.
     public func render(_ state: State) {
         guard isMounted else { return }
-        channel.send(.render(screenId: id, state: encodeState(state)))
+        channel.render(screenId: id, state: encodeState(state))
     }
 
     /// `unmount`를 보내고 액션을 받지 않는다. 올라가 있지 않으면 아무것도 하지 않는다.
