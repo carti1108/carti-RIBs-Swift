@@ -118,6 +118,8 @@ jobs:
             --swift-out $S/Web/Sources/TodoModularWeb/Generated/BridgeCodec.swift \
             --ts-out $S/Web/support/generated/view-state.ts
           swift run bridge-gen $A --check \
+            --swift-testing-out $S/Shared/Data/Testing/ShellRecorders.swift
+          swift run bridge-gen $A --check \
             --extra-import FeatureLoggedInAndroid --extra-import FeatureLoggedOutAndroid \
             --extra-import FeatureTodoDetailAndroid --extra-import FeatureTodoListAndroid \
             --swift-out $S/Android/swift/Sources/TodoModularBridge/Generated/BridgeCodec.swift \

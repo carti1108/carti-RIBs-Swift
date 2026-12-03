@@ -7,6 +7,8 @@ struct Options {
     var modulePrefix: String = "Feature"
     var extraImports: [String] = []
     var swiftOut: String?
+    /// 셸 기능 기록기(#53, ADR-0044). 테스트 지원 타깃에 둔다.
+    var swiftTestingOut: String?
     var tsOut: String?
     var kotlinOut: String?
     var kotlinPackage: String?
@@ -36,6 +38,7 @@ func parseOptions(_ args: [String]) -> Options? {
         case "--module-prefix": options.modulePrefix = value
         case "--extra-import": options.extraImports.append(value)
         case "--swift-out": options.swiftOut = value
+        case "--swift-testing-out": options.swiftTestingOut = value
         case "--ts-out": options.tsOut = value
         case "--kotlin-out": options.kotlinOut = value
         case "--kotlin-package": options.kotlinPackage = value
@@ -47,8 +50,8 @@ func parseOptions(_ args: [String]) -> Options? {
         i += 2
     }
     if options.schemaIn != nil {
-        // 스키마에는 Swift 타입이 없어 Swift 코덱을 만들 수 없다.
-        guard options.featuresDir.isEmpty, options.coreDirs.isEmpty, options.swiftOut == nil else { return nil }
+        // 스키마에는 Swift 타입이 없어 Swift 코덱과 기록기를 만들 수 없다.
+        guard options.featuresDir.isEmpty, options.coreDirs.isEmpty, options.swiftOut == nil, options.swiftTestingOut == nil else { return nil }
     } else {
         guard !options.featuresDir.isEmpty else { return nil }
     }
@@ -98,7 +101,7 @@ func run() throws -> Int32 {
         let usage = """
         Usage: bridge-gen --features-dir <dir> [--core-dir <dir> ...]
           [--module-prefix <prefix>] [--extra-import <module> ...]
-          [--swift-out <file>] [--ts-out <file>]
+          [--swift-out <file>] [--swift-testing-out <file>] [--ts-out <file>]
           [--kotlin-out <file> --kotlin-package <pkg>] [--schema-out <file>] [--type-map <json>] [--check]
                bridge-gen --schema-in <json> [--ts-out <file>]
           [--kotlin-out <file> --kotlin-package <pkg>] [--schema-out <file>] [--type-map <json>] [--check]
@@ -166,6 +169,12 @@ func emit(schema: BridgeSchema, options: Options) throws -> Bool {
     if let swiftOut = options.swiftOut {
         let content = SwiftChannelGenerator.generate(schema: schema)
         if try !emitOrCheck(path: swiftOut, content: content, checkOnly: options.checkOnly) {
+            allOk = false
+        }
+    }
+    if let swiftTestingOut = options.swiftTestingOut {
+        let content = SwiftRecorderGenerator.generate(schema: schema)
+        if try !emitOrCheck(path: swiftTestingOut, content: content, checkOnly: options.checkOnly) {
             allOk = false
         }
     }

@@ -79,6 +79,8 @@
 {"v":1,"op":"response","requestId":"r2","result":{"kind":"failure","error":{"kind":"unreachable"}}}
 ```
 
+코어 테스트는 wire를 거치지 않고 `bridge-gen --swift-testing-out`이 만든 `<셸 기능>Recorder`를 넣는다(ADR-0044). 기록기는 나간 호출을 `calls`에 모으고, 테스트가 각 호출의 `reply`에 `succeed`·`fail`·`failTransport`로 답한다. 취소와 늦은 응답은 위 규칙과 같게 처리한다.
+
 ## 화면 수명
 
 - 코어는 화면이 활성이고 배치됐을 때 `mount`, 둘 중 하나가 풀리면 `unmount`를 보낸다. 셸은 첫 `render`를 받기 전까지 그 화면을 그리지 않는다.

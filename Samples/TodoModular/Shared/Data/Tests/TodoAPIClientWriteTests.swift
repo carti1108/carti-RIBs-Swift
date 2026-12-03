@@ -2,10 +2,11 @@ import Testing
 import TodoCore
 import TodoCoreTesting
 import TodoData
+import TodoShellTesting
 
 @MainActor
 struct TodoAPIClientWriteTests {
-    private let transport = FakeHTTPTransport()
+    private let transport = HTTPTransportRecorder()
 
     private func create(title: String) -> Task<Result<Todo, TodoAPIError>, Never> {
         let client = TodoAPIClient(transport: transport)
@@ -129,7 +130,7 @@ struct TodoAPIClientWriteTests {
 
 @MainActor
 struct BearerTokenTransportTests {
-    private let base = FakeHTTPTransport()
+    private let base = HTTPTransportRecorder()
 
     @Test func addsAuthorizationHeaderAndKeepsOtherHeaders() async throws {
         let transport = BearerTokenTransport(base: base, token: { "abc" })
@@ -175,7 +176,7 @@ struct BearerTokenTransportTests {
 /// 401 뒤 토큰 갱신과 한 번의 재시도.
 @MainActor
 final class BearerTokenRefreshTests {
-    private let base = FakeHTTPTransport()
+    private let base = HTTPTransportRecorder()
     private var token: String? = "old"
     private(set) var refreshes = 0
     /// 갱신이 돌려줄 토큰. nil이면 갱신 실패다.

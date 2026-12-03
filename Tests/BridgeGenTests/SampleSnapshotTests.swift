@@ -14,7 +14,8 @@ import Testing
 ///       --ts-out Tests/BridgeGenFixtures/Snapshots/view-state.ts \
 ///       --kotlin-out Tests/BridgeGenFixtures/Snapshots/BridgeModels.kt \
 ///       --kotlin-package com.carti.ribs.bridgegen.sample \
-///       --schema-out Tests/BridgeGenFixtures/Snapshots/schema.json
+///       --schema-out Tests/BridgeGenFixtures/Snapshots/schema.json \
+///       --swift-testing-out Tests/BridgeGenRoundTripTests/Generated/ShellRecorders.swift
 struct SampleSnapshotTests {
     private static let testsDir = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent()
@@ -43,6 +44,17 @@ struct SampleSnapshotTests {
 
         // when
         let generated = SwiftChannelGenerator.generate(schema: try schema())
+
+        // then
+        #expect(generated == expected)
+    }
+
+    @Test func 셸기능이있는계약일때_기록기를생성하면_체크인된생성물과같은지() throws {
+        // given
+        let expected = try read("BridgeGenRoundTripTests/Generated/ShellRecorders.swift")
+
+        // when
+        let generated = SwiftRecorderGenerator.generate(schema: try schema())
 
         // then
         #expect(generated == expected)
