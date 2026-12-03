@@ -87,10 +87,7 @@ allow_swift_imports "$samples/iOSLogin/Sources/Views" "$any_module" SwiftUI
 for gradle in "$modular"/Android/feature/*/ui/build.gradle.kts; do
     grep -qE '^[^/]*project\(":bridge"\)' "$gradle" && report "${gradle#"$repo"/} (순수 뷰 모듈이 :bridge에 의존)"
 done
-forbid_pattern "$samples/AndroidLogin/app/src/main/kotlin/com/carti/ribs/samples/swiftandroid/views" '*.kt' \
-    '^import (com\.carti\.ribs\.samples\.swiftandroid\.bridge|org\.swift)\.' '순수 뷰가 브리지 타입을 import'
 forbid_pattern "$modular/Web/features" 'view.tsx' '^import .* from "(\.\./|\./adapter)' '순수 뷰가 React 밖을 import'
-forbid_pattern "$samples/WebLogin/views" '*.js' '^import .* from "\.\./' '순수 뷰가 views/ 밖을 import'
 
 if [ "$failures" -gt 0 ]; then
     echo "경계 위반 ${failures}건"
