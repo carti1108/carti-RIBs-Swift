@@ -669,6 +669,47 @@
             ],
             "throwing": true,
             "funcSelfKind": "NonMutating"
+          },
+          {
+            "kind": "Function",
+            "name": "call",
+            "printedName": "call(port:method:args:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "ShellCallResult",
+                "printedName": "RIBsChannel.ShellCallResult",
+                "usr": "s:11RIBsChannel15ShellCallResultO"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "String",
+                "printedName": "Swift.String",
+                "usr": "s:SS"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "String",
+                "printedName": "Swift.String",
+                "usr": "s:SS"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "JSONValue",
+                "printedName": "RIBsChannel.JSONValue",
+                "usr": "s:11RIBsChannel9JSONValueO"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "s:11RIBsChannel0B0C4call4port6method4argsAA15ShellCallResultOSS_SSAA9JSONValueOtYaF",
+            "mangledName": "$s11RIBsChannel0B0C4call4port6method4argsAA15ShellCallResultOSS_SSAA9JSONValueOtYaF",
+            "moduleName": "RIBsChannel",
+            "declAttributes": [
+              "Final",
+              "Custom"
+            ],
+            "isFromExtension": true,
+            "funcSelfKind": "NonMutating"
           }
         ],
         "declKind": "Class",
@@ -2834,6 +2875,428 @@
             "printedName": "Hashable",
             "usr": "s:SH",
             "mangledName": "$sSH"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Sendable",
+            "printedName": "Sendable",
+            "usr": "s:s8SendableP",
+            "mangledName": "$ss8SendableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "SendableMetatype",
+            "printedName": "SendableMetatype",
+            "usr": "s:s16SendableMetatypeP",
+            "mangledName": "$ss16SendableMetatypeP"
+          }
+        ]
+      },
+      {
+        "kind": "TypeDecl",
+        "name": "ShellProvided",
+        "printedName": "ShellProvided",
+        "declKind": "Protocol",
+        "usr": "s:11RIBsChannel13ShellProvidedP",
+        "mangledName": "$s11RIBsChannel13ShellProvidedP",
+        "moduleName": "RIBsChannel",
+        "conformances": [
+          {
+            "kind": "Conformance",
+            "name": "Escapable",
+            "printedName": "Escapable",
+            "usr": "s:s9EscapableP",
+            "mangledName": "$ss9EscapableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Copyable",
+            "printedName": "Copyable",
+            "usr": "s:s8CopyableP",
+            "mangledName": "$ss8CopyableP"
+          }
+        ]
+      },
+      {
+        "kind": "TypeDecl",
+        "name": "ShellCallError",
+        "printedName": "ShellCallError",
+        "children": [
+          {
+            "kind": "Function",
+            "name": "transport",
+            "printedName": "transport(_:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "GenericTypeParam",
+                "printedName": "Self"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "String",
+                "printedName": "Swift.String",
+                "usr": "s:SS"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "s:11RIBsChannel14ShellCallErrorP9transportyxSSFZ",
+            "mangledName": "$s11RIBsChannel14ShellCallErrorP9transportyxSSFZ",
+            "moduleName": "RIBsChannel",
+            "genericSig": "<Self where Self : RIBsChannel.ShellCallError>",
+            "static": true,
+            "protocolReq": true,
+            "reqNewWitnessTableEntry": true,
+            "funcSelfKind": "NonMutating"
+          },
+          {
+            "kind": "Var",
+            "name": "cancelled",
+            "printedName": "cancelled",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "GenericTypeParam",
+                "printedName": "Self"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "s:11RIBsChannel14ShellCallErrorP9cancelledxvpZ",
+            "mangledName": "$s11RIBsChannel14ShellCallErrorP9cancelledxvpZ",
+            "moduleName": "RIBsChannel",
+            "static": true,
+            "protocolReq": true,
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "GenericTypeParam",
+                    "printedName": "Self"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:11RIBsChannel14ShellCallErrorP9cancelledxvgZ",
+                "mangledName": "$s11RIBsChannel14ShellCallErrorP9cancelledxvgZ",
+                "moduleName": "RIBsChannel",
+                "genericSig": "<Self where Self : RIBsChannel.ShellCallError>",
+                "static": true,
+                "protocolReq": true,
+                "reqNewWitnessTableEntry": true,
+                "accessorKind": "get"
+              }
+            ]
+          }
+        ],
+        "declKind": "Protocol",
+        "usr": "s:11RIBsChannel14ShellCallErrorP",
+        "mangledName": "$s11RIBsChannel14ShellCallErrorP",
+        "moduleName": "RIBsChannel",
+        "genericSig": "<Self : Swift.Error>",
+        "conformances": [
+          {
+            "kind": "Conformance",
+            "name": "Escapable",
+            "printedName": "Escapable",
+            "usr": "s:s9EscapableP",
+            "mangledName": "$ss9EscapableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Copyable",
+            "printedName": "Copyable",
+            "usr": "s:s8CopyableP",
+            "mangledName": "$ss8CopyableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Error",
+            "printedName": "Error",
+            "usr": "s:s5ErrorP",
+            "mangledName": "$ss5ErrorP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Sendable",
+            "printedName": "Sendable",
+            "usr": "s:s8SendableP",
+            "mangledName": "$ss8SendableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "SendableMetatype",
+            "printedName": "SendableMetatype",
+            "usr": "s:s16SendableMetatypeP",
+            "mangledName": "$ss16SendableMetatypeP"
+          }
+        ]
+      },
+      {
+        "kind": "TypeDecl",
+        "name": "ShellCallResult",
+        "printedName": "ShellCallResult",
+        "children": [
+          {
+            "kind": "Var",
+            "name": "success",
+            "printedName": "success",
+            "children": [
+              {
+                "kind": "TypeFunc",
+                "name": "Function",
+                "printedName": "(RIBsChannel.ShellCallResult.Type) -> (RIBsChannel.JSONValue?) -> RIBsChannel.ShellCallResult",
+                "children": [
+                  {
+                    "kind": "TypeFunc",
+                    "name": "Function",
+                    "printedName": "(RIBsChannel.JSONValue?) -> RIBsChannel.ShellCallResult",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "ShellCallResult",
+                        "printedName": "RIBsChannel.ShellCallResult",
+                        "usr": "s:11RIBsChannel15ShellCallResultO"
+                      },
+                      {
+                        "kind": "TypeNominal",
+                        "name": "Optional",
+                        "printedName": "RIBsChannel.JSONValue?",
+                        "children": [
+                          {
+                            "kind": "TypeNominal",
+                            "name": "JSONValue",
+                            "printedName": "RIBsChannel.JSONValue",
+                            "usr": "s:11RIBsChannel9JSONValueO"
+                          }
+                        ],
+                        "usr": "s:Sq"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Metatype",
+                    "printedName": "RIBsChannel.ShellCallResult.Type",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "ShellCallResult",
+                        "printedName": "RIBsChannel.ShellCallResult",
+                        "usr": "s:11RIBsChannel15ShellCallResultO"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "declKind": "EnumElement",
+            "usr": "s:11RIBsChannel15ShellCallResultO7successyAcA9JSONValueOSgcACmF",
+            "mangledName": "$s11RIBsChannel15ShellCallResultO7successyAcA9JSONValueOSgcACmF",
+            "moduleName": "RIBsChannel"
+          },
+          {
+            "kind": "Var",
+            "name": "failure",
+            "printedName": "failure",
+            "children": [
+              {
+                "kind": "TypeFunc",
+                "name": "Function",
+                "printedName": "(RIBsChannel.ShellCallResult.Type) -> (RIBsChannel.JSONValue) -> RIBsChannel.ShellCallResult",
+                "children": [
+                  {
+                    "kind": "TypeFunc",
+                    "name": "Function",
+                    "printedName": "(RIBsChannel.JSONValue) -> RIBsChannel.ShellCallResult",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "ShellCallResult",
+                        "printedName": "RIBsChannel.ShellCallResult",
+                        "usr": "s:11RIBsChannel15ShellCallResultO"
+                      },
+                      {
+                        "kind": "TypeNominal",
+                        "name": "JSONValue",
+                        "printedName": "RIBsChannel.JSONValue",
+                        "usr": "s:11RIBsChannel9JSONValueO"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Metatype",
+                    "printedName": "RIBsChannel.ShellCallResult.Type",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "ShellCallResult",
+                        "printedName": "RIBsChannel.ShellCallResult",
+                        "usr": "s:11RIBsChannel15ShellCallResultO"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "declKind": "EnumElement",
+            "usr": "s:11RIBsChannel15ShellCallResultO7failureyAcA9JSONValueOcACmF",
+            "mangledName": "$s11RIBsChannel15ShellCallResultO7failureyAcA9JSONValueOcACmF",
+            "moduleName": "RIBsChannel"
+          },
+          {
+            "kind": "Var",
+            "name": "transport",
+            "printedName": "transport",
+            "children": [
+              {
+                "kind": "TypeFunc",
+                "name": "Function",
+                "printedName": "(RIBsChannel.ShellCallResult.Type) -> (Swift.String) -> RIBsChannel.ShellCallResult",
+                "children": [
+                  {
+                    "kind": "TypeFunc",
+                    "name": "Function",
+                    "printedName": "(Swift.String) -> RIBsChannel.ShellCallResult",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "ShellCallResult",
+                        "printedName": "RIBsChannel.ShellCallResult",
+                        "usr": "s:11RIBsChannel15ShellCallResultO"
+                      },
+                      {
+                        "kind": "TypeNominal",
+                        "name": "String",
+                        "printedName": "Swift.String",
+                        "usr": "s:SS"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Metatype",
+                    "printedName": "RIBsChannel.ShellCallResult.Type",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "ShellCallResult",
+                        "printedName": "RIBsChannel.ShellCallResult",
+                        "usr": "s:11RIBsChannel15ShellCallResultO"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "declKind": "EnumElement",
+            "usr": "s:11RIBsChannel15ShellCallResultO9transportyACSScACmF",
+            "mangledName": "$s11RIBsChannel15ShellCallResultO9transportyACSScACmF",
+            "moduleName": "RIBsChannel"
+          },
+          {
+            "kind": "Var",
+            "name": "cancelled",
+            "printedName": "cancelled",
+            "children": [
+              {
+                "kind": "TypeFunc",
+                "name": "Function",
+                "printedName": "(RIBsChannel.ShellCallResult.Type) -> RIBsChannel.ShellCallResult",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "ShellCallResult",
+                    "printedName": "RIBsChannel.ShellCallResult",
+                    "usr": "s:11RIBsChannel15ShellCallResultO"
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Metatype",
+                    "printedName": "RIBsChannel.ShellCallResult.Type",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "ShellCallResult",
+                        "printedName": "RIBsChannel.ShellCallResult",
+                        "usr": "s:11RIBsChannel15ShellCallResultO"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "declKind": "EnumElement",
+            "usr": "s:11RIBsChannel15ShellCallResultO9cancelledyA2CmF",
+            "mangledName": "$s11RIBsChannel15ShellCallResultO9cancelledyA2CmF",
+            "moduleName": "RIBsChannel"
+          },
+          {
+            "kind": "Function",
+            "name": "__derived_enum_equals",
+            "printedName": "__derived_enum_equals(_:_:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Bool",
+                "printedName": "Swift.Bool",
+                "usr": "s:Sb"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "ShellCallResult",
+                "printedName": "RIBsChannel.ShellCallResult",
+                "usr": "s:11RIBsChannel15ShellCallResultO"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "ShellCallResult",
+                "printedName": "RIBsChannel.ShellCallResult",
+                "usr": "s:11RIBsChannel15ShellCallResultO"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "s:11RIBsChannel15ShellCallResultO21__derived_enum_equalsySbAC_ACtFZ",
+            "mangledName": "$s11RIBsChannel15ShellCallResultO21__derived_enum_equalsySbAC_ACtFZ",
+            "moduleName": "RIBsChannel",
+            "static": true,
+            "implicit": true,
+            "declAttributes": [
+              "Implements",
+              "Semantics"
+            ],
+            "funcSelfKind": "NonMutating"
+          }
+        ],
+        "declKind": "Enum",
+        "usr": "s:11RIBsChannel15ShellCallResultO",
+        "mangledName": "$s11RIBsChannel15ShellCallResultO",
+        "moduleName": "RIBsChannel",
+        "isEnumExhaustive": true,
+        "conformances": [
+          {
+            "kind": "Conformance",
+            "name": "Copyable",
+            "printedName": "Copyable",
+            "usr": "s:s8CopyableP",
+            "mangledName": "$ss8CopyableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Equatable",
+            "printedName": "Equatable",
+            "usr": "s:SQ",
+            "mangledName": "$sSQ"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Escapable",
+            "printedName": "Escapable",
+            "usr": "s:s9EscapableP",
+            "mangledName": "$ss9EscapableP"
           },
           {
             "kind": "Conformance",
