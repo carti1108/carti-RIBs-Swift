@@ -7,8 +7,8 @@
   - Crux는 셸 기능 오류를 결과 타입 안의 case로 넘기고, 플랫폼이 만드는 오류는 전송 오류 하나로 둔다(`crux_http`). 해석은 코어가 한다.
   - 같은 언어 셸(iOS·macOS)은 프로토콜을 직접 구현한다(`URLSessionHTTPTransport`). 채널은 다른 언어 셸에만 쓴다.
 - 결정:
-  1. **표시**: 셸 기능 프로토콜은 `RIBsChannel`의 마커 프로토콜 `ShellProvided`를 채택한다. bridge-gen은 `--core-dir`·피처 Interface에서 이 프로토콜을 읽는다. 조건은 `@MainActor`, 메서드는 `async throws(E) -> R` 또는 `async -> R`, 인자와 `R`·`E`는 wire 값 타입이다.
-  2. **오류 타입**: `E`는 `RIBsChannel`의 `ShellCallError`를 따른다. 요구 사항은 `static func transport(_ message: String) -> Self`와 `static var cancelled: Self` 둘이다. 프록시는 `transport` 결과, 디코딩할 수 없는 결과, 모르는 `kind`를 `transport(message)`로, Task 취소를 `cancelled`로 바꿔 던진다. 셸이 보낸 `failure.error`는 `E`로 디코딩해 그대로 던진다. 기존 `async throws(HTTPTransportError)` 시그니처가 그대로 남는다.
+  1. **표시**: 셸 기능 프로토콜은 `RIBsChannel`의 마커 프로토콜 `ShellProvided`를 채택한다. bridge-gen은 `--core-dir`·피처 Interface에서 이 프로토콜을 읽는다. 조건은 `@MainActor`, 메서드는 `async throws(E) -> R`(`R`은 없어도 된다), 인자와 `R`은 wire 값 타입, `E`는 enum이다. 던지지 않는 메서드는 받지 않는다. 전송 실패와 취소를 돌려줄 자리가 없다.
+  2. **오류 타입**: `E`는 `RIBsChannel`의 `ShellCallError`를 따른다. 요구 사항은 `static func transport(_ message: String) -> Self`와 `static var cancelled: Self` 둘이다. 프록시는 `transport` 결과, 디코딩할 수 없는 결과, 모르는 `kind`를 `transport(message)`로, Task 취소를 `cancelled`로 바꿔 던진다. 셸이 보낸 `failure.error`는 `E`로 디코딩해 그대로 던진다. `error`는 연관값이 없어도 늘 `{"kind": …}` 객체다(wire-format.md). 같은 enum을 다른 자리에서 값으로 쓰면 그 자리는 보통 값 규칙을 따른다. 기존 `async throws(HTTPTransportError)` 시그니처가 그대로 남는다.
   3. **Swift 프록시**: bridge-gen이 프로토콜마다 `<Protocol>ChannelProxy`를 생성한다. 호출하면 `request`(`port`=프로토콜 이름, `method`=메서드 이름, `args`=인자 이름을 키로 한 객체)를 보내고 `response`를 기다린다.
   4. **채널**: `Channel.call(port:method:args:)`가 요청 id(`r1`, `r2`…)를 발급하고 대기 중인 호출을 든다. 받은 `response`는 id로 짝을 맞춘다. 모르는 id(취소했거나 이미 끝난 요청)의 응답은 버린다.
   5. **취소**: 호출한 Task가 취소되면 코어는 그 자리에서 `cancelled`로 끝내고 늦게 온 응답은 버린다. 셸에 알리는 메시지(`cancel` op)는 두지 않는다. wire `v`는 1 그대로다.

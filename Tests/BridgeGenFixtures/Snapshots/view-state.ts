@@ -51,6 +51,11 @@ export type SaveResult =
   | { kind: "failure"; error: FetchError }
   | { kind: "transport"; message: string };
 
+export type SampleShellError =
+  | { kind: "denied" }
+  | { kind: "offline"; reason: string }
+  | { kind: "cancelled" };
+
 export type SampleViewState = {
   tiny: number;
   small: number;

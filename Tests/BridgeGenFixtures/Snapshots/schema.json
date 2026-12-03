@@ -161,6 +161,16 @@
         { "name": "failure", "params": [{ "label": "error", "name": "error", "type": { "named": "FetchError" } }] },
         { "name": "transport", "params": [{ "label": "message", "name": "message", "type": { "primitive": "string" } }] }
       ]
+    },
+    {
+      "name": "SampleShellError",
+      "kind": "enum",
+      "rawType": null,
+      "cases": [
+        { "name": "denied", "params": [] },
+        { "name": "offline", "params": [{ "label": "reason", "name": "reason", "type": { "primitive": "string" } }] },
+        { "name": "cancelled", "params": [] }
+      ]
     }
   ]
 }

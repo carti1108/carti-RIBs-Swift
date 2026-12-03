@@ -3,6 +3,7 @@ import FoundationEssentials
 #else
 import Foundation
 #endif
+import RIBsChannel
 
 // bridge-gen이 지원하는 경계 타입을 모두 담은 계약. 생성물은 `Tests/BridgeGenRoundTripTests/Generated`와
 // `Tests/BridgeGenFixtures/Snapshots`에 있고, `BridgeGenTests`가 생성기 출력과 같은지 확인한다.
@@ -195,4 +196,23 @@ public struct SampleClock: Sendable {
 public enum SampleSlot: String, CaseIterable, Sendable {
     case main
     case side = "aside"
+}
+
+/// 셸 기능 오류. 셸이 보내면 연관값이 없어도 `{"kind": …}` 객체다(ADR-0043).
+public enum SampleShellError: ShellCallError, Equatable, Sendable {
+    case denied
+    case offline(reason: String)
+    case cancelled
+
+    public static func transport(_ message: String) -> SampleShellError {
+        .offline(reason: message)
+    }
+}
+
+/// 셸 기능. bridge-gen이 채널 프록시와 TS·Kotlin 셸 처리 인터페이스를 만든다(#45).
+@MainActor
+public protocol SampleStorage: ShellProvided {
+    func load(key: String) async throws(SampleShellError) -> Tag?
+    func save(_ tag: Tag, under key: String) async throws(SampleShellError)
+    func count() async throws(SampleShellError) -> Int64
 }

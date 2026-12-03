@@ -81,12 +81,13 @@ struct SampleSnapshotTests {
         #expect(generated == expected)
     }
 
-    @Test func 화면계약이닿지않는타입이있을때_스키마를만들면_그타입은생성대상에서빠지는지() throws {
+    /// 셸 기능이 쓰는 타입(`SampleShellError`)은 화면 계약 밖이어도 생성 대상이다(#45).
+    @Test func 화면계약이나셸기능이닿지않는타입이있을때_스키마를만들면_그타입은생성대상에서빠지는지() throws {
         // when
         let names = try schema().orderedTypeNames
 
         // then
         #expect(!names.contains("SampleClock"))
-        #expect(Set(names) == ["Tag", "Priority", "Channel", "Mood", "Badge", "Page", "Expr", "Folder", "FetchError", "FetchResult", "SaveResult"])
+        #expect(Set(names) == ["Tag", "Priority", "Channel", "Mood", "Badge", "Page", "Expr", "Folder", "FetchError", "FetchResult", "SaveResult", "SampleShellError"])
     }
 }

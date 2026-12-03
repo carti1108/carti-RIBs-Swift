@@ -257,6 +257,34 @@ sealed interface SaveResult {
     }
 }
 
+sealed interface SampleShellError {
+    fun toJson(): JSONObject
+
+    data object Denied : SampleShellError {
+        override fun toJson(): JSONObject = JSONObject().put("kind", "denied")
+    }
+    data class Offline(
+        val reason: String
+    ) : SampleShellError {
+        override fun toJson(): JSONObject = JSONObject().apply {
+            put("kind", "offline")
+            put("reason", reason)
+        }
+    }
+    data object Cancelled : SampleShellError {
+        override fun toJson(): JSONObject = JSONObject().put("kind", "cancelled")
+    }
+
+    companion object {
+        fun fromJson(json: JSONObject): SampleShellError = when (val kind = json.getString("kind")) {
+            "denied" -> Denied
+            "offline" -> Offline(reason = (json.opt("reason") as String))
+            "cancelled" -> Cancelled
+            else -> error("Unknown SampleShellError kind: $kind")
+        }
+    }
+}
+
 data class SampleViewState(
     val tiny: Byte,
     val small: Short,
