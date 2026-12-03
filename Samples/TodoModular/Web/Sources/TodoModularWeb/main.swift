@@ -4,7 +4,7 @@ import RIBs
 import RIBsChannel
 
 // 브라우저 쪽 진입점. 앱은 JS가 시작한다(ADR-0022). 전체 앱과 데모 모두 앱 채널 호스트 하나만 받는다(ADR-0037).
-// 데모 페이지는 자기 피처의 뷰만 등록하고 다른 피처의 JS를 불러오지 않는다.
+// 데모 페이지는 자기 피처와 자식 피처의 뷰만 등록한다.
 
 @JS func startTodoApp(channelHost: any ChannelHostBridge) {
     nonisolated(unsafe) let channelHost = channelHost
@@ -24,7 +24,13 @@ import RIBsChannel
 }
 
 @JS func startLoggedInDemo(channelHost: any ChannelHostBridge) {
-    startDemo(channelHost) { demo, channel in demo.loggedIn(ChannelViewFactories.loggedIn(channel)) }
+    startDemo(channelHost) { demo, channel in
+        demo.loggedIn(
+            ChannelViewFactories.loggedIn(channel),
+            todoList: ChannelViewFactories.todoList(channel),
+            todoDetail: ChannelViewFactories.todoDetail(channel)
+        )
+    }
 }
 
 @JS func startTodoListDemo(channelHost: any ChannelHostBridge) {

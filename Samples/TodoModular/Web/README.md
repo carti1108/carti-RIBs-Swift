@@ -9,15 +9,15 @@ React·Vite·TypeScript는 이 디렉터리의 npm 의존성에만 있습니다.
 | 위치 | 내용 |
 |---|---|
 | `Sources/FeatureXxxWeb` | 피처의 웹 화면(뷰 계약 구현)과 뷰 팩토리. 자기 Interface만 압니다 |
-| `Sources/TodoWebSupport` | DOM 화면 기반 클래스, 루트 화면, 데모용 자리표시 화면 |
+| `Sources/TodoWebSupport` | 채널 화면 기반 클래스(`ChannelWebScreen`), 루트 화면 |
 | `Sources/TodoModularWeb` | `@JS` 브리지, 전체 앱과 피처별 데모 조립 |
 | `features/<피처>/view.tsx` | 순수 뷰. props로 받은 값과 콜백만으로 그립니다. Swift 브리지 타입을 모릅니다(ADR-0027) |
-| `features/<피처>/adapter.tsx` | 어댑터. 생성 타입(`ChannelFeatureView`)으로 피처 뷰를 만들고 값을 순수 뷰에 넘깁니다 |
+| `features/<피처>/adapter.tsx` | 어댑터. `featureView`로 생성 타입의 채널 화면을 받아 값을 순수 뷰에 넘깁니다. 부모 피처는 `ChannelScreenView`로 슬롯의 자식을 그립니다 |
 | `features/<피처>/demo.html`, `demo.ts` | 그 피처만 띄우는 데모 페이지 |
 | `index.html`, `app.ts` | 전체 앱 |
-| `support/` | 피처 뷰를 React 루트로 구현하는 `reactFeature`, 앱 채널을 잇는 `startWithChannel`, Wasm 진입점, 생성된 타입과 디스패처 |
+| `support/` | 화면 트리를 React 트리 하나로 그리는 `ChannelTree`, 앱 채널을 잇는 `startWithChannel`, Wasm 진입점, 생성된 타입과 스토어 |
 
-`@JS` 선언은 `TodoModularWeb` 한 타깃에만 둡니다(`AppChannel.swift`의 두 함수). 상태와 액션은 앱 채널 하나로 오갑니다(ADR-0037). 피처 화면 타깃은 코덱을 모르고, `ChannelViewFactories.swift`가 생성 코덱(`<Feature>ChannelFeature`)으로 채널 화면을 만들어 줍니다.
+`@JS` 선언은 `TodoModularWeb` 한 타깃에만 둡니다(`AppChannel.swift`의 두 함수). 상태와 액션은 앱 채널 하나로 오갑니다(ADR-0037). 피처 화면 타깃은 코덱을 모르고, `ChannelViewFactories.swift`가 생성 코덱(`<Feature>ChannelFeature`)으로 채널 화면을 만들어 줍니다. Swift는 DOM을 만들지 않고 화면의 자리(맨 위, 부모의 슬롯)만 정합니다. JS는 생성 스토어가 든 화면 id 트리를 `#app`에 그립니다(ADR-0041).
 
 ## 빌드와 실행
 
@@ -41,7 +41,7 @@ Wasm을 먼저 빌드해야 합니다. 타입 검사가 `.build` 안의 `bridge-
 |---|---|
 | `http://localhost:5173/` | 전체 앱 |
 | `http://localhost:5173/features/logged-out/demo.html` | 로그아웃 피처 |
-| `http://localhost:5173/features/logged-in/demo.html` | 로그인 피처(자식은 자리표시 화면) |
+| `http://localhost:5173/features/logged-in/demo.html` | 로그인 피처(자식은 가짜 의존성으로 만든 목록·상세) |
 | `http://localhost:5173/features/todo-list/demo.html` | 할 일 목록 피처 |
 | `http://localhost:5173/features/todo-detail/demo.html` | 할 일 상세 피처 |
 

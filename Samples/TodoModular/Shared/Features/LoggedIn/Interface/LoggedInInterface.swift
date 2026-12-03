@@ -43,6 +43,13 @@ public protocol LoggedInViewControllable: ViewControllable {
     func hideDetail(_ screen: any ViewControllable)
 }
 
+/// 채널 호스트(Web·Android)에서 자식 화면이 놓이는 자리(#46). `showList`는 `list`, `showDetail`은 `detail`에 놓는다.
+/// 상세를 목록 위에 덮을지 옆에 둘지는 셸 뷰가 정한다.
+public enum LoggedInSlot: String, CaseIterable, Sendable {
+    case list
+    case detail
+}
+
 @MainActor
 public protocol LoggedInViewContract: LoggedInPresentable, LoggedInViewControllable {}
 
