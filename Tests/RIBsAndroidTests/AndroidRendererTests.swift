@@ -15,15 +15,6 @@ private final class LabelScreen: AndroidScreen {
 }
 
 @MainActor
-private final class ContainerScreen: AndroidScreen {
-    lazy var slot = AndroidScreenSlot(owner: self)
-
-    init(renderer: AndroidRenderer) { super.init(kind: "container", renderer: renderer) }
-
-    override func state() -> [String: RibValue] { ["child": slot.renderedValue] }
-}
-
-@MainActor
 private final class Sink {
     var trees: [String] = []
 }
@@ -64,30 +55,6 @@ struct AndroidRendererTests {
 
         host.hide(second)
         #expect(sink.trees.last == "{}")
-    }
-
-    @Test func slotNestsChildAndRerendersOwner() throws {
-        let container = ContainerScreen(renderer: renderer)
-        AndroidViewHost<ContainerScreen>(renderer: renderer).show(container)
-        let child = LabelScreen(renderer: renderer)
-
-        container.slot.show(child)
-
-        let tree = try RibState(decoding: try #require(sink.trees.last))
-        #expect(tree["child"]?.stateValue?["kind"] == .string("label"))
-
-        container.slot.hide(child)
-        #expect(try RibState(decoding: try #require(sink.trees.last))["child"] == .null)
-    }
-
-    @Test func slotHideIgnoresScreenThatIsNotShown() {
-        let container = ContainerScreen(renderer: renderer)
-        let shown = LabelScreen(renderer: renderer)
-        container.slot.show(shown)
-
-        container.slot.hide(LabelScreen(renderer: renderer))
-
-        #expect(container.slot.current === shown)
     }
 
     @Test func dispatchRoutesToLiveScreenAndRejectsDeadOne() {

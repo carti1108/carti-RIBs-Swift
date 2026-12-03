@@ -7,7 +7,6 @@ import FeatureTodoDetailWeb
 import FeatureTodoListInterface
 import FeatureTodoListWeb
 import JavaScriptKit
-import RIBsWeb
 import TodoAppRoot
 import TodoCore
 import TodoData
@@ -50,7 +49,7 @@ enum TodoWebApp {
     /// `transport`는 채널 프록시다. 셸의 `fetch` 처리가 같은 출처의 `/api`로 보낸다(ADR-0043).
     static func start(viewFactory: WebViewFactory, transport: any HTTPTransport) {
         precondition(app == nil, "startTodoApp called twice")
-        let host = WebViewHost<HostRootScreen>()
+        let host = HostRootViewHost()
         let app = TodoApp(
             viewFactory: viewFactory,
             authService: DelayedAuthService(delay: Page.loginDelay()),

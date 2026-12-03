@@ -10,7 +10,6 @@ let package = Package(
         .library(name: "RIBs", targets: ["RIBs"]),
         .library(name: "RIBsSwiftUI", targets: ["RIBsSwiftUI"]),
         .library(name: "RIBsUIKit", targets: ["RIBsUIKit"]),
-        .library(name: "RIBsWeb", targets: ["RIBsWeb"]),
         .library(name: "RIBsAndroid", targets: ["RIBsAndroid"]),
         .library(name: "RIBsChannel", targets: ["RIBsChannel"]),
         .library(name: "LoginShared", targets: ["LoginShared"]),
@@ -28,7 +27,6 @@ let package = Package(
         .target(name: "RIBs"),
         .target(name: "RIBsSwiftUI", dependencies: ["RIBs"]),
         .target(name: "RIBsUIKit", dependencies: ["RIBs"]),
-        .target(name: "RIBsWeb", dependencies: ["RIBs"]),
         // Android 어댑터(ADR-0010). C 타깃은 libdispatch 메인 큐를 ALooper에 붙인다.
         .target(
             name: "CRIBsAndroid",
@@ -74,7 +72,6 @@ let package = Package(
         .testTarget(name: "RIBsTests", dependencies: ["RIBs"]),
         .testTarget(name: "RIBsSwiftUITests", dependencies: ["RIBsSwiftUI"]),
         .testTarget(name: "RIBsUIKitTests", dependencies: ["RIBsUIKit"]),
-        .testTarget(name: "RIBsWebTests", dependencies: ["RIBsWeb"]),
         .testTarget(name: "RIBsAndroidTests", dependencies: ["RIBsAndroid"]),
         .testTarget(name: "RIBsChannelTests", dependencies: ["RIBsChannel"]),
         .testTarget(name: "BridgeGenTests", dependencies: ["BridgeGenCore"]),
