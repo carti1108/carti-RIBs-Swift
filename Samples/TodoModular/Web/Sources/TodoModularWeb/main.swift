@@ -1,49 +1,49 @@
 import JavaScriptEventLoop
 import JavaScriptKit
+import RIBs
+import RIBsChannel
 
-// 브라우저 쪽 진입점. 앱은 JS가 시작한다(ADR-0022). 전체 앱은 피처별 웹 뷰를 모두 받고,
-// 데모는 자기 피처의 뷰 하나만 받는다. 데모 페이지는 다른 피처의 JS를 불러오지 않는다.
+// 브라우저 쪽 진입점. 앱은 JS가 시작한다(ADR-0022). 전체 앱과 데모 모두 앱 채널 호스트 하나만 받는다(ADR-0037).
+// 데모 페이지는 자기 피처의 뷰만 등록하고 다른 피처의 JS를 불러오지 않는다.
 
-@JS func startTodoApp(
-    channelHost: any ChannelHostBridge,
-    loggedInView: any ChannelViewBridge,
-    todoListView: any ChannelViewBridge,
-    todoDetailView: any ChannelViewBridge
-) {
-    nonisolated(unsafe) let (channelHost, loggedInView, todoListView, todoDetailView) =
-        (channelHost, loggedInView, todoListView, todoDetailView)
+@JS func startTodoApp(channelHost: any ChannelHostBridge) {
+    nonisolated(unsafe) let channelHost = channelHost
     MainActor.assumeIsolated {
         let channel = AppChannel.start(host: channelHost)
         TodoWebApp.start(viewFactory: WebViewFactory(
-            loggedOut: ViewMounts.loggedOut(channel),
-            loggedIn: ViewMounts.loggedIn(loggedInView),
-            todoList: ViewMounts.todoList(todoListView),
-            todoDetail: ViewMounts.todoDetail(todoDetailView)
+            loggedOut: ChannelViewFactories.loggedOut(channel),
+            loggedIn: ChannelViewFactories.loggedIn(channel),
+            todoList: ChannelViewFactories.todoList(channel),
+            todoDetail: ChannelViewFactories.todoDetail(channel)
         ))
     }
 }
 
 @JS func startLoggedOutDemo(channelHost: any ChannelHostBridge) {
+    startDemo(channelHost) { demo, channel in demo.loggedOut(ChannelViewFactories.loggedOut(channel)) }
+}
+
+@JS func startLoggedInDemo(channelHost: any ChannelHostBridge) {
+    startDemo(channelHost) { demo, channel in demo.loggedIn(ChannelViewFactories.loggedIn(channel)) }
+}
+
+@JS func startTodoListDemo(channelHost: any ChannelHostBridge) {
+    startDemo(channelHost) { demo, channel in demo.todoList(ChannelViewFactories.todoList(channel)) }
+}
+
+@JS func startTodoDetailDemo(channelHost: any ChannelHostBridge) {
+    startDemo(channelHost) { demo, channel in demo.todoDetail(ChannelViewFactories.todoDetail(channel)) }
+}
+
+private func startDemo(
+    _ channelHost: any ChannelHostBridge,
+    build: @MainActor (FeatureDemo, Channel) -> any ViewableRouting
+) {
     nonisolated(unsafe) let channelHost = channelHost
     MainActor.assumeIsolated {
         let channel = AppChannel.start(host: channelHost)
-        FeatureDemo.start { $0.loggedOut(ViewMounts.loggedOut(channel)) }
+        FeatureDemo.start { build($0, channel) }
     }
-}
-
-@JS func startLoggedInDemo(view: any ChannelViewBridge) {
-    nonisolated(unsafe) let view = view
-    MainActor.assumeIsolated { FeatureDemo.start { $0.loggedIn(ViewMounts.loggedIn(view)) } }
-}
-
-@JS func startTodoListDemo(view: any ChannelViewBridge) {
-    nonisolated(unsafe) let view = view
-    MainActor.assumeIsolated { FeatureDemo.start { $0.todoList(ViewMounts.todoList(view)) } }
-}
-
-@JS func startTodoDetailDemo(view: any ChannelViewBridge) {
-    nonisolated(unsafe) let view = view
-    MainActor.assumeIsolated { FeatureDemo.start { $0.todoDetail(ViewMounts.todoDetail(view)) } }
 }
 
 /// 쓰기 요청 스파이크(#31). `spikes/write-request.html`이 부른다.

@@ -53,6 +53,7 @@ public enum TypeScriptGenerator {
             lines.append("")
         }
 
+        lines.append(contentsOf: ChannelDispatcherGenerator.typeScript(schema: schema))
         return lines.joined(separator: "\n")
     }
 

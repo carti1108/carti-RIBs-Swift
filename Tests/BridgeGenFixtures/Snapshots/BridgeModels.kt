@@ -302,6 +302,69 @@ sealed interface SampleViewAction {
     }
 }
 
+/** 피처 뷰(앱 채널, ADR-0037). `mount`부터 `unmount`까지 같은 `screenId`로 `render`가 온다. */
+interface ChannelFeatureView<State, Action> {
+    fun mount(screenId: String, dispatch: (Action) -> Unit)
+    fun render(screenId: String, state: State)
+    fun unmount(screenId: String)
+}
+
+/** 피처별 뷰. 데모처럼 일부 피처만 둘 수 있다. */
+class ChannelFeatureViews(
+    val sample: ChannelFeatureView<SampleViewState, SampleViewAction>? = null
+)
+
+/**
+ * Swift가 보낸 메시지를 피처 뷰에 나눠 주고 액션을 `receive`로 돌려준다.
+ * Swift는 메인 스레드에서 받으므로 `onMain`이 그 스레드로 넘긴다(Android는 메인 Looper).
+ */
+class ChannelDispatcher(
+    private val views: ChannelFeatureViews,
+    private val receive: (String) -> Unit,
+    private val onMain: (() -> Unit) -> Unit = { it() },
+) {
+    private val features = HashMap<String, String>()
+
+    fun send(message: String) {
+        val json = JSONObject(message)
+        require(json.optInt("v") == 1) { "Unsupported channel message version: $message" }
+        val screenId = json.getString("screenId")
+        when (val op = json.getString("op")) {
+            "mount" -> mount(screenId, json.getString("feature"))
+            "render" -> render(screenId, json.getJSONObject("state"))
+            "unmount" -> unmount(screenId)
+            else -> error("Unsupported channel op '$op': $message")
+        }
+    }
+
+    private fun dispatch(screenId: String, action: JSONObject) {
+        val message = JSONObject().put("v", 1).put("op", "action").put("screenId", screenId).put("action", action)
+        onMain { receive(message.toString()) }
+    }
+
+    private fun mount(screenId: String, feature: String) {
+        features[screenId] = feature
+        when (feature) {
+            "Sample" -> views.sample?.mount(screenId) { dispatch(screenId, it.toJson()) }
+            else -> error("Unknown channel feature: $feature")
+        }
+    }
+
+    private fun render(screenId: String, state: JSONObject) {
+        when (features[screenId]) {
+            "Sample" -> views.sample?.render(screenId, SampleViewState.fromJson(state))
+            else -> Unit
+        }
+    }
+
+    private fun unmount(screenId: String) {
+        when (features.remove(screenId)) {
+            "Sample" -> views.sample?.unmount(screenId)
+            else -> Unit
+        }
+    }
+}
+
 private fun bridgeIsNull(value: Any?): Boolean = value == null || value == JSONObject.NULL
 
 /** JSON 정수를 범위 안의 `Long`으로 읽는다. 소수나 범위 밖이면 실패한다(손실 변환 금지). */

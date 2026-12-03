@@ -40,3 +40,4 @@
 | [0036](ADR-0036-unauthorized-path-and-token-refresh.md) | 401은 저장소 오류 `unauthorized`로 피처에 올리고, 토큰 갱신은 `BearerTokenTransport`가 한 번만 한다 | 채택 |
 | [0037](ADR-0037-single-json-channel-per-app.md) | Web·Android 호스트와 코어는 앱당 채널 하나로 JSON 메시지를 주고받는다 | 채택 |
 | [0038](ADR-0038-wire-v1-value-rules.md) | wire v1 값 규칙: 64비트 정수·Decimal은 문자열, 키 종류별 딕셔너리 모양, 사용자 타입 매핑 | 채택 |
+| [0039](ADR-0039-channel-feature-registry-and-dispatchers.md) | 채널 화면은 생성된 피처 코덱으로 만들고, 셸 디스패처도 생성하며, 재진입한 액션은 큐로 순서를 지킨다 | 채택 |

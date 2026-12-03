@@ -6,7 +6,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "test:e2e": "npm run build && node --test e2e/*.test.js",
-    "test:wire": "node --test wire-test/*.test.js"
+    "test:wire": "node --experimental-strip-types --test wire-test/*.test.js"
   },
   "dependencies": {
     "@bjorn3/browser_wasi_shim": "0.3.0",
