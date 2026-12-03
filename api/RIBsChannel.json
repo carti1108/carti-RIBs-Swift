@@ -343,6 +343,151 @@
       },
       {
         "kind": "TypeDecl",
+        "name": "ChannelFeature",
+        "printedName": "ChannelFeature",
+        "children": [
+          {
+            "kind": "AssociatedType",
+            "name": "State",
+            "printedName": "State",
+            "declKind": "AssociatedType",
+            "usr": "s:11RIBsChannel0B7FeatureP5StateQa",
+            "mangledName": "$s11RIBsChannel0B7FeatureP5StateQa",
+            "moduleName": "RIBsChannel",
+            "protocolReq": true
+          },
+          {
+            "kind": "AssociatedType",
+            "name": "Action",
+            "printedName": "Action",
+            "declKind": "AssociatedType",
+            "usr": "s:11RIBsChannel0B7FeatureP6ActionQa",
+            "mangledName": "$s11RIBsChannel0B7FeatureP6ActionQa",
+            "moduleName": "RIBsChannel",
+            "protocolReq": true
+          },
+          {
+            "kind": "Var",
+            "name": "name",
+            "printedName": "name",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "String",
+                "printedName": "Swift.String",
+                "usr": "s:SS"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "s:11RIBsChannel0B7FeatureP4nameSSvpZ",
+            "mangledName": "$s11RIBsChannel0B7FeatureP4nameSSvpZ",
+            "moduleName": "RIBsChannel",
+            "static": true,
+            "protocolReq": true,
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "String",
+                    "printedName": "Swift.String",
+                    "usr": "s:SS"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:11RIBsChannel0B7FeatureP4nameSSvgZ",
+                "mangledName": "$s11RIBsChannel0B7FeatureP4nameSSvgZ",
+                "moduleName": "RIBsChannel",
+                "genericSig": "<Self where Self : RIBsChannel.ChannelFeature>",
+                "static": true,
+                "protocolReq": true,
+                "reqNewWitnessTableEntry": true,
+                "accessorKind": "get"
+              }
+            ]
+          },
+          {
+            "kind": "Function",
+            "name": "encodeState",
+            "printedName": "encodeState(_:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "JSONValue",
+                "printedName": "RIBsChannel.JSONValue",
+                "usr": "s:11RIBsChannel9JSONValueO"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "DependentMember",
+                "printedName": "Self.State"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "s:11RIBsChannel0B7FeatureP11encodeStateyAA9JSONValueO0E0QzFZ",
+            "mangledName": "$s11RIBsChannel0B7FeatureP11encodeStateyAA9JSONValueO0E0QzFZ",
+            "moduleName": "RIBsChannel",
+            "genericSig": "<Self where Self : RIBsChannel.ChannelFeature>",
+            "static": true,
+            "protocolReq": true,
+            "reqNewWitnessTableEntry": true,
+            "funcSelfKind": "NonMutating"
+          },
+          {
+            "kind": "Function",
+            "name": "decodeAction",
+            "printedName": "decodeAction(_:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "DependentMember",
+                "printedName": "Self.Action"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "JSONValue",
+                "printedName": "RIBsChannel.JSONValue",
+                "usr": "s:11RIBsChannel9JSONValueO"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "s:11RIBsChannel0B7FeatureP12decodeActiony0E0QzAA9JSONValueOKFZ",
+            "mangledName": "$s11RIBsChannel0B7FeatureP12decodeActiony0E0QzAA9JSONValueOKFZ",
+            "moduleName": "RIBsChannel",
+            "genericSig": "<Self where Self : RIBsChannel.ChannelFeature>",
+            "static": true,
+            "protocolReq": true,
+            "throwing": true,
+            "reqNewWitnessTableEntry": true,
+            "funcSelfKind": "NonMutating"
+          }
+        ],
+        "declKind": "Protocol",
+        "usr": "s:11RIBsChannel0B7FeatureP",
+        "mangledName": "$s11RIBsChannel0B7FeatureP",
+        "moduleName": "RIBsChannel",
+        "conformances": [
+          {
+            "kind": "Conformance",
+            "name": "Escapable",
+            "printedName": "Escapable",
+            "usr": "s:s9EscapableP",
+            "mangledName": "$ss9EscapableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Copyable",
+            "printedName": "Copyable",
+            "usr": "s:s8CopyableP",
+            "mangledName": "$ss8CopyableP"
+          }
+        ]
+      },
+      {
+        "kind": "TypeDecl",
         "name": "Channel",
         "printedName": "Channel",
         "children": [
@@ -444,6 +589,53 @@
             "mangledName": "$s11RIBsChannel0B0C10makeScreen7feature11encodeState12decodeActionAA0bD0Cyxq_GSS_AA9JSONValueOxcq_ALKctr0_lF",
             "moduleName": "RIBsChannel",
             "genericSig": "<State, Action>",
+            "declAttributes": [
+              "Final",
+              "Custom"
+            ],
+            "funcSelfKind": "NonMutating"
+          },
+          {
+            "kind": "Function",
+            "name": "makeScreen",
+            "printedName": "makeScreen(_:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "ChannelScreen",
+                "printedName": "RIBsChannel.ChannelScreen<Feature.State, Feature.Action>",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "DependentMember",
+                    "printedName": "Feature.State"
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "DependentMember",
+                    "printedName": "Feature.Action"
+                  }
+                ],
+                "usr": "s:11RIBsChannel0B6ScreenC"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "Metatype",
+                "printedName": "Feature.Type",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "GenericTypeParam",
+                    "printedName": "Feature"
+                  }
+                ]
+              }
+            ],
+            "declKind": "Func",
+            "usr": "s:11RIBsChannel0B0C10makeScreenyAA0bD0Cy5StateQz6ActionQzGxmAA0B7FeatureRzlF",
+            "mangledName": "$s11RIBsChannel0B0C10makeScreenyAA0bD0Cy5StateQz6ActionQzGxmAA0B7FeatureRzlF",
+            "moduleName": "RIBsChannel",
+            "genericSig": "<Feature where Feature : RIBsChannel.ChannelFeature>",
             "declAttributes": [
               "Final",
               "Custom"

@@ -1,6 +1,7 @@
 import JavaScriptKit
 
-/// 화면 자리(`element`)와 지금 상태를 든 화면의 기반. 피처별 웹 화면이 상속한다.
+/// 화면 자리(`element`)와 지금 상태를 든 화면의 기반. 화면별 `@JS` 뷰를 붙이는 방식이다.
+/// 샘플 피처는 앱 채널용 `ChannelWebScreen`을 쓴다. `new-rib --connect` 템플릿이 아직 이 클래스를 쓰므로 남겨 둔다.
 /// 안쪽을 누가 그리는지는 모른다. 조립 쪽이 `attach`로 그리는 쪽(JS 뷰)을 붙인다.
 @MainActor
 open class WebScreen<State>: DOMScreen {

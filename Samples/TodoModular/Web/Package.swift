@@ -32,7 +32,7 @@ let package = Package(
         .package(url: "https://github.com/swiftwasm/JavaScriptKit.git", exact: "0.63.0"),
     ],
     targets: [
-        .target(name: "TodoWebSupport", dependencies: [ribs, ribsWeb, javaScriptKit]),
+        .target(name: "TodoWebSupport", dependencies: [ribs, ribsWeb, ribsChannel, javaScriptKit]),
         .executableTarget(
             name: "TodoModularWeb",
             dependencies: [

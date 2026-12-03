@@ -1,5 +1,4 @@
 import FeatureLoggedOutInterface
-import JavaScriptKit
 import RIBs
 import RIBsChannel
 import TodoWebSupport
@@ -21,31 +20,15 @@ public final class LoggedOutWebViewFactory: LoggedOutViewFactory {
     }
 }
 
-/// 자리(`element`)는 Swift가 만들고 슬롯이 배치한다. JS 호스트는 `mount` 때 `data-screen-id`로 자리를 찾아 그린다.
-/// 인터랙터가 `listener`를 붙이면(didBecomeActive) mount하고, 떼면(willResignActive) unmount한다.
 @MainActor
-public final class LoggedOutWebScreen: DOMScreen, LoggedOutViewContract {
-    public let element: JSObject
-    private let channelScreen: ChannelScreen<LoggedOutViewState, LoggedOutViewAction>
-
+public final class LoggedOutWebScreen: ChannelWebScreen<LoggedOutViewState, LoggedOutViewAction>, LoggedOutViewContract {
     public weak var listener: (any LoggedOutPresentableListener)? {
-        didSet {
-            if listener == nil {
-                channelScreen.unmount()
-            } else {
-                DOMBuilder.prepareChannelHost(element, screenId: channelScreen.id)
-                channelScreen.mount()
-            }
-        }
+        didSet { setActive(listener != nil) }
     }
 
     init(channelScreen: ChannelScreen<LoggedOutViewState, LoggedOutViewAction>) {
-        element = DOMBuilder.element("section", id: "loggedOut")
-        self.channelScreen = channelScreen
-        channelScreen.onAction = { [weak self] action in
-            self?.listener?.handle(action)
-        }
+        super.init(tag: "section", id: "loggedOut", channelScreen: channelScreen)
     }
 
-    public func render(_ state: LoggedOutViewState) { channelScreen.render(state) }
+    override public func handle(_ action: LoggedOutViewAction) { listener?.handle(action) }
 }

@@ -203,6 +203,81 @@ sealed interface TodoListViewAction {
     }
 }
 
+/** 피처 뷰(앱 채널, ADR-0037). `mount`부터 `unmount`까지 같은 `screenId`로 `render`가 온다. */
+interface ChannelFeatureView<State, Action> {
+    fun mount(screenId: String, dispatch: (Action) -> Unit)
+    fun render(screenId: String, state: State)
+    fun unmount(screenId: String)
+}
+
+/** 피처별 뷰. 데모처럼 일부 피처만 둘 수 있다. */
+class ChannelFeatureViews(
+    val loggedIn: ChannelFeatureView<LoggedInViewState, LoggedInViewAction>? = null,
+    val loggedOut: ChannelFeatureView<LoggedOutViewState, LoggedOutViewAction>? = null,
+    val todoDetail: ChannelFeatureView<TodoDetailViewState, TodoDetailViewAction>? = null,
+    val todoList: ChannelFeatureView<TodoListViewState, TodoListViewAction>? = null
+)
+
+/**
+ * Swift가 보낸 메시지를 피처 뷰에 나눠 주고 액션을 `receive`로 돌려준다.
+ * Swift는 메인 스레드에서 받으므로 `onMain`이 그 스레드로 넘긴다(Android는 메인 Looper).
+ */
+class ChannelDispatcher(
+    private val views: ChannelFeatureViews,
+    private val receive: (String) -> Unit,
+    private val onMain: (() -> Unit) -> Unit = { it() },
+) {
+    private val features = HashMap<String, String>()
+
+    fun send(message: String) {
+        val json = JSONObject(message)
+        require(json.optInt("v") == 1) { "Unsupported channel message version: $message" }
+        val screenId = json.getString("screenId")
+        when (val op = json.getString("op")) {
+            "mount" -> mount(screenId, json.getString("feature"))
+            "render" -> render(screenId, json.getJSONObject("state"))
+            "unmount" -> unmount(screenId)
+            else -> error("Unsupported channel op '$op': $message")
+        }
+    }
+
+    private fun dispatch(screenId: String, action: JSONObject) {
+        val message = JSONObject().put("v", 1).put("op", "action").put("screenId", screenId).put("action", action)
+        onMain { receive(message.toString()) }
+    }
+
+    private fun mount(screenId: String, feature: String) {
+        features[screenId] = feature
+        when (feature) {
+            "LoggedIn" -> views.loggedIn?.mount(screenId) { dispatch(screenId, it.toJson()) }
+            "LoggedOut" -> views.loggedOut?.mount(screenId) { dispatch(screenId, it.toJson()) }
+            "TodoDetail" -> views.todoDetail?.mount(screenId) { dispatch(screenId, it.toJson()) }
+            "TodoList" -> views.todoList?.mount(screenId) { dispatch(screenId, it.toJson()) }
+            else -> error("Unknown channel feature: $feature")
+        }
+    }
+
+    private fun render(screenId: String, state: JSONObject) {
+        when (features[screenId]) {
+            "LoggedIn" -> views.loggedIn?.render(screenId, LoggedInViewState.fromJson(state))
+            "LoggedOut" -> views.loggedOut?.render(screenId, LoggedOutViewState.fromJson(state))
+            "TodoDetail" -> views.todoDetail?.render(screenId, TodoDetailViewState.fromJson(state))
+            "TodoList" -> views.todoList?.render(screenId, TodoListViewState.fromJson(state))
+            else -> Unit
+        }
+    }
+
+    private fun unmount(screenId: String) {
+        when (features.remove(screenId)) {
+            "LoggedIn" -> views.loggedIn?.unmount(screenId)
+            "LoggedOut" -> views.loggedOut?.unmount(screenId)
+            "TodoDetail" -> views.todoDetail?.unmount(screenId)
+            "TodoList" -> views.todoList?.unmount(screenId)
+            else -> Unit
+        }
+    }
+}
+
 private fun bridgeIsNull(value: Any?): Boolean = value == null || value == JSONObject.NULL
 
 /** JSON 정수를 범위 안의 `Long`으로 읽는다. 소수나 범위 밖이면 실패한다(손실 변환 금지). */

@@ -3,7 +3,8 @@
 /// 피처마다 다음을 만든다.
 /// - `encode<Feature>ViewState(_:) -> JSONValue`, `decode<Feature>ViewAction(_: JSONValue) throws`
 /// - 반대 방향 `decode<Feature>ViewState`, `encode<Feature>ViewAction`(호스트 흉내·픽스처 테스트용)
-/// - 화면별 문자열 채널용 `encode<Feature>ViewStateJSON(_:) -> String`, `decode<Feature>ViewActionJSON(_: String) throws`
+/// - 앱 채널용 `<Feature>ChannelFeature`(`RIBsChannel.ChannelFeature`)와 등록 테이블 `bridgeChannelFeatures()`
+/// - 문자열로 주고받는 호스트용 `encode<Feature>ViewStateJSON(_:) -> String`, `decode<Feature>ViewActionJSON(_: String) throws`
 public enum SwiftChannelGenerator {
     public static func generate(schema: BridgeSchema) -> String {
         var lines: [String] = []
@@ -12,8 +13,9 @@ public enum SwiftChannelGenerator {
         if needsFoundation {
             lines.append(foundationImport)
         }
-        // `Channel` 같은 계약 타입 이름과 겹치지 않도록 JSONValue 하나만 가져온다.
+        // `Channel` 같은 계약 타입 이름과 겹치지 않도록 필요한 두 타입만 가져온다.
         lines.append("import enum RIBsChannel.JSONValue")
+        lines.append("import protocol RIBsChannel.ChannelFeature")
         for mod in schema.importedModules where !foundationModules.contains(mod) || !needsFoundation {
             lines.append("import \(mod)")
         }
@@ -53,11 +55,6 @@ public enum SwiftChannelGenerator {
             lines.append("")
             emitEnumEncoder(fnName: "encode\(action)", swiftType: action, spec: actionSpec, schema: schema, access: "", forceTaggedObject: true, into: &lines)
             lines.append("")
-            lines.append("func encode\(state)JSON(_ value: \(state)) -> String {")
-            lines.append("    encode\(state)(value).serialized")
-            lines.append("}")
-            lines.append("")
-
             emitEnumDecoder(
                 fnName: "decode\(action)",
                 swiftType: action,
@@ -68,13 +65,39 @@ public enum SwiftChannelGenerator {
                 into: &lines
             )
             lines.append("")
+            lines.append("func encode\(state)JSON(_ value: \(state)) -> String {")
+            lines.append("    encode\(state)(value).serialized")
+            lines.append("}")
+            lines.append("")
             lines.append("func decode\(action)JSON(_ json: String) throws -> \(action) {")
             lines.append("    try decode\(action)(JSONValue.parse(json))")
             lines.append("}")
             lines.append("")
+            emitFeature(feature, into: &lines)
+            lines.append("")
         }
 
+        lines.append("/// 앱의 모든 채널 피처. 호스트가 아는 `feature` 이름과 같다.")
+        lines.append("func bridgeChannelFeatures() -> [any ChannelFeature.Type] {")
+        let names = schema.features.map { "\($0.featureName)ChannelFeature.self" }
+        lines.append("    [\(names.joined(separator: ", "))]")
+        lines.append("}")
+        lines.append("")
+
         return lines.joined(separator: "\n")
+    }
+
+    /// `channel.makeScreen(<Feature>ChannelFeature.self)`로 화면을 만든다.
+    private static func emitFeature(_ feature: FeatureSpec, into lines: inout [String]) {
+        let state = feature.stateTypeName
+        let action = feature.actionTypeName
+        lines.append("enum \(feature.featureName)ChannelFeature: ChannelFeature {")
+        lines.append("    static let name = \"\(feature.featureName)\"")
+        lines.append("")
+        lines.append("    static func encodeState(_ state: \(state)) -> JSONValue { encode\(state)(state) }")
+        lines.append("")
+        lines.append("    static func decodeAction(_ json: JSONValue) throws -> \(action) { try decode\(action)(json) }")
+        lines.append("}")
     }
 
     private static func declaration(_ access: String) -> String {

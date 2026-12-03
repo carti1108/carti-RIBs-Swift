@@ -102,3 +102,74 @@ export type SampleViewAction =
   | { kind: "browse"; value: Folder }
   | { kind: "fetched"; value: FetchResult }
   | { kind: "saved"; value: SaveResult };
+
+// 앱 채널(ADR-0037). Swift → 호스트 메시지.
+export type ChannelCoreMessage =
+  | { v: 1; op: "mount"; screenId: string; feature: ChannelFeatureName; parentId?: string | null; slot?: string | null }
+  | { v: 1; op: "render"; screenId: string; state: unknown }
+  | { v: 1; op: "unmount"; screenId: string }
+  | { v: 1; op: "request"; requestId: string; port: string; method: string; args: unknown };
+
+// 호스트 → Swift 메시지.
+export type ChannelHostMessage =
+  | { v: 1; op: "action"; screenId: string; action: unknown }
+  | { v: 1; op: "response"; requestId: string; result: unknown };
+
+export type ChannelFeatureName = "Sample";
+
+/** 피처 뷰. `mount`부터 `unmount`까지 같은 `screenId`로 `render`가 온다. */
+export interface ChannelFeatureView<State, Action> {
+  mount(screenId: string, dispatch: (action: Action) => void): void;
+  render(screenId: string, state: State): void;
+  unmount(screenId: string): void;
+}
+
+export type ChannelFeatureViews = {
+  Sample: ChannelFeatureView<SampleViewState, SampleViewAction>;
+};
+
+/**
+ * Swift가 부르는 `send(message)`를 받아 피처 뷰에 나눠 준다. 데모처럼 일부 피처만 둘 수 있다.
+ * `receive`는 액션 메시지를 Swift(`receiveChannelMessage`)로 넘긴다.
+ */
+export function createChannelDispatcher(
+  views: Partial<ChannelFeatureViews>,
+  receive: (message: string) => void,
+  onError: (message: string, detail: unknown) => void = console.error,
+): { send(message: string): void } {
+  const features = new Map<string, ChannelFeatureName>();
+  // 피처마다 State·Action이 달라 여기서는 타입을 지운다. 값은 Swift 생성 코덱이 만든 것이다.
+  const view = (feature: ChannelFeatureName) => views[feature] as ChannelFeatureView<unknown, unknown> | undefined;
+  return {
+    send(text: string): void {
+      const message = JSON.parse(text) as ChannelCoreMessage;
+      if (message.v !== 1) return onError("RIBsChannel: unsupported version", text);
+      switch (message.op) {
+        case "mount": {
+          const target = view(message.feature);
+          if (!target) return onError(`RIBsChannel: no view for ${message.feature}`, text);
+          const screenId = message.screenId;
+          features.set(screenId, message.feature);
+          target.mount(screenId, (action) => {
+            const reply: ChannelHostMessage = { v: 1, op: "action", screenId, action };
+            receive(JSON.stringify(reply));
+          });
+          return;
+        }
+        case "render": {
+          const feature = features.get(message.screenId);
+          if (feature) view(feature)?.render(message.screenId, message.state);
+          return;
+        }
+        case "unmount": {
+          const feature = features.get(message.screenId);
+          features.delete(message.screenId);
+          if (feature) view(feature)?.unmount(message.screenId);
+          return;
+        }
+        default:
+          return onError("RIBsChannel: unsupported message", text);
+      }
+    },
+  };
+}

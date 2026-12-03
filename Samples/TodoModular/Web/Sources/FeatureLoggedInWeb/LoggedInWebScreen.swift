@@ -1,22 +1,24 @@
 import FeatureLoggedInInterface
 import JavaScriptKit
 import RIBs
+import RIBsChannel
 import RIBsWeb
 import TodoWebSupport
 
-/// 로그인 피처의 웹 화면을 만든다. 자식 화면은 `content` 자리에만 넣어 자식 피처를 모른다. 화면을 그리는 JS 뷰는 조립 쪽이 `mount`에서 붙인다.
+/// 로그인 피처의 웹 화면을 만든다. 자식 화면은 `content` 자리에만 넣어 자식 피처를 모른다.
+/// 상태와 액션은 앱 채널로 오간다(ADR-0037). 채널 화면의 코덱은 조립 쪽이 `makeChannelScreen`으로 준다.
 @MainActor
 public final class LoggedInWebViewFactory: LoggedInViewFactory {
-    private let mount: @MainActor (LoggedInWebScreen) -> Void
+    public typealias ChannelScreenMaker = @MainActor () -> ChannelScreen<LoggedInViewState, LoggedInViewAction>
 
-    public init(mount: @escaping @MainActor (LoggedInWebScreen) -> Void) {
-        self.mount = mount
+    private let makeChannelScreen: ChannelScreenMaker
+
+    public init(makeChannelScreen: @escaping ChannelScreenMaker) {
+        self.makeChannelScreen = makeChannelScreen
     }
 
     public func makeLoggedInView() -> any LoggedInViewContract {
-        let screen = LoggedInWebScreen()
-        mount(screen)
-        return screen
+        LoggedInWebScreen(channelScreen: makeChannelScreen())
     }
 }
 
@@ -26,10 +28,19 @@ public final class LoggedInWebViewFactory: LoggedInViewFactory {
 /// 기록은 이 화면보다 오래 남는다(새로고침, 로그아웃 뒤 재로그인, 앞으로 가기). 그래서 "지금 상세의 항목인가"는
 /// `history.state`가 이 상세에 준 토큰과 같은지로만 판단한다. `history.back()`은 부르지 않는다. 비동기라 그 사이 열린 상세와 엇갈린다.
 @MainActor
-public final class LoggedInWebScreen: WebScreen<LoggedInViewState>, LoggedInViewContract {
+public final class LoggedInWebScreen: ChannelWebScreen<LoggedInViewState, LoggedInViewAction>, LoggedInViewContract {
     private static let tokenPrefix = "ribsDetail:"
+    /// JS 호스트가 `content` 자리를 찾는 이름.
+    public static let contentSlot = "content"
 
-    public weak var listener: (any LoggedInPresentableListener)?
+    public weak var listener: (any LoggedInPresentableListener)? {
+        didSet {
+            if listener != nil {
+                DOMBuilder.prepareChannelSlot(content, screenId: channelScreen.id, name: Self.contentSlot)
+            }
+            setActive(listener != nil)
+        }
+    }
     /// 자식 화면(할 일 목록·상세)이 들어갈 자리. JS 뷰가 원하는 위치에 넣는다.
     public let content: JSObject
     private let slot = WebScreenSlot()
@@ -40,10 +51,10 @@ public final class LoggedInWebScreen: WebScreen<LoggedInViewState>, LoggedInView
     private var detailToken: String?
     private var onPopState: JSClosure?
 
-    init() {
+    init(channelScreen: ChannelScreen<LoggedInViewState, LoggedInViewAction>) {
         content = DOMBuilder.element("div", id: "loggedInContent")
         renderer = SlotRenderer(slot: slot, container: content)
-        super.init(tag: "section", id: "loggedIn", initialState: LoggedInViewState(userName: ""))
+        super.init(tag: "section", id: "loggedIn", channelScreen: channelScreen)
         let onPopState = JSClosure { [weak self] _ in
             MainActor.assumeIsolated { self?.browserDidGoBack() }
             return .undefined
@@ -58,9 +69,7 @@ public final class LoggedInWebScreen: WebScreen<LoggedInViewState>, LoggedInView
         }
     }
 
-    public func render(_ state: LoggedInViewState) { setViewState(state) }
-
-    public func send(_ action: LoggedInViewAction) { listener?.handle(action) }
+    override public func handle(_ action: LoggedInViewAction) { listener?.handle(action) }
 
     public func showList(_ screen: any ViewControllable) {
         list = screen
@@ -89,7 +98,7 @@ public final class LoggedInWebScreen: WebScreen<LoggedInViewState>, LoggedInView
     private func browserDidGoBack() {
         guard detail != nil, Self.history.state.string != detailToken else { return }
         removeDetail()
-        send(.detailDismissedByUser)
+        listener?.handle(.detailDismissedByUser)
     }
 
     private func removeDetail() {

@@ -5,6 +5,7 @@ import FoundationEssentials
 import Foundation
 #endif
 import enum RIBsChannel.JSONValue
+import protocol RIBsChannel.ChannelFeature
 import BridgeGenSampleInterface
 
 enum BridgeJSONError: Error, Equatable {
@@ -584,10 +585,6 @@ func encodeSampleViewAction(_ value: SampleViewAction) -> JSONValue {
     }
 }
 
-func encodeSampleViewStateJSON(_ value: SampleViewState) -> String {
-    encodeSampleViewState(value).serialized
-}
-
 func decodeSampleViewAction(_ json: JSONValue) throws -> SampleViewAction {
     let map = try json.bridgeObject("SampleViewAction")
     let kind = try bridgeField(map, "kind").bridgeString()
@@ -663,6 +660,23 @@ func decodeSampleViewAction(_ json: JSONValue) throws -> SampleViewAction {
     }
 }
 
+func encodeSampleViewStateJSON(_ value: SampleViewState) -> String {
+    encodeSampleViewState(value).serialized
+}
+
 func decodeSampleViewActionJSON(_ json: String) throws -> SampleViewAction {
     try decodeSampleViewAction(JSONValue.parse(json))
+}
+
+enum SampleChannelFeature: ChannelFeature {
+    static let name = "Sample"
+
+    static func encodeState(_ state: SampleViewState) -> JSONValue { encodeSampleViewState(state) }
+
+    static func decodeAction(_ json: JSONValue) throws -> SampleViewAction { try decodeSampleViewAction(json) }
+}
+
+/// 앱의 모든 채널 피처. 호스트가 아는 `feature` 이름과 같다.
+func bridgeChannelFeatures() -> [any ChannelFeature.Type] {
+    [SampleChannelFeature.self]
 }
