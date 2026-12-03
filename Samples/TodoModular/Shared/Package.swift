@@ -45,7 +45,7 @@ let featureTargets =
     + feature("TodoDetail")
 
 /// 플랫폼(Tuist 등)이 모듈별로 받을 수 있도록 테스트가 아닌 타깃마다 제품을 둔다.
-let libraryNames = ["TodoCore", "TodoCoreTesting", "TodoData", "TodoAppRoot"]
+let libraryNames = ["TodoCore", "TodoCoreTesting", "TodoAppRoot"]
     + features.flatMap { ["Feature\($0)Interface", "Feature\($0)", "Feature\($0)Testing"] }
 
 let package = Package(
@@ -65,7 +65,18 @@ let package = Package(
             dependencies: ["TodoCore", .product(name: "RIBsChannel", package: "RIBs")],
             path: "Data/Sources"
         ),
-        .testTarget(name: "TodoDataTests", dependencies: ["TodoCore", "TodoCoreTesting", "TodoData"], path: "Data/Tests"),
+        // bridge-gen --swift-testing-out이 만든 셸 기능 기록기(ADR-0044). 생성 파일이 계약 파일의 import를 그대로 가져와 피처 Interface도 잇는다.
+        .target(
+            name: "TodoShellTesting",
+            dependencies: ["TodoCore", "TodoData", .product(name: "RIBsChannel", package: "RIBs")]
+                + features.map { Target.Dependency.target(name: "Feature\($0)Interface") },
+            path: "Data/Testing"
+        ),
+        .testTarget(
+            name: "TodoDataTests",
+            dependencies: ["TodoCore", "TodoCoreTesting", "TodoData", "TodoShellTesting"],
+            path: "Data/Tests"
+        ),
         .target(
             name: "TodoAppRoot",
             dependencies: [ribs, "TodoCore", "TodoData"] + features.flatMap {

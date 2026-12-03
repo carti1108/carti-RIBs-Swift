@@ -2,10 +2,11 @@ import Testing
 import TodoCore
 import TodoCoreTesting
 import TodoData
+import TodoShellTesting
 
 @MainActor
 struct RemoteTodoRepositoryTests {
-    private let transport = FakeHTTPTransport()
+    private let transport = HTTPTransportRecorder()
     private let repository: RemoteTodoRepository
 
     init() {
@@ -101,7 +102,7 @@ struct RemoteTodoRepositoryTests {
 
 @MainActor
 struct TodoAPIClientTests {
-    private let transport = FakeHTTPTransport()
+    private let transport = HTTPTransportRecorder()
 
     /// 클라이언트는 실패 이유를 구분해 던진다. 저장소가 이를 피처용 오류로 줄인다.
     @Test func reportsWhyItFailed() async {
