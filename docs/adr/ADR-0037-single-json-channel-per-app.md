@@ -1,5 +1,5 @@
 ### ADR-0037 Web·Android 호스트와 코어는 앱당 채널 하나로 JSON 메시지를 주고받는다
-- 상태: 채택
+- 상태: 채택 (임시 배치는 ADR-0041로 대체됨)
 - 날짜: 2026-12-01
 - 배경:
   - 지금 Web·Android 샘플은 화면마다 브리지를 따로 둔다. Web은 BridgeJS로 화면별 `@JS` 뷰 클래스(ADR-0022), Android는 화면별 swift-java 채널과 `AndroidScreenChannel`의 화면 switch를 쓴다. 화면이 늘면 FFI 표면과 손 연결 코드가 화면 수만큼 는다.

@@ -1,5 +1,5 @@
 ### ADR-0039 채널 화면은 생성된 피처 코덱으로 만들고, 셸 디스패처도 생성하며, 재진입한 액션은 큐로 순서를 지킨다
-- 상태: 채택
+- 상태: 채택 (결정 3·6은 ADR-0041로 대체됨)
 - 날짜: 2026-12-01
 - 배경:
   - #41에서 LoggedOut만 앱 채널로 옮겼다. 나머지 화면은 화면별 손 브리지(Web `ChannelViewBridge`·`ViewMounts`, Android `AndroidScreenChannel`·`nativeAttachScreen` 등)로 남아 있었다.
