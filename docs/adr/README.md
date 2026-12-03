@@ -44,3 +44,4 @@
 | [0040](ADR-0040-wire-neutral-type-rules.md) | wire 타입 규칙 보완: `kind` 이름, 중립 타입 이름, 제네릭 특수화 하나, 재귀, 셸 기능 결과 | 채택 |
 | [0041](ADR-0041-channel-screen-tree.md) | 채널 화면은 id 트리로 배치하고, 셸은 생성 스토어의 상태 트리 하나로 그린다 | 채택 |
 | [0042](ADR-0042-per-repo-wire-spec-and-versions.md) | wire 명세와 픽스처는 레포마다 따로 두고, 버전 번호가 같을 때만 호환을 약속한다 | 채택 |
+| [0043](ADR-0043-shell-capabilities-over-channel.md) | 셸 기능은 채널의 request·response로 부르고, 프록시와 셸 처리 인터페이스를 생성한다 | 채택 |
