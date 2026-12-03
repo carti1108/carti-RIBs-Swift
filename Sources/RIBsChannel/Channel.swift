@@ -43,8 +43,8 @@ protocol ChannelNode: AnyObject {
 
 /// 앱당 하나인 채널. 화면 id를 발급하고, 화면 id 트리를 관리하며, 들어온 메시지를 화면에 나눠 준다.
 ///
-/// 호스트는 받은 문자열을 메인 스레드에서 `receive(_:)`로 넘긴다. 지금은 `action`만 화면에 보내고,
-/// `response`는 셸 기능 프록시(#45)가 생기기 전까지 받을 곳이 없어 버린다.
+/// 호스트는 받은 문자열을 메인 스레드에서 `receive(_:)`로 넘긴다. `action`은 화면에 보내고,
+/// `response`는 기다리던 셸 기능 호출(`call(port:method:args:)`)에 돌려준다(ADR-0043).
 ///
 /// 화면 트리(#46): 화면은 활성(`setActive(true)`)이고 배치됐을(`placeAtRoot()`, `place(in:slot:)`) 때 `mount`한다.
 /// 부모 아래 배치한 화면은 부모가 올라가 있을 때만 올라가고, 부모가 내려가면 자식부터 깊은 순서로 내린다.
@@ -61,7 +61,7 @@ public final class Channel {
     /// 디코딩한 액션을 화면에 넘기는 일. 전달할 때 화면이 아직 올라가 있는지 다시 본다.
     typealias Delivery = () -> Void
 
-    private let host: any ChannelHost
+    let host: any ChannelHost
     private var nextScreenNumber = 1
     /// 만든 순서대로 둔 화면. 자식을 다시 올리는 순서가 된다.
     private var nodes: [WeakNode] = []
@@ -71,6 +71,9 @@ public final class Channel {
     private var pendingDeliveries: [Delivery] = []
     private var isDelivering = false
     private var pendingRenders: [(screenId: String, state: JSONValue)] = []
+    /// 응답을 기다리는 셸 기능 호출. 키는 요청 id다.
+    var pendingCalls: [String: CheckedContinuation<ShellCallResult, Never>] = [:]
+    var nextRequestNumber = 1
 
     public init(host: any ChannelHost) {
         self.host = host
@@ -113,8 +116,8 @@ public final class Channel {
             }
             pendingDeliveries.append(delivery)
             drainIfIdle()
-        case .response:
-            return
+        case let .response(requestId, result):
+            completeCall(requestId: requestId, result: ShellCallResult(wire: result))
         case .mount, .render, .unmount, .request:
             throw .unexpectedOp(message.op)
         }
