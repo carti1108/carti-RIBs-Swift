@@ -14,7 +14,8 @@
 {
   "version": 3,
   "features": [ /* 피처 */ ],
-  "types": [ /* 이름 있는 타입 */ ]
+  "types": [ /* 이름 있는 타입 */ ],
+  "shellCapabilities": [ /* 셸 기능. 없으면 필드를 뺀다 */ ]
 }
 ```
 
@@ -22,7 +23,8 @@
 |---|---|---|
 | `version` | 정수 | `3`. `--schema-in`은 다른 값을 오류로 본다 |
 | `features` | 배열 | 피처. 순서는 생성물 순서다 |
-| `types` | 배열 | 피처가 쓰는 이름 있는 struct·enum. 순서는 생성물 순서다 |
+| `types` | 배열 | 피처와 셸 기능이 쓰는 이름 있는 struct·enum. 순서는 생성물 순서다 |
+| `shellCapabilities` | 배열 | 선택. 코어가 `request`로 부르는 셸 기능([셸 기능](#셸-기능)). 없으면 셸 기능이 없다 |
 
 ## 피처
 
@@ -46,6 +48,26 @@
 | `slots` | 예 | 자식 화면을 둘 슬롯 이름. 자식이 없으면 `[]`(ADR-0041) |
 | `stateFields` | 예 | 상태의 필드([필드](#필드와-case)) |
 | `actions` | 예 | 액션의 case([필드와 case](#필드와-case)). wire에서는 연관값이 없어도 늘 `{"kind": …}` 객체다 |
+
+## 셸 기능
+
+```json
+{
+  "name": "HTTPTransport",
+  "methods": [
+    { "name": "send", "params": [{ "label": null, "name": "request", "type": { "named": "HTTPRequest" } }],
+      "returnType": { "named": "HTTPResponse" }, "errorType": "HTTPTransportError" }
+  ]
+}
+```
+
+| 필드 | 설명 |
+|---|---|
+| `name` | 셸 기능 이름. wire `request.port`에 쓰인다 |
+| `methods[].name` | 함수 이름. wire `request.method`에 쓰인다 |
+| `methods[].params` | 인자([필드와 case](#필드와-case)의 인자와 같다). `name`이 `request.args`의 키다 |
+| `methods[].returnType` | 반환 타입. 없으면 `null`이고 `success`에 `value`가 없다 |
+| `methods[].errorType` | 오류 타입 이름. `types`의 enum이어야 한다. `failure.error`에서는 늘 `{"kind": …}` 객체다 |
 
 ## 이름 있는 타입
 
