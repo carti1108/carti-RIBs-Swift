@@ -5,11 +5,10 @@ import PackageDescription
 //   TodoWebSupport     DOM 화면 기반 클래스, 루트 화면, 자리표시 화면
 //   FeatureXxxWeb      피처의 웹 화면(뷰 계약 구현)과 뷰 팩토리. 자기 Interface만 안다. (iOS의 FeatureXxxUI)
 //   TodoModularWeb     BridgeJS가 JS로 내보내는 층, 전체 앱과 피처별 데모 조립
-// `@JS` 선언은 TodoModularWeb 한 타깃에만 둔다. Android가 swift-java 층을 TodoModularBridge 하나에 두는 것과 같다.
+// `@JS` 선언은 TodoModularWeb 한 타깃에만 둔다. Android가 JNI 함수를 TodoModularBridge 하나에 두는 것과 같다.
 // 빌드: swift package --swift-sdk <wasm SDK> js (README 참고)
 
 let ribs: Target.Dependency = .product(name: "RIBs", package: "RIBs")
-let ribsWeb: Target.Dependency = .product(name: "RIBsWeb", package: "RIBs")
 let ribsChannel: Target.Dependency = .product(name: "RIBsChannel", package: "RIBs")
 let javaScriptKit: Target.Dependency = .product(name: "JavaScriptKit", package: "JavaScriptKit")
 let features = ["LoggedOut", "LoggedIn", "TodoList", "TodoDetail"]
@@ -19,7 +18,7 @@ func shared(_ name: String) -> Target.Dependency { .product(name: name, package:
 let featureTargets: [Target] = features.map { name in
     .target(
         name: "Feature\(name)Web",
-        dependencies: [ribs, ribsWeb, ribsChannel, javaScriptKit, "TodoWebSupport", shared("TodoCore"), shared("Feature\(name)Interface")]
+        dependencies: [ribs, ribsChannel, javaScriptKit, "TodoWebSupport", shared("TodoCore"), shared("Feature\(name)Interface")]
     )
 }
 
@@ -32,11 +31,11 @@ let package = Package(
         .package(url: "https://github.com/swiftwasm/JavaScriptKit.git", exact: "0.63.0"),
     ],
     targets: [
-        .target(name: "TodoWebSupport", dependencies: [ribs, ribsWeb, ribsChannel, javaScriptKit]),
+        .target(name: "TodoWebSupport", dependencies: [ribs, ribsChannel, javaScriptKit]),
         .executableTarget(
             name: "TodoModularWeb",
             dependencies: [
-                ribs, ribsWeb, ribsChannel, javaScriptKit, "TodoWebSupport",
+                ribs, ribsChannel, javaScriptKit, "TodoWebSupport",
                 .product(name: "JavaScriptEventLoop", package: "JavaScriptKit"),
                 shared("TodoCore"), shared("TodoCoreTesting"), shared("TodoData"), shared("TodoAppRoot"),
             ] + features.flatMap { name -> [Target.Dependency] in

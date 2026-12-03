@@ -11,7 +11,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 API_DIR="$ROOT/api"
-MACOS_MODULES=(RIBs RIBsSwiftUI RIBsWeb RIBsAndroid RIBsChannel)
+MACOS_MODULES=(RIBs RIBsSwiftUI RIBsAndroid RIBsChannel)
 IOS_MODULES=(RIBsUIKit)
 MACOS_TARGET="arm64-apple-macosx14.0"
 IOS_TARGET="arm64-apple-ios17.0-simulator"
@@ -107,7 +107,7 @@ done
 if [[ -n "$baseline" ]]; then
     echo "==> swift package diagnose-api-breaking-changes $baseline"
     swift package diagnose-api-breaking-changes "$baseline" \
-        --products RIBs RIBsSwiftUI RIBsUIKit RIBsWeb RIBsAndroid || failed=1
+        --products RIBs RIBsSwiftUI RIBsUIKit RIBsAndroid || failed=1
 fi
 
 if [[ "$failed" -ne 0 ]]; then

@@ -7,8 +7,7 @@ import RIBsAndroid
 import RIBsChannel
 
 // Kotlin `com.carti.ribs.samples.todomodular.core.SwiftBridge`(`:bridge` 모듈)와 짝을 이루는 손으로 쓴 JNI 표면(ADR-0010).
-// 피처 화면의 상태와 입력은 앱 채널(`nativeChannelReceive`/`onChannelMessage`, ADR-0037)로,
-// HTTP 전송은 swift-java가 만든 핸들(`*Handle.swift`, ADR-0021)로 오간다.
+// 피처 화면의 상태와 입력, HTTP 요청·응답은 모두 앱 채널(`nativeChannelReceive`/`onChannelMessage`, ADR-0037, ADR-0043)로 오간다.
 // 문자열은 모두 UTF-8 byte[]로 주고받는다. JNI의 NewStringUTF는 "수정된 UTF-8"이라 이모지 같은 보조 평면 문자가 깨진다.
 // 모든 진입점은 Android 메인 스레드에서 불린다고 가정하고 `MainActor.assumeIsolated`로 확인한다.
 

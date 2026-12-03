@@ -33,3 +33,17 @@ public final class HostRootScreen: ViewControllable {
         label.textContent = .string(event)
     }
 }
+
+/// 루트 화면을 받는 `ViewHost`. 화면은 채널 화면 트리로 그리므로(ADR-0041) DOM에 붙일 것이 없고, 루트 화면만 들고 있는다.
+@MainActor
+public final class HostRootViewHost: ViewHost {
+    public private(set) var root: HostRootScreen?
+
+    public init() {}
+
+    public func show(_ view: HostRootScreen) { root = view }
+
+    public func hide(_ view: HostRootScreen) {
+        if root === view { root = nil }
+    }
+}

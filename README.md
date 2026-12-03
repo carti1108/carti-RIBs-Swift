@@ -42,19 +42,12 @@ scripts/check-api.sh   # 공개 API 덤프 비교(macOS)
 
 ## 샘플
 
-같은 `LoginShared` RIB 트리(로그인 → 할 일 목록 → 상세)를 세 플랫폼에서 그립니다.
+| 샘플 | 위치 | 플랫폼 | 셸 경계 |
+|---|---|---|---|
+| Login | [Samples/iOSLogin](Samples/iOSLogin/README.md) | iOS (SwiftUI) | 직접 호출(`LoginShared` 트리를 Swift 타입으로) |
+| µFeature (TodoModular) | [Samples/TodoModular](Samples/TodoModular/README.md) | [iOS](Samples/TodoModular/iOS/README.md), [웹](Samples/TodoModular/Web/README.md), [Android](Samples/TodoModular/Android/README.md) | iOS는 직접 호출, 웹·Android는 앱 채널 |
 
-| 플랫폼 | 위치 | 어댑터 |
-|---|---|---|
-| iOS (SwiftUI) | [Samples/iOSLogin](Samples/iOSLogin/README.md) | `RIBsSwiftUI` |
-| 웹 (Wasm) | [Samples/WebLogin](Samples/WebLogin/README.md) | `RIBsWeb` |
-| Android (Compose) | [Samples/AndroidLogin](Samples/AndroidLogin/README.md) | `RIBsAndroid` |
-
-피처마다 Interface·Impl·Testing 모듈로 나누고 HTTP로 할 일 API를 부르는 큰 샘플도 있습니다.
-
-| 샘플 | 위치 | 플랫폼 |
-|---|---|---|
-| µFeature (TodoModular) | [Samples/TodoModular](Samples/TodoModular/README.md) | [iOS](Samples/TodoModular/iOS/README.md), [웹](Samples/TodoModular/Web/README.md), [Android](Samples/TodoModular/Android/README.md) |
+Login은 로그인 → 할 일 목록 → 상세 흐름을 가장 작게 보여 줍니다. TodoModular는 같은 흐름을 피처마다 Interface·Impl·Testing 모듈로 나누고 HTTP로 할 일 API를 부릅니다.
 
 실행 방법과 구조는 각 샘플의 README에 있습니다. CI가 무엇을 검사하는지는 [빌드 문서](docs/building.md#ci)에 있습니다.
 

@@ -20,7 +20,16 @@
 
 ## 요구 사항
 
-swift.org 툴체인 6.4.2, Swift SDK `swift-6.4.2-RELEASE_android`(NDK r30에 연결), Android SDK(API 37), JDK 21. 준비 방법은 [AndroidLogin README](../../AndroidLogin/README.md#요구-사항)와 같습니다. macOS와 Linux에서 확인했습니다. swift-java를 쓰지 않게 된 뒤로 Windows 호스트에서는 확인하지 않았습니다.
+swift.org 툴체인 6.4.2, Swift SDK `swift-6.4.2-RELEASE_android`(NDK r30에 연결), Android SDK(API 37), JDK 21(Android Studio JBR). macOS와 Linux에서 확인했습니다. swift-java를 쓰지 않게 된 뒤로 Windows 호스트에서는 확인하지 않았습니다.
+
+Swift SDK는 툴체인으로 설치한 뒤 번들 안의 스크립트로 NDK에 연결합니다.
+
+```sh
+swift sdk install https://download.swift.org/swift-6.4.2-release/android-sdk/swift-6.4.2-RELEASE/swift-6.4.2-RELEASE_android.artifactbundle.tar.gz \
+  --checksum 4d6ad63ea74becd58e123ff58b1b48c3be5ec0db0dff0ea5abe37ac007dd3233
+ANDROID_NDK_HOME=~/Library/Android/android-ndk-r30 \
+  ~/Library/org.swift.swiftpm/swift-sdks/swift-6.4.2-RELEASE_android.artifactbundle/swift-android/scripts/setup-android-sdk.sh
+```
 
 ## 빌드와 실행
 
@@ -34,7 +43,11 @@ cd Samples/TodoModular/Android
 ./gradlew :feature:todolist:demo:installDebug                    # 피처 데모 앱 설치
 ```
 
-- Gradle 설정(`SWIFT_CLI`, `SWIFT_ANDROID_API`, `-PswiftAbis`)은 AndroidLogin과 같습니다([설명](../../AndroidLogin/README.md#gradle-설정)).
+- Gradle 설정
+  - `SWIFT_CLI`: swift 경로. 기본값은 위 툴체인, 없으면 PATH의 `swift`
+  - `SWIFT_ANDROID_API`: 기본 28, `minSdk`와 같음
+  - `-PswiftAbis=arm64-v8a,x86_64`: 기본 arm64-v8a
+  - `SWIFT_EXEC`는 설정하지 않습니다. SwiftPM이 `swiftc` 경로로 읽어서, `swift`를 넣으면 manifest 컴파일이 깨집니다.
 - 계측 테스트는 `HttpURLConnection` 전송을 기기 안의 로컬 서버로 확인합니다. UI 테스트는 두지 않습니다.
 
 ## 인텐트 값

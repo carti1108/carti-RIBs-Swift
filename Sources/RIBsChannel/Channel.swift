@@ -1,4 +1,4 @@
-/// 코어 → 호스트 방향의 문자열 전송. 앱이 FFI(BridgeJS `@JS`, swift-java export)로 구현한다(ADR-0037).
+/// 코어 → 호스트 방향의 문자열 전송. 앱이 FFI(BridgeJS `@JS`, JNI 함수)로 구현한다(ADR-0037).
 @MainActor
 public protocol ChannelHost: AnyObject {
     func send(_ message: String)

@@ -4,7 +4,7 @@ plugins {
 }
 
 // Swift 라이브러리(libTodoModularBridge.so)를 빌드해 이 모듈의 jniLibs로 싣는다(ADR-0010, ADR-0021).
-// 설정은 AndroidLogin 샘플과 같다: SWIFT_CLI(swift 실행 파일), SWIFT_ANDROID_API(트리플의 API 수준), -PswiftAbis.
+// 설정: SWIFT_CLI(swift 실행 파일), SWIFT_ANDROID_API(트리플의 API 수준), -PswiftAbis.
 // SWIFT_EXEC는 쓰지 않는다. SwiftPM이 그 이름을 swiftc 경로로 읽어서, swift를 넣으면 manifest 컴파일이 깨진다.
 val swiftExecutable: String = System.getenv("SWIFT_CLI")
     ?: "${System.getProperty("user.home")}/Library/Developer/Toolchains/swift-6.4.2-RELEASE.xctoolchain/usr/bin/swift"
@@ -29,7 +29,7 @@ val swiftAbis = mapOf(
     "arm64-v8a" to ("aarch64" to "aarch64-linux-android"),
     "x86_64" to ("x86_64" to "x86_64-linux-android"),
 )
-// Swift 런타임은 SDK의 .so로 함께 넣는다(ADR-0021). 목록은 AndroidLogin과 같다.
+// Swift 런타임은 SDK의 .so로 함께 넣는다(ADR-0021).
 val swiftRuntimeLibs = listOf(
     "libswiftCore.so", "libswift_Concurrency.so", "libswift_StringProcessing.so", "libswift_RegexParser.so",
     "libswift_Builtin_float.so", "libswift_math.so", "libswiftAndroid.so", "libswiftObservation.so",
