@@ -50,12 +50,25 @@ public enum SchemaInput {
         let features = try array(map["features"], path: "features").enumerated().map { idx, value throws(SchemaInputError) in
             try reader.feature(value, path: "features[\(idx)]")
         }
+        // 선택 필드다(ADR-0043). 없으면 셸 기능이 없다.
+        let shellObjects = map["shellCapabilities"] == nil ? [] : try array(map["shellCapabilities"], path: "shellCapabilities")
+        var shellCapabilities: [ShellCapabilitySpec] = []
+        for (idx, value) in shellObjects.enumerated() {
+            let capability = try reader.shellCapability(value, path: "shellCapabilities[\(idx)]")
+            for (methodIdx, method) in capability.methods.enumerated() {
+                guard case .enum? = namedTypes[method.errorType] else {
+                    throw .invalid(path: "shellCapabilities[\(idx)].methods[\(methodIdx)].errorType", reason: "'\(method.errorType)'이 types의 enum이 아닙니다")
+                }
+            }
+            shellCapabilities.append(capability)
+        }
         return BridgeSchema(
             features: features,
             namedTypes: namedTypes,
             orderedTypeNames: orderedTypeNames,
             importedModules: [],
-            typeMappings: typeMap.filter { reader.usedMappings.contains($0.key) }
+            typeMappings: typeMap.filter { reader.usedMappings.contains($0.key) },
+            shellCapabilities: shellCapabilities
         )
     }
 
@@ -108,23 +121,47 @@ public enum SchemaInput {
             return result
         }
 
+        mutating func shellCapability(_ value: JSONValue, path: String) throws(SchemaInputError) -> ShellCapabilitySpec {
+            let map = try object(value, path: path)
+            var methods: [ShellMethodSpec] = []
+            for (idx, item) in try array(map["methods"], path: "\(path).methods").enumerated() {
+                let itemPath = "\(path).methods[\(idx)]"
+                let methodMap = try object(item, path: itemPath)
+                let returnType: BridgeType? = switch methodMap["returnType"] {
+                case nil, .null?: nil
+                case let value?: try type(value, path: "\(itemPath).returnType")
+                }
+                methods.append(ShellMethodSpec(
+                    name: try string(methodMap["name"], path: "\(itemPath).name"),
+                    params: try params(methodMap["params"], path: "\(itemPath).params"),
+                    returnType: returnType,
+                    errorType: try string(methodMap["errorType"], path: "\(itemPath).errorType")
+                ))
+            }
+            return ShellCapabilitySpec(name: try string(map["name"], path: "\(path).name"), methods: methods)
+        }
+
+        mutating func params(_ value: JSONValue?, path: String) throws(SchemaInputError) -> [EnumParam] {
+            var params: [EnumParam] = []
+            for (paramIdx, param) in try array(value, path: path).enumerated() {
+                let paramPath = "\(path)[\(paramIdx)]"
+                let paramMap = try object(param, path: paramPath)
+                let name = try string(paramMap["name"], path: "\(paramPath).name")
+                // label 키가 없으면(Kotlin 코어) 이름을 쓴다. null은 Swift의 이름 없는 연관값이다.
+                let label = paramMap.keys.contains("label") ? try optionalString(paramMap["label"], path: "\(paramPath).label") : name
+                params.append(EnumParam(label: label, name: name, type: try type(paramMap["type"], path: "\(paramPath).type")))
+            }
+            return params
+        }
+
         mutating func cases(_ value: JSONValue?, path: String) throws(SchemaInputError) -> [EnumCaseSpec] {
             var result: [EnumCaseSpec] = []
             for (idx, item) in try array(value, path: path).enumerated() {
                 let itemPath = "\(path)[\(idx)]"
                 let map = try object(item, path: itemPath)
-                var params: [EnumParam] = []
-                for (paramIdx, param) in try array(map["params"], path: "\(itemPath).params").enumerated() {
-                    let paramPath = "\(itemPath).params[\(paramIdx)]"
-                    let paramMap = try object(param, path: paramPath)
-                    let name = try string(paramMap["name"], path: "\(paramPath).name")
-                    // label 키가 없으면(Kotlin 코어) 이름을 쓴다. null은 Swift의 이름 없는 연관값이다.
-                    let label = paramMap.keys.contains("label") ? try optionalString(paramMap["label"], path: "\(paramPath).label") : name
-                    params.append(EnumParam(label: label, name: name, type: try type(paramMap["type"], path: "\(paramPath).type")))
-                }
                 result.append(EnumCaseSpec(
                     name: try string(map["name"], path: "\(itemPath).name"),
-                    params: params,
+                    params: try params(map["params"], path: "\(itemPath).params"),
                     rawValue: try optionalString(map["rawValue"], path: "\(itemPath).rawValue")
                 ))
             }

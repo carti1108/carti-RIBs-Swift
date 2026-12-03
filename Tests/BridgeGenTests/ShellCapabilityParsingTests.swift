@@ -50,6 +50,26 @@ struct ShellCapabilityParsingTests {
         #expect(!parsed.importedModules.contains("RIBsChannel"))
     }
 
+    @Test func 오류가단순enum인셸기능이있을때_TS를만들면_kind객체꼴의Failure타입을쓰는지() throws {
+        // given
+        let model = """
+        public struct Clip { public var text: String }
+        \(errorDeclaration)
+        @MainActor public protocol Clipboard: ShellProvided {
+            func read() async throws(ClipError) -> Clip?
+        }
+        """
+
+        // when
+        let ts = TypeScriptGenerator.generate(schema: try schema(model))
+
+        // then
+        #expect(ts.contains("export type ClipError = \"denied\" | \"cancelled\";"))
+        #expect(ts.contains("export type ClipErrorFailure =\n  | { kind: \"denied\" }\n  | { kind: \"cancelled\" };"))
+        #expect(ts.contains("  read(): Promise<ShellResult<Clip | null, ClipErrorFailure>>;"))
+        #expect(ts.contains("  Clipboard?: ClipboardShell;"))
+    }
+
     @Test(arguments: [
         "func read() async -> String",
         "func read() async throws -> String",

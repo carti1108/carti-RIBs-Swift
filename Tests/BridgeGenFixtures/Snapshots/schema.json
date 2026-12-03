@@ -172,5 +172,15 @@
         { "name": "cancelled", "params": [] }
       ]
     }
+  ],
+  "shellCapabilities": [
+    {
+      "name": "SampleStorage",
+      "methods": [
+        { "name": "load", "params": [{ "label": "key", "name": "key", "type": { "primitive": "string" } }], "returnType": { "optional": { "named": "Tag" } }, "errorType": "SampleShellError" },
+        { "name": "save", "params": [{ "label": null, "name": "tag", "type": { "named": "Tag" } }, { "label": "under", "name": "key", "type": { "primitive": "string" } }], "returnType": null, "errorType": "SampleShellError" },
+        { "name": "count", "params": [], "returnType": { "primitive": "int64" }, "errorType": "SampleShellError" }
+      ]
+    }
   ]
 }

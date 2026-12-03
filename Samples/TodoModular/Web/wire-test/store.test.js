@@ -96,3 +96,68 @@ test("구독중일때_메시지를반영하면_반영한뒤에알리고내려간
   // then
   assert.deepEqual(seen, [null, { title: "a" }, null]);
 });
+
+// 셸 기능 요청(#45, ADR-0043)
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+test("셸기능처리가있을때_request가오면_인자를넘기고결과를response로돌려주는지", async () => {
+  // given
+  const received = [];
+  const calls = [];
+  const shell = {
+    SampleStorage: {
+      save: async (tag, key) => {
+        calls.push([tag, key]);
+        return { kind: "success" };
+      },
+      load: async () => ({ kind: "failure", error: { kind: "denied" } }),
+    },
+  };
+  const store = createChannelStore((m) => received.push(JSON.parse(m)), () => {}, shell);
+  let notified = 0;
+  store.subscribe(() => notified++);
+
+  // when
+  store.send(message("request", { requestId: "r1", port: "SampleStorage", method: "save", args: { tag: { name: "swift", color: 3 }, key: "pin" } }));
+  store.send(message("request", { requestId: "r2", port: "SampleStorage", method: "load", args: { key: "pin" } }));
+  await flush();
+
+  // then
+  assert.deepEqual(calls, [[{ name: "swift", color: 3 }, "pin"]]);
+  assert.deepEqual(received, [
+    { v: 1, op: "response", requestId: "r1", result: { kind: "success" } },
+    { v: 1, op: "response", requestId: "r2", result: { kind: "failure", error: { kind: "denied" } } },
+  ]);
+  assert.equal(notified, 0);
+});
+
+test("처리할곳이없거나처리가실패할때_request가오면_transport로답하는지", async () => {
+  // given
+  const received = [];
+  const shell = {
+    SampleStorage: {
+      count: () => {
+        throw new Error("boom");
+      },
+      load: async () => {
+        throw new Error("offline");
+      },
+    },
+  };
+  const store = createChannelStore((m) => received.push(JSON.parse(m)), () => {}, shell);
+  const bare = createChannelStore((m) => received.push(JSON.parse(m)));
+
+  // when
+  store.send(message("request", { requestId: "r1", port: "SampleStorage", method: "count", args: {} }));
+  store.send(message("request", { requestId: "r2", port: "SampleStorage", method: "load", args: { key: "pin" } }));
+  store.send(message("request", { requestId: "r3", port: "SampleStorage", method: "nope", args: {} }));
+  bare.send(message("request", { requestId: "r4", port: "SampleStorage", method: "count", args: {} }));
+  await flush();
+
+  // then
+  assert.deepEqual(
+    received.map((m) => [m.requestId, m.result.kind]).sort(),
+    [["r1", "transport"], ["r2", "transport"], ["r3", "transport"], ["r4", "transport"]],
+  );
+  assert.match(received.find((m) => m.requestId === "r1").result.message, /boom/);
+});

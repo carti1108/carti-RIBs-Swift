@@ -118,6 +118,25 @@ struct SchemaInputTests {
         }
     }
 
+    @Test func 셸기능오류타입이struct일때_읽으면_어느자리인지담은오류인지() {
+        // given
+        let text = minimalSchema(
+            action: #"{ "name": "close", "params": [] }"#,
+            types: #"{ "name": "ClipError", "kind": "struct", "fields": [] }"#
+        ).replacingOccurrences(of: "\n}", with: """
+        ,
+          "shellCapabilities": [
+            { "name": "Clipboard", "methods": [{ "name": "read", "params": [], "returnType": null, "errorType": "ClipError" }] }
+          ]
+        }
+        """)
+
+        // when / then
+        #expect(throws: SchemaInputError.invalid(path: "shellCapabilities[0].methods[0].errorType", reason: "'ClipError'이 types의 enum이 아닙니다")) {
+            try SchemaInput.read(text)
+        }
+    }
+
     @Test func 매핑타입이있을때_typeMap을함께주면_그항목을쓰는지() throws {
         // given
         let text = minimalSchema(action: """
