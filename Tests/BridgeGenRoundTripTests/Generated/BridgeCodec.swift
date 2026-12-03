@@ -6,6 +6,8 @@ import Foundation
 #endif
 import enum RIBsChannel.JSONValue
 import protocol RIBsChannel.ChannelFeature
+import enum RIBsChannel.ShellCallResult
+import protocol RIBsChannel.ShellCallError
 import BridgeGenSampleInterface
 
 enum BridgeJSONError: Error, Equatable {
@@ -425,6 +427,32 @@ private func decodeSaveResult(_ json: JSONValue) throws -> SaveResult {
     }
 }
 
+private func encodeSampleShellError(_ value: SampleShellError) -> JSONValue {
+    switch value {
+    case .denied: return .object(["kind": .string("denied")])
+    case .offline(let reason):
+        return .object([
+            "kind": .string("offline"),
+            "reason": .string(reason),
+        ])
+    case .cancelled: return .object(["kind": .string("cancelled")])
+    }
+}
+
+private func decodeSampleShellError(_ json: JSONValue) throws -> SampleShellError {
+    let map = try json.bridgeObject("SampleShellError")
+    let kind = try bridgeField(map, "kind").bridgeString()
+    switch kind {
+    case "denied": return .denied
+    case "offline":
+        return .offline(
+            reason: try (try bridgeField(map, "reason")).bridgeString()
+        )
+    case "cancelled": return .cancelled
+    default: throw BridgeJSONError.unknownCase(kind)
+    }
+}
+
 func encodeSampleViewState(_ value: SampleViewState) -> JSONValue {
     .object([
         "tiny": .number(String(value.tiny)),
@@ -674,6 +702,78 @@ enum SampleChannelFeature: ChannelFeature {
     static func encodeState(_ state: SampleViewState) -> JSONValue { encodeSampleViewState(state) }
 
     static func decodeAction(_ json: JSONValue) throws -> SampleViewAction { try decodeSampleViewAction(json) }
+}
+
+/// 셸 기능 결과에서 성공 값을 꺼낸다. 반환 타입이 없으면 `.null`이다. 실패·전송 오류·취소는 오류 타입 `E`로 던진다.
+fileprivate func bridgeShellValue<E: ShellCallError>(
+    _ result: ShellCallResult,
+    decodeError: (JSONValue) throws -> E
+) throws(E) -> JSONValue {
+    switch result {
+    case .success(let value):
+        return value ?? .null
+    case .failure(let error):
+        let decoded: E
+        do {
+            decoded = try decodeError(error)
+        } catch {
+            throw E.transport("undecodable shell error: \(error)")
+        }
+        throw decoded
+    case .transport(let message):
+        throw E.transport(message)
+    case .cancelled:
+        throw E.cancelled
+    }
+}
+
+private func decodeShellFailureSampleShellError(_ json: JSONValue) throws -> SampleShellError {
+    let map = try json.bridgeObject("SampleShellError")
+    let kind = try bridgeField(map, "kind").bridgeString()
+    switch kind {
+    case "denied": return .denied
+    case "offline":
+        return .offline(
+            reason: try (try bridgeField(map, "reason")).bridgeString()
+        )
+    case "cancelled": return .cancelled
+    default: throw BridgeJSONError.unknownCase(kind)
+    }
+}
+
+/// `SampleStorage`을 채널의 `request`·`response`로 부른다. `call`에는 보통 `channel.call`을 넘긴다.
+@MainActor
+final class SampleStorageChannelProxy: SampleStorage {
+    private let call: @MainActor (_ port: String, _ method: String, _ args: JSONValue) async -> ShellCallResult
+
+    init(call: @escaping @MainActor (_ port: String, _ method: String, _ args: JSONValue) async -> ShellCallResult) {
+        self.call = call
+    }
+
+    func load(key: String) async throws(SampleShellError) -> Tag? {
+        let result = await call("SampleStorage", "load", .object(["key": .string(key)]))
+        let value = try bridgeShellValue(result, decodeError: decodeShellFailureSampleShellError)
+        do {
+            return try value.bridgeNonNull.map { item in try decodeTag(item) }
+        } catch {
+            throw .transport("undecodable shell result: \(error)")
+        }
+    }
+
+    func save(_ tag: Tag, under key: String) async throws(SampleShellError) {
+        let result = await call("SampleStorage", "save", .object(["tag": encodeTag(tag), "key": .string(key)]))
+        _ = try bridgeShellValue(result, decodeError: decodeShellFailureSampleShellError)
+    }
+
+    func count() async throws(SampleShellError) -> Int64 {
+        let result = await call("SampleStorage", "count", .object([:]))
+        let value = try bridgeShellValue(result, decodeError: decodeShellFailureSampleShellError)
+        do {
+            return try value.bridgeIntegerString(Int64.self)
+        } catch {
+            throw .transport("undecodable shell result: \(error)")
+        }
+    }
 }
 
 /// 앱의 모든 채널 피처. 호스트가 아는 `feature` 이름과 같다.

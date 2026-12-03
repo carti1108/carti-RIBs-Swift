@@ -60,7 +60,11 @@ let package = Package(
         .target(name: "TodoCoreTesting", dependencies: [ribs, "TodoCore"], path: "Core/Testing"),
         .testTarget(name: "TodoCoreTests", dependencies: ["TodoCore", "TodoCoreTesting"], path: "Core/Tests"),
         // 데이터 계층(ADR-0032). 이 타깃만 FoundationEssentials를 쓴다. 피처는 TodoCore의 `TodoRepository`만 안다.
-        .target(name: "TodoData", dependencies: ["TodoCore"], path: "Data/Sources"),
+        .target(
+            name: "TodoData",
+            dependencies: ["TodoCore", .product(name: "RIBsChannel", package: "RIBs")],
+            path: "Data/Sources"
+        ),
         .testTarget(name: "TodoDataTests", dependencies: ["TodoCore", "TodoCoreTesting", "TodoData"], path: "Data/Tests"),
         .target(
             name: "TodoAppRoot",

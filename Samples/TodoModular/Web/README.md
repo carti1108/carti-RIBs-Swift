@@ -33,7 +33,7 @@ npm run build                                         # 타입 검사 뒤 dist/�
 npm run test:wire                                     # 생성 스토어·코덱 wire 테스트(node)
 ```
 
-할 일 목록은 `fetch`로 같은 출처의 `/api/todos`에서 읽습니다(ADR-0033). 개발 서버와 빌드 결과에서는 정적 JSON `public/api/todos`가 응답합니다.
+할 일 목록은 같은 출처의 `/api/todos`에서 읽습니다(ADR-0033). Swift가 앱 채널로 요청하고 `support/fetch-transport.ts`가 `fetch`로 보냅니다(ADR-0043). 개발 서버와 빌드 결과에서는 정적 JSON `public/api/todos`가 응답합니다.
 
 Wasm을 먼저 빌드해야 합니다. 타입 검사가 `.build` 안의 `bridge-js.d.ts`를 읽습니다. Swift 쪽을 고치면 `swift package ... js`를 다시 돌립니다.
 

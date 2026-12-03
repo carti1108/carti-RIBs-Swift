@@ -53,11 +53,12 @@ public enum TypeScriptGenerator {
             lines.append("")
         }
 
+        lines.append(contentsOf: TypeScriptShellGenerator.lines(schema: schema))
         lines.append(contentsOf: ChannelStoreGenerator.typeScript(schema: schema))
         return lines.joined(separator: "\n")
     }
 
-    private static func tsCaseUnion(_ c: EnumCaseSpec, schema: BridgeSchema) -> String {
+    static func tsCaseUnion(_ c: EnumCaseSpec, schema: BridgeSchema) -> String {
         if c.params.isEmpty {
             return "{ kind: \"\(c.name)\" }"
         }
@@ -67,7 +68,7 @@ public enum TypeScriptGenerator {
         return "{ kind: \"\(c.name)\"; \(fields) }"
     }
 
-    private static func tsType(_ type: BridgeType, schema: BridgeSchema) -> String {
+    static func tsType(_ type: BridgeType, schema: BridgeSchema) -> String {
         switch type {
         case .primitive(.bool): return "boolean"
         // Date는 epoch 밀리초 숫자다.
@@ -120,6 +121,10 @@ public enum TypeScriptGenerator {
             feature.stateFields.forEach { visit($0.type) }
             feature.actions.forEach { $0.params.forEach { visit($0.type) } }
         }
+        for method in schema.shellCapabilities.flatMap(\.methods) {
+            method.params.forEach { visit($0.type) }
+            method.returnType.map(visit)
+        }
         for spec in schema.namedTypes.values {
             switch spec {
             case .struct(let s): s.fields.forEach { visit($0.type) }
@@ -134,7 +139,7 @@ public enum TypeScriptGenerator {
         type.contains(" | ") ? "(\(type))" : type
     }
 
-    private static func tsTypeName(for fullName: String) -> String {
+    static func tsTypeName(for fullName: String) -> String {
         fullName.split(separator: ".").map(String.init).joined()
     }
 }

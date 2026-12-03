@@ -131,4 +131,64 @@ class ChannelStoreTest {
         // then
         assertEquals(listOf(null, state.getString("title"), null), seen)
     }
+    /** 셸 기능 처리 가짜(#45). 부른 인자를 남기고 정해 둔 결과를 돌려준다. */
+    private class FakeStorage : SampleStorageShell {
+        val saved = mutableListOf<Pair<Tag, String>>()
+
+        override fun load(key: String, reply: (ShellResult<Tag?, SampleShellError>) -> Unit) =
+            reply(ShellResult.Failure(SampleShellError.Offline(reason = "airplane")))
+
+        override fun save(tag: Tag, key: String, reply: (ShellResult<Unit, SampleShellError>) -> Unit) {
+            saved += tag to key
+            reply(ShellResult.Success(Unit))
+            reply(ShellResult.Transport("twice"))
+        }
+
+        override fun count(reply: (ShellResult<Long, SampleShellError>) -> Unit) = reply(ShellResult.Success(12L))
+    }
+
+    @Test
+    fun 셸기능처리가있을때_request가오면_인자를넘기고결과를response로한번만돌려주는지() {
+        // given
+        val received = mutableListOf<JSONObject>()
+        val storage = FakeStorage()
+        val store = ChannelStore(receive = { received += JSONObject(it) }, shell = ChannelShell(sampleStorage = storage))
+        var notified = 0
+        store.subscribe { notified++ }
+        val tag = JSONObject().put("name", "swift").put("color", 3)
+
+        // when
+        store.send(message("request", "requestId" to "r1", "port" to "SampleStorage", "method" to "save", "args" to JSONObject().put("tag", tag).put("key", "pin")))
+        store.send(message("request", "requestId" to "r2", "port" to "SampleStorage", "method" to "load", "args" to JSONObject().put("key", "pin")))
+        store.send(message("request", "requestId" to "r3", "port" to "SampleStorage", "method" to "count", "args" to JSONObject()))
+
+        // then
+        assertEquals(listOf(Tag(name = "swift", color = 3u) to "pin"), storage.saved)
+        assertEquals(listOf("r1", "r2", "r3"), received.map { it.getString("requestId") })
+        assertEquals(listOf("response"), received.map { it.getString("op") }.distinct())
+        val results = received.map { it.getJSONObject("result") }
+        assertEquals(listOf("kind"), results[0].keys().asSequence().toList())
+        assertEquals("success", results[0].getString("kind"))
+        assertEquals("failure", results[1].getString("kind"))
+        assertEquals(listOf("offline", "airplane"), results[1].getJSONObject("error").let { listOf(it.getString("kind"), it.getString("reason")) })
+        assertEquals(listOf("success", "12"), listOf(results[2].getString("kind"), results[2].getString("value")))
+        assertEquals(0, notified)
+    }
+
+    @Test
+    fun 처리할곳이없거나인자를읽지못할때_request가오면_transport로답하는지() {
+        // given
+        val received = mutableListOf<JSONObject>()
+        val store = ChannelStore(receive = { received += JSONObject(it) }, shell = ChannelShell(sampleStorage = FakeStorage()))
+        val bare = ChannelStore(receive = { received += JSONObject(it) })
+
+        // when
+        store.send(message("request", "requestId" to "r1", "port" to "SampleStorage", "method" to "save", "args" to JSONObject().put("key", "pin")))
+        store.send(message("request", "requestId" to "r2", "port" to "SampleStorage", "method" to "nope", "args" to JSONObject()))
+        bare.send(message("request", "requestId" to "r3", "port" to "SampleStorage", "method" to "count", "args" to JSONObject()))
+
+        // then
+        assertEquals(listOf("r1", "r2", "r3"), received.map { it.getString("requestId") })
+        assertEquals(listOf("transport"), received.map { it.getJSONObject("result").getString("kind") }.distinct())
+    }
 }

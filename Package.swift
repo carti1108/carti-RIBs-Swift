@@ -82,7 +82,7 @@ let package = Package(
         .testTarget(name: "NewRibTests"),
         .testTarget(name: "LoginSharedTests", dependencies: ["LoginShared"], path: "Samples/LoginShared/Tests"),
         // bridge-gen 지원 타입을 모두 담은 계약과, 그 계약에서 생성한 Swift 코덱을 실제로 컴파일해 돌리는 테스트.
-        .target(name: "BridgeGenSampleInterface", path: "Tests/BridgeGenFixtures/Sample/Interface"),
+        .target(name: "BridgeGenSampleInterface", dependencies: ["RIBsChannel"], path: "Tests/BridgeGenFixtures/Sample/Interface"),
         .testTarget(name: "BridgeGenRoundTripTests", dependencies: ["BridgeGenSampleInterface", "RIBsChannel"]),
     ],
     swiftLanguageModes: [.v6]

@@ -40,11 +40,13 @@ public enum ContractParser {
     ) throws -> BridgeSchema {
         var declarations: [String: TypeDeclaration] = [:]
         var imports: Set<String> = Set(extraImports)
+        var shellDecls: [ProtocolDeclSyntax] = []
 
         for source in modelSources {
             let tree = Parser.parse(source: source)
             collectImports(from: tree, into: &imports)
             collectNamedTypes(in: tree.statements, scope: [], into: &declarations)
+            shellDecls += shellProtocols(in: tree)
         }
 
         var parsedFeatures: [FeatureSpec] = []
@@ -54,6 +56,7 @@ public enum ContractParser {
             collectImports(from: tree, into: &imports)
             imports.insert(input.interfaceModule)
             collectNamedTypes(in: tree.statements, scope: [], into: &declarations)
+            shellDecls += shellProtocols(in: tree)
 
             let stateName = "\(input.featureName)ViewState"
             let actionName = "\(input.featureName)ViewAction"
@@ -110,6 +113,11 @@ public enum ContractParser {
                 slots: slots
             ))
         }
+
+        var shellResolver = TypeResolver(declarations: declarations, typeMap: typeMap)
+        shellResolver.adopt(specializations)
+        let capabilities = try shellDecls.map { try parseShellCapability($0, resolver: &shellResolver) }
+        specializations = shellResolver.specializations
 
         // Collect transitive dependencies from all feature stateFields and actions
         var usedTypes: [String: NamedTypeSpec] = [:]
@@ -185,13 +193,30 @@ public enum ContractParser {
             }
         }
 
+        for capability in capabilities {
+            for method in capability.methods {
+                let context = "\(capability.name).\(method.name)"
+                for param in method.params {
+                    try visitType(param.type, context: "\(context).\(param.name)")
+                }
+                if let returnType = method.returnType {
+                    try visitType(returnType, context: "\(context).return")
+                }
+                try visitType(.named(method.errorType), context: "\(context).error")
+            }
+        }
+        try checkShellErrors(capabilities, namedTypes: usedTypes)
+
         imports.remove("RIBs")
+        // 생성 코드는 RIBsChannel에서 필요한 타입만 골라 가져온다. 모듈 전체를 가져오면 계약의 `Channel` 같은 이름과 겹친다.
+        imports.remove("RIBsChannel")
         return BridgeSchema(
             features: parsedFeatures,
             namedTypes: usedTypes,
             orderedTypeNames: orderedNames,
             importedModules: imports.sorted(),
-            typeMappings: usedMappings
+            typeMappings: usedMappings,
+            shellCapabilities: capabilities
         )
     }
 

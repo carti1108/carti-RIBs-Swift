@@ -17,7 +17,7 @@
 | `FeatureXxx` | RIB 구현(Interactor·Router·Builder) |
 | `FeatureXxxTesting` | 다른 피처 테스트가 쓰는 가짜 빌더와 뷰 |
 | `TodoCore` | `Todo`, `TodoRepository`, `AuthService` 같은 도메인 타입. Foundation 없음 |
-| `TodoData` | `HTTPTransport`, `TodoAPIClient`, `RemoteTodoRepository`, `BearerTokenTransport`. `FoundationEssentials`만 씀(ADR-0032) |
+| `TodoData` | `HTTPTransport`, `TodoAPIClient`, `RemoteTodoRepository`, `BearerTokenTransport`. `FoundationEssentials`와 `RIBsChannel`(셸 기능 표시)만 씀(ADR-0032, ADR-0043) |
 | `TodoAppRoot` | 피처를 조립하는 루트 RIB과 `TodoApp` |
 
 ```sh
@@ -27,13 +27,13 @@ swift build && swift test
 
 ## 할 일 API
 
-`TodoData`는 `HTTPTransport` 프로토콜 하나로 요청을 보냅니다. 플랫폼마다 구현이 다릅니다(ADR-0033).
+`TodoData`는 `HTTPTransport` 프로토콜 하나로 요청을 보냅니다. 플랫폼마다 구현이 다릅니다(ADR-0033). 이 프로토콜은 셸 기능(`ShellProvided`)이라 웹·Android에서는 bridge-gen이 만든 `HTTPTransportChannelProxy`가 앱 채널로 셸의 처리를 부릅니다(ADR-0043).
 
 | 플랫폼 | 전송 | 서버를 주지 않으면 |
 |---|---|---|
 | iOS | `URLSessionHTTPTransport` | 앱 안의 샘플 서버 |
-| 웹 | `fetch`(JavaScriptKit) | 같은 출처의 정적 JSON |
-| Android | Kotlin `HttpUrlConnectionTransport`(swift-java) | 앱 안의 샘플 서버 |
+| 웹 | TS `fetchHTTPTransport`(`fetch`, 앱 채널) | 같은 출처의 정적 JSON |
+| Android | Kotlin `HttpUrlConnectionTransport`(앱 채널) | 앱 안의 샘플 서버 |
 
 - 쓰기 요청(추가·수정·삭제), Bearer 토큰, RFC 9457 Problem Details 오류 본문은 ADR-0034에 있습니다.
 - 전송을 `BearerTokenTransport`로 감싸면 401을 받았을 때 토큰을 한 번 갱신해 다시 보냅니다. 그래도 401이면 목록이 로그인 화면으로 돌아가게 합니다(ADR-0036). 샘플 앱은 토큰을 쓰지 않아 감싸지 않습니다.

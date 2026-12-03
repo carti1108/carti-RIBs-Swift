@@ -9,6 +9,22 @@ export type Todo = {
   isDone: boolean;
 };
 
+export type HTTPRequestMethod = "GET" | "POST" | "PATCH" | "DELETE";
+
+export type HTTPRequest = {
+  method: HTTPRequestMethod;
+  path: string;
+  headers: Record<string, string>;
+  body: string | null;
+};
+
+export type HTTPResponse = {
+  status: number;
+  body: number[];
+};
+
+export type HTTPTransportError = "cancelled" | "unreachable";
+
 export type LoggedInViewState = {
   userName: string;
   sessionSeconds: Int64;
@@ -48,6 +64,40 @@ export type TodoListViewAction =
   | { kind: "todoTapped"; id: Int64 }
   | { kind: "retryTapped" }
   | { kind: "fileReceived"; name: string; text: string };
+
+/** 셸 기능 결과(ADR-0040 결정 6). 반환 타입이 없으면 `{ kind: "success" }`로 `value`를 뺀다. */
+export type ShellResult<T, E> =
+  | ([T] extends [void] ? { kind: "success"; value?: undefined } : { kind: "success"; value: T })
+  | { kind: "failure"; error: E }
+  | { kind: "transport"; message: string };
+
+export type HTTPTransportErrorFailure =
+  | { kind: "cancelled" }
+  | { kind: "unreachable" };
+
+export interface HTTPTransportShell {
+  send(request: HTTPRequest): Promise<ShellResult<HTTPResponse, HTTPTransportErrorFailure>>;
+}
+
+/** 셸이 구현한 셸 기능. 빠진 셸 기능의 요청에는 `transport`로 답한다. */
+export type ChannelShell = {
+  HTTPTransport?: HTTPTransportShell;
+};
+
+/** `request` 하나를 셸 기능 메서드에 넘긴다. 처리할 곳이 없으면 undefined다. */
+function callShell(shell: ChannelShell, port: string, method: string, args: Record<string, any>): Promise<ShellResult<unknown, unknown>> | undefined {
+  switch (port) {
+    case "HTTPTransport": {
+      const handler = shell.HTTPTransport;
+      if (!handler) return undefined;
+      switch (method) {
+        case "send": return handler.send(args.request) as Promise<ShellResult<unknown, unknown>>;
+      }
+      return undefined;
+    }
+  }
+  return undefined;
+}
 
 // 앱 채널(ADR-0037). Swift → 셸 메시지.
 export type ChannelCoreMessage =
@@ -96,10 +146,12 @@ export interface ChannelStore {
 /**
  * 화면 id 트리를 들고 있는 스토어를 만든다. 화면의 `dispatch`는 액션 메시지를 `receive`(Swift `receiveChannelMessage`)로 넘긴다.
  * 형식이 틀린 메시지는 반영하지 않고 `onError`로 알린다.
+ * `request`는 `shell`의 셸 기능에 넘기고 결과를 `response`로 돌려준다. 처리할 곳이 없거나 처리 중 예외가 나면 `transport`로 답한다(ADR-0043).
  */
 export function createChannelStore(
   receive: (message: string) => void,
   onError: (message: string, detail: unknown) => void = console.error,
+  shell: ChannelShell = {},
 ): ChannelStore {
   const screens = new Map<string, ChannelScreen>();
   const places = new Map<string, { parentId: string; slot: string }>();
@@ -126,6 +178,22 @@ export function createChannelStore(
       if (parent && slotOf(parent, place.slot) === screenId) setSlot(place.parentId, place.slot, undefined);
     }
     screens.delete(screenId);
+  };
+
+  const reply = (requestId: string, result: ShellResult<unknown, unknown>) => {
+    const response: ChannelHostMessage = { v: 1, op: "response", requestId, result };
+    receive(JSON.stringify(response));
+  };
+  const handleRequest = (requestId: string, port: string, method: string, args: unknown) => {
+    const transport = (detail: unknown) => reply(requestId, { kind: "transport", message: String(detail) });
+    let pending: Promise<ShellResult<unknown, unknown>> | undefined;
+    try {
+      pending = callShell(shell, port, method, (args ?? {}) as Record<string, any>);
+    } catch (error) {
+      return transport(error);
+    }
+    if (!pending) return transport(`RIBsChannel: no shell handler for ${port}.${method}`);
+    pending.then((result) => reply(requestId, result), transport);
   };
 
   return {
@@ -166,6 +234,9 @@ export function createChannelStore(
           remove(message.screenId);
           break;
         }
+        case "request":
+          // 화면 트리는 바뀌지 않으므로 구독자를 부르지 않는다.
+          return handleRequest(message.requestId, message.port, message.method, message.args);
         default:
           return onError("RIBsChannel: unsupported message", text);
       }

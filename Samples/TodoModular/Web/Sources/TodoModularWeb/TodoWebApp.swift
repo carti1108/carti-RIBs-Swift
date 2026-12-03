@@ -47,14 +47,15 @@ final class WebViewFactory: TodoAppViewFactory {
 enum TodoWebApp {
     private static var app: TodoApp<WebViewFactory>?
 
-    static func start(viewFactory: WebViewFactory) {
+    /// `transport`는 채널 프록시다. 셸의 `fetch` 처리가 같은 출처의 `/api`로 보낸다(ADR-0043).
+    static func start(viewFactory: WebViewFactory, transport: any HTTPTransport) {
         precondition(app == nil, "startTodoApp called twice")
         let host = WebViewHost<HostRootScreen>()
         let app = TodoApp(
             viewFactory: viewFactory,
             authService: DelayedAuthService(delay: Page.loginDelay()),
-            // 같은 출처의 `/api/todos`를 `fetch`로 읽는다(ADR-0033). 개발 서버와 빌드 결과에는 정적 JSON(`public/api/todos`)이 있다.
-            todoRepository: RemoteTodoRepository(client: TodoAPIClient(transport: FetchHTTPTransport(baseURL: "/api")))
+            // 개발 서버와 빌드 결과에는 정적 JSON(`public/api/todos`)이 있다(ADR-0033).
+            todoRepository: RemoteTodoRepository(client: TodoAPIClient(transport: transport))
         )
         do {
             try app.start(host: host, savedState: SavedStateStore.load())

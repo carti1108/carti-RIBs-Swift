@@ -41,7 +41,7 @@
 
 `screenId`·`requestId`는 코어가 정하는 문자열이다. 셸은 값의 형식을 해석하지 않는다.
 
-`result`는 셋 중 하나다(셸 기능 프록시는 #45에서 만든다). 아래 세 case를 가진 연관값 enum의 wire와 같다.
+`result`는 셋 중 하나다. 아래 세 case를 가진 연관값 enum의 wire와 같다.
 
 ```json
 {"kind": "success", "value": …}
@@ -61,6 +61,22 @@
 {"v":1,"op":"render","screenId":"1","state":{"errorMessage":null,"isLoading":false}}
 {"v":1,"op":"action","screenId":"1","action":{"kind":"loginTapped","rawName":"kim"}}
 {"v":1,"op":"unmount","screenId":"1"}
+```
+
+## 셸 기능 호출
+
+코어가 셸의 기능(HTTP 전송 등)을 `request`로 부르고 셸이 `response`로 답한다(ADR-0043). 셸 기능은 스키마 JSON의 `shellCapabilities`에 적힌다.
+
+- 코어는 요청마다 새 `requestId`를 쓴다. 셸은 받은 `requestId`를 그대로 돌려준다.
+- 셸은 `request` 하나에 `response`를 하나만 보낸다. 처리할 셸 기능·함수가 없거나 처리 중 예외가 나면 `transport`로 답한다.
+- 코어는 호출을 취소하면 그 자리에서 끝내고, 나중에 온 그 id의 `response`와 모르는 id의 `response`를 버린다. 셸에 취소를 알리는 메시지는 없다.
+- 코어는 시간 제한을 두지 않는다. 셸이 플랫폼의 시간 제한을 넘기면 `transport`로 답한다.
+- `request`는 화면 트리를 바꾸지 않는다.
+
+```json
+{"v":1,"op":"request","requestId":"r1","port":"HTTPTransport","method":"send","args":{"request":{"method":"GET","path":"/todos","headers":{},"body":null}}}
+{"v":1,"op":"response","requestId":"r1","result":{"kind":"success","value":{"status":200,"body":[91,93]}}}
+{"v":1,"op":"response","requestId":"r2","result":{"kind":"failure","error":{"kind":"unreachable"}}}
 ```
 
 ## 화면 수명

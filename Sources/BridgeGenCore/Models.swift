@@ -259,8 +259,39 @@ public struct FeatureSpec: Equatable, Sendable {
     }
 }
 
+/// 셸 기능 메서드 하나(ADR-0043). `async throws(E) -> R` 꼴이고, 인자는 이름(`name`)을 키로 `args`에 들어간다.
+public struct ShellMethodSpec: Equatable, Sendable {
+    public let name: String
+    /// `label`은 Swift 인자 라벨(`_`면 nil), `name`은 wire 키다.
+    public let params: [EnumParam]
+    /// 반환 타입. 없으면 nil(성공 결과에 `value`가 없다).
+    public let returnType: BridgeType?
+    /// 던지는 오류 enum의 이름. `failure.error`는 늘 `{"kind": …}` 객체다.
+    public let errorType: String
+
+    public init(name: String, params: [EnumParam], returnType: BridgeType?, errorType: String) {
+        self.name = name
+        self.params = params
+        self.returnType = returnType
+        self.errorType = errorType
+    }
+}
+
+/// `ShellProvided`를 따르는 프로토콜 하나. 이름이 wire `request.port`다.
+public struct ShellCapabilitySpec: Equatable, Sendable {
+    public let name: String
+    public let methods: [ShellMethodSpec]
+
+    public init(name: String, methods: [ShellMethodSpec]) {
+        self.name = name
+        self.methods = methods
+    }
+}
+
 public struct BridgeSchema: Equatable, Sendable {
     public let features: [FeatureSpec]
+    /// 셸 기능(#45). 선언 순서다.
+    public let shellCapabilities: [ShellCapabilitySpec]
     public let namedTypes: [String: NamedTypeSpec]
     public let orderedTypeNames: [String]
     public let importedModules: [String]
@@ -272,9 +303,11 @@ public struct BridgeSchema: Equatable, Sendable {
         namedTypes: [String: NamedTypeSpec],
         orderedTypeNames: [String],
         importedModules: [String],
-        typeMappings: [String: TypeMapping] = [:]
+        typeMappings: [String: TypeMapping] = [:],
+        shellCapabilities: [ShellCapabilitySpec] = []
     ) {
         self.features = features
+        self.shellCapabilities = shellCapabilities
         self.namedTypes = namedTypes
         self.orderedTypeNames = orderedTypeNames
         self.importedModules = importedModules
@@ -283,9 +316,13 @@ public struct BridgeSchema: Equatable, Sendable {
 
     /// 생성 코드가 Foundation을 가져와야 하는지.
     public var needsFoundation: Bool {
-        let featureTypes = features.flatMap { feature in
+        let screenTypes: [BridgeType] = features.flatMap { feature in
             feature.stateFields.map(\.type) + feature.actions.flatMap { $0.params.map(\.type) }
         }
+        let shellTypes: [BridgeType] = shellCapabilities.flatMap(\.methods).flatMap { method -> [BridgeType] in
+            method.params.map(\.type) + (method.returnType.map { [$0] } ?? [])
+        }
+        let featureTypes = screenTypes + shellTypes
         let namedTypes = namedTypes.values.flatMap { spec -> [BridgeType] in
             switch spec {
             case .struct(let s): s.fields.map(\.type)
@@ -311,6 +348,8 @@ public enum BridgeGenError: Error, Equatable, CustomStringConvertible {
     case reservedName(context: String, name: String)
     /// `<Feature>Slot` enum을 슬롯 이름으로 읽을 수 없다(#46).
     case invalidSlot(feature: String, reason: String)
+    /// `ShellProvided` 프로토콜을 셸 기능으로 읽을 수 없다(ADR-0043).
+    case invalidShellCapability(name: String, reason: String)
 
     public var description: String {
         switch self {
@@ -334,6 +373,8 @@ public enum BridgeGenError: Error, Equatable, CustomStringConvertible {
             return "\(context): 연관값 이름 '\(name)'은 wire의 판별 필드와 겹칩니다. 이름을 바꾸세요."
         case .invalidSlot(let feature, let reason):
             return "\(feature)Slot: \(reason) 슬롯은 연관값 없는 case만, raw 타입은 없거나 String만 쓸 수 있습니다."
+        case .invalidShellCapability(let name, let reason):
+            return "\(name): \(reason) 셸 기능 메서드는 `async throws(E) -> R` 꼴이고 E는 enum이어야 합니다(ADR-0043)."
         }
     }
 

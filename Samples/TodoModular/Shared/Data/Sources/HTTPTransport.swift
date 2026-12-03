@@ -1,3 +1,5 @@
+import RIBsChannel
+
 /// 데이터 계층이 쓰는 요청. 값 타입이라 테스트가 통째로 비교한다.
 public struct HTTPRequest: Equatable, Sendable {
     public enum Method: String, Equatable, Sendable {
@@ -42,17 +44,21 @@ public struct HTTPResponse: Equatable, Sendable {
     }
 }
 
-public enum HTTPTransportError: Error, Equatable, Sendable {
+/// 셸 기능 오류(ADR-0043). 셸이 응답을 만들지 못한 전송 오류는 `unreachable`이다.
+public enum HTTPTransportError: ShellCallError, Equatable, Sendable {
     /// 부른 Task가 취소됐다.
     case cancelled
     /// 응답을 받지 못했다(연결 실패, 시간 초과).
     /// 브라우저에서는 CORS 거부도 여기에 든다. `fetch`가 둘을 같은 네트워크 오류로 알려 구분할 수 없다.
     case unreachable
+
+    public static func transport(_ message: String) -> HTTPTransportError { .unreachable }
 }
 
-/// 요청을 보내고 응답을 받는 일만 한다. 플랫폼이 구현하는 것은 이 프로토콜 하나다(iOS `URLSession`, Web `fetch`).
+/// 요청을 보내고 응답을 받는 일만 한다. 플랫폼이 구현하는 것은 이 프로토콜 하나다.
+/// iOS는 직접 구현하고(`URLSessionHTTPTransport`), Web·Android는 bridge-gen이 만든 채널 프록시를 거쳐 셸의 `fetch`·`HttpURLConnection` 처리가 보낸다(ADR-0043).
 /// 메서드·헤더·본문을 받은 그대로 보낸다. 상태 코드가 오류여도 응답을 받았으면 던지지 않는다. 해석은 `TodoAPIClient`가 한다.
 @MainActor
-public protocol HTTPTransport: AnyObject {
+public protocol HTTPTransport: AnyObject, ShellProvided {
     func send(_ request: HTTPRequest) async throws(HTTPTransportError) -> HTTPResponse
 }

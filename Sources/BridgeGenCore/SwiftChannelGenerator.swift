@@ -16,6 +16,9 @@ public enum SwiftChannelGenerator {
         // `Channel` 같은 계약 타입 이름과 겹치지 않도록 필요한 두 타입만 가져온다.
         lines.append("import enum RIBsChannel.JSONValue")
         lines.append("import protocol RIBsChannel.ChannelFeature")
+        if !schema.shellCapabilities.isEmpty {
+            lines.append(contentsOf: SwiftShellGenerator.imports)
+        }
         for mod in schema.importedModules where !foundationModules.contains(mod) || !needsFoundation {
             lines.append("import \(mod)")
         }
@@ -76,6 +79,8 @@ public enum SwiftChannelGenerator {
             emitFeature(feature, into: &lines)
             lines.append("")
         }
+
+        lines.append(contentsOf: SwiftShellGenerator.lines(schema: schema))
 
         lines.append("/// 앱의 모든 채널 피처. 호스트가 아는 `feature` 이름과 같다.")
         lines.append("func bridgeChannelFeatures() -> [any ChannelFeature.Type] {")
@@ -182,6 +187,20 @@ public enum SwiftChannelGenerator {
         }
         lines.append("    }")
         lines.append("}")
+    }
+
+    /// 셸 기능 오류처럼 다른 생성기가 enum 디코더를 따로 만들 때 쓴다.
+    static func enumDecoderLines(
+        fnName: String,
+        swiftType: String,
+        spec: EnumSpec,
+        schema: BridgeSchema,
+        access: String,
+        forceTaggedObject: Bool
+    ) -> [String] {
+        var lines: [String] = []
+        emitEnumDecoder(fnName: fnName, swiftType: swiftType, spec: spec, schema: schema, access: access, forceTaggedObject: forceTaggedObject, into: &lines)
+        return lines
     }
 
     private static func emitEnumDecoder(

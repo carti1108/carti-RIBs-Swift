@@ -1,5 +1,6 @@
 import JavaScriptKit
 import RIBsChannel
+import TodoData
 
 /// 앱 채널의 JS 쪽 끝(ADR-0037). JS가 `send(message:)`를 구현하고 `receiveChannelMessage`로 돌려준다.
 @JS protocol ChannelHostBridge {
@@ -21,6 +22,11 @@ enum AppChannel {
         let channel = Channel(host: BridgedChannelHost(bridge: bridge))
         self.channel = channel
         return channel
+    }
+
+    /// 셸의 HTTP 처리를 부르는 전송 계층(ADR-0043).
+    static func httpTransport(_ channel: Channel) -> any HTTPTransport {
+        HTTPTransportChannelProxy { port, method, args in await channel.call(port: port, method: method, args: args) }
     }
 
     static func receive(_ message: String) {

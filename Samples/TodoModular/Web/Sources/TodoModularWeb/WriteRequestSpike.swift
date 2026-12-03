@@ -8,10 +8,10 @@ enum WriteRequestSpike {
     private static var running: Task<Void, Never>?
 
     /// `token`이 빈 문자열이면 `Authorization` 헤더 없이 보낸다.
-    static func run(baseURL: String, token: String, title: String) {
+    static func run(transport base: any HTTPTransport, token: String, title: String) {
         precondition(running == nil, "the write request spike runs once per page")
         let transport = BearerTokenTransport(
-            base: FetchHTTPTransport(baseURL: baseURL),
+            base: base,
             token: { token.isEmpty ? nil : token }
         )
         let client = TodoAPIClient(transport: transport)
@@ -29,13 +29,13 @@ enum WriteRequestSpike {
 
     /// 공유 클라이언트를 거치지 않고 요청 하나를 그대로 보낸다. PATCH·DELETE가 `fetch`로 나가는지 확인할 때 쓴다.
     /// 결과는 `status <코드>` 또는 전송 오류 이름이다. `body`가 빈 문자열이면 본문 없이 보낸다.
-    static func send(baseURL: String, token: String, method: String, path: String, body: String) {
+    static func send(transport base: any HTTPTransport, token: String, method: String, path: String, body: String) {
         precondition(running == nil, "the write request spike runs once per page")
         guard let method = HTTPRequest.Method(rawValue: method) else {
             preconditionFailure("unsupported HTTP method: \(method)")
         }
         let transport = BearerTokenTransport(
-            base: FetchHTTPTransport(baseURL: baseURL),
+            base: base,
             token: { token.isEmpty ? nil : token }
         )
         let request = HTTPRequest(

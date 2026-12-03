@@ -1,75 +1,56 @@
 package com.carti.ribs.samples.todomodular.core
 
-import android.os.Handler
-import android.os.Looper
-import com.carti.ribs.samples.todomodular.swiftbridge.HTTPTransportBridge
-import com.carti.ribs.samples.todomodular.swiftbridge.HTTPTransportHandle
+import com.carti.ribs.samples.todomodular.generated.HTTPRequest
+import com.carti.ribs.samples.todomodular.generated.HTTPResponse
+import com.carti.ribs.samples.todomodular.generated.HTTPTransportError
+import com.carti.ribs.samples.todomodular.generated.HTTPTransportShell
+import com.carti.ribs.samples.todomodular.generated.ShellResult
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
-import java.util.concurrent.Future
 
 /**
- * Swift `HTTPTransportBridge`의 구현(ADR-0033). 요청을 `HttpURLConnection`으로 보내 플랫폼의 인증서·프록시 설정을 그대로 쓴다.
- * Swift는 메인 스레드에서 `start`를 부른다. 요청은 백그라운드에서 보내고, 결과는 메인 스레드에서 핸들로 돌려준다.
- * 이 플랫폼이 데이터 계층에 대해 구현하는 것은 이것 하나다. 요청 생성과 응답 해석은 Swift 공유 코드가 한다.
+ * 공유 코드 `HTTPTransport`의 셸 처리(ADR-0033, ADR-0043). 요청을 `HttpURLConnection`으로 보내 플랫폼의 인증서·프록시 설정을 그대로 쓴다.
+ * 요청은 백그라운드에서 보내고 `reply`도 그 스레드에서 부른다. 생성 스토어가 메인 스레드로 넘긴다.
+ * Swift가 호출을 취소해도 요청은 끝까지 간다. 늦은 응답은 Swift 채널이 버린다.
  */
 class HttpUrlConnectionTransport(
     private val baseUrl: String,
-    private val handle: HTTPTransportHandle,
     private val executor: ExecutorService = Executors.newCachedThreadPool(),
-) : HTTPTransportBridge {
-    private val main = Handler(Looper.getMainLooper())
-
-    /** 진행 중인 요청. 메인 스레드에서만 읽고 쓴다. */
-    private val running = mutableMapOf<Long, Future<*>>()
-
-    override fun start(requestID: Long, method: String, path: String, headers: String, body: String) {
-        running[requestID] = executor.submit {
-            val result = runCatching { send(method, path, headers, body) }
-            main.post {
-                // 취소된 요청은 이미 빠져 있다. Swift도 끝난 요청의 결과는 무시한다.
-                if (running.remove(requestID) == null) return@post
-                result.fold(
-                    onSuccess = { (status, body) -> handle.complete(requestID, status, body) },
-                    onFailure = { handle.fail(requestID) },
-                )
-            }
+) : HTTPTransportShell {
+    override fun send(request: HTTPRequest, reply: (ShellResult<HTTPResponse, HTTPTransportError>) -> Unit) {
+        executor.submit {
+            reply(
+                runCatching { send(request) }.fold(
+                    onSuccess = { ShellResult.Success(it) },
+                    onFailure = { ShellResult.Failure(HTTPTransportError.Unreachable) },
+                ),
+            )
         }
     }
 
-    override fun cancel(requestID: Long) {
-        running.remove(requestID)?.cancel(true)
-    }
-
     fun shutdown() {
-        running.clear()
         executor.shutdownNow()
     }
 
-    /**
-     * 상태 코드가 오류여도 응답으로 돌려준다. 연결하지 못하면 던진다.
-     * `headers`는 Swift가 만든 `이름: 값` 줄이고, `body`가 빈 문자열이면 본문 없이 보낸다.
-     */
-    private fun send(method: String, path: String, headers: String, body: String): Pair<Int, String> {
-        val connection = URL(baseUrl + path).openConnection() as HttpURLConnection
+    /** 상태 코드가 오류여도 응답으로 돌려준다. 연결하지 못하면 던진다. 본문이 없으면 보내지 않는다(ADR-0034). */
+    private fun send(request: HTTPRequest): HTTPResponse {
+        val connection = URL(baseUrl + request.path).openConnection() as HttpURLConnection
         try {
-            connection.requestMethod = method
+            connection.requestMethod = request.method.rawValue
             connection.connectTimeout = TIMEOUT_MILLIS
             connection.readTimeout = TIMEOUT_MILLIS
-            headers.lineSequence().filter { it.isNotEmpty() }.forEach { line ->
-                val (name, value) = line.split(": ", limit = 2)
-                connection.setRequestProperty(name, value)
-            }
-            if (body.isNotEmpty()) {
+            request.headers.forEach { (name, value) -> connection.setRequestProperty(name, value) }
+            val body = request.body
+            if (!body.isNullOrEmpty()) {
                 connection.doOutput = true
                 connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
             }
             val status = connection.responseCode
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-            val responseBody = stream?.use { it.readBytes().toString(Charsets.UTF_8) } ?: ""
-            return status to responseBody
+            val bytes = stream?.use { it.readBytes() } ?: ByteArray(0)
+            return HTTPResponse(status = status, body = bytes.map { it.toUByte() })
         } finally {
             connection.disconnect()
         }

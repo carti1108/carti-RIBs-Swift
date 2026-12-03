@@ -45,17 +45,23 @@ public func nativeIsMainQueueDraining(env: Env, thiz: jobject) -> jboolean {
 }
 
 @_cdecl("Java_com_carti_ribs_samples_todomodular_core_SwiftBridge_nativeStart")
-public func nativeStart(env: Env, thiz: jobject, savedState: jbyteArray?, loginDelayMillis: jlong) -> jboolean {
+/// `remoteTodos`가 참이면 할 일 저장소가 채널로 Kotlin의 HTTP 처리를 부른다(ADR-0033, ADR-0043). 거짓이면 앱 안의 샘플 서버를 쓴다.
+public func nativeStart(env: Env, thiz: jobject, savedState: jbyteArray?, loginDelayMillis: jlong, remoteTodos: jboolean) -> jboolean {
     let saved = savedState.map { string(env, from: $0) }
     return start(env, savedState: saved) { clock, channel in
         TodoAppController(
             authService: DelayedAuthService(delay: .milliseconds(loginDelayMillis), clock: clock),
-            todoRepository: httpTransport.map { RemoteTodoRepository(client: TodoAPIClient(transport: $0)) },
+            todoRepository: remoteTodos != 0 ? RemoteTodoRepository(client: TodoAPIClient(transport: httpTransport(channel))) : nil,
             clock: clock,
             channelScreens: AppChannelScreens.make(channel),
             sink: sendToKotlin
         )
     }
+}
+
+@MainActor
+private func httpTransport(_ channel: Channel) -> any HTTPTransport {
+    HTTPTransportChannelProxy { port, method, args in await channel.call(port: port, method: method, args: args) }
 }
 
 /// 피처 하나만 띄운다. `feature`는 `DemoFeature`의 원시값(UTF-8)이다.
