@@ -38,7 +38,8 @@
 | [0034](ADR-0034-write-requests-auth-and-problem-details.md) | 쓰기 요청과 인증 헤더는 공유 코드가 만들고, 전송 계층은 메서드·헤더·본문을 그대로 보낸다 | 채택 (401 경로와 토큰 갱신은 ADR-0036으로 넓힘) |
 | [0035](ADR-0035-platform-input-as-view-action.md) | 클립보드·파일 같은 플랫폼 입력은 뷰가 다루고, 결과 하나만 `ViewAction`으로 넘긴다 | 채택 |
 | [0036](ADR-0036-unauthorized-path-and-token-refresh.md) | 401은 저장소 오류 `unauthorized`로 피처에 올리고, 토큰 갱신은 `BearerTokenTransport`가 한 번만 한다 | 채택 |
-| [0037](ADR-0037-single-json-channel-per-app.md) | Web·Android 호스트와 코어는 앱당 채널 하나로 JSON 메시지를 주고받는다 | 채택 |
+| [0037](ADR-0037-single-json-channel-per-app.md) | Web·Android 호스트와 코어는 앱당 채널 하나로 JSON 메시지를 주고받는다 | 채택 (임시 배치는 ADR-0041로 대체됨) |
 | [0038](ADR-0038-wire-v1-value-rules.md) | wire v1 값 규칙: 64비트 정수·Decimal은 문자열, 키 종류별 딕셔너리 모양, 사용자 타입 매핑 | 채택 |
-| [0039](ADR-0039-channel-feature-registry-and-dispatchers.md) | 채널 화면은 생성된 피처 코덱으로 만들고, 셸 디스패처도 생성하며, 재진입한 액션은 큐로 순서를 지킨다 | 채택 |
+| [0039](ADR-0039-channel-feature-registry-and-dispatchers.md) | 채널 화면은 생성된 피처 코덱으로 만들고, 셸 디스패처도 생성하며, 재진입한 액션은 큐로 순서를 지킨다 | 채택 (결정 3·6은 ADR-0041로 대체됨) |
 | [0040](ADR-0040-wire-neutral-type-rules.md) | wire 타입 규칙 보완: `kind` 이름, 중립 타입 이름, 제네릭 특수화 하나, 재귀, 셸 기능 결과 | 채택 |
+| [0041](ADR-0041-channel-screen-tree.md) | 채널 화면은 id 트리로 배치하고, 셸은 생성 스토어의 상태 트리 하나로 그린다 | 채택 |

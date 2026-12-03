@@ -2,6 +2,7 @@ import RIBs
 import RIBsAndroid
 
 /// 상태를 타입 있는 통로(swift-java 핸들)로 내보내는 화면의 기반(ADR-0020).
+/// 샘플 피처는 앱 채널용 `ChannelBridgedScreen`을 쓴다. `new-rib --connect` 템플릿이 아직 이 클래스를 쓰므로 남겨 둔다(ADR-0041).
 /// 화면 트리에는 `kind`와 `id`(자식이 있으면 `child`)만 싣고, 상태는 `attach`로 붙은 플랫폼 뷰에 직접 넘긴다.
 @MainActor
 open class BridgedScreen<State>: AndroidScreen {

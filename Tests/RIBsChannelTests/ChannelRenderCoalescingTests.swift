@@ -53,7 +53,7 @@ struct ChannelRenderCoalescingTests {
         let host = RecordingHost()
         let channel = Channel(host: host)
         let screen = channel.makeScreen(Counter.self)
-        screen.mount()
+        screen.mountAtRoot()
         screen.onAction = { _ in
             screen.render(1)
             screen.render(2)
@@ -73,7 +73,7 @@ struct ChannelRenderCoalescingTests {
         let host = RecordingHost()
         let channel = Channel(host: host)
         let screen = channel.makeScreen(Counter.self)
-        screen.mount()
+        screen.mountAtRoot()
 
         // when
         screen.render(1)
@@ -89,10 +89,10 @@ struct ChannelRenderCoalescingTests {
         let host = RecordingHost()
         let channel = Channel(host: host)
         let screen = channel.makeScreen(Counter.self)
-        screen.mount()
+        screen.mountAtRoot()
         screen.onAction = { _ in
             screen.render(1)
-            screen.unmount()
+            screen.setActive(false)
         }
 
         // when
@@ -108,11 +108,11 @@ struct ChannelRenderCoalescingTests {
         let host = RecordingHost()
         let channel = Channel(host: host)
         let screen = channel.makeScreen(Counter.self)
-        screen.mount()
+        screen.mountAtRoot()
         screen.onAction = { _ in
             screen.render(1)
-            screen.unmount()
-            screen.mount()
+            screen.setActive(false)
+            screen.mountAtRoot()
             screen.render(2)
         }
 
@@ -132,10 +132,10 @@ struct ChannelRenderCoalescingTests {
         let channel = Channel(host: host)
         let parent = channel.makeScreen(Counter.self)
         let child = channel.makeScreen(Counter.self)
-        parent.mount()
+        parent.mountAtRoot()
         parent.onAction = { _ in
             parent.render(1)
-            child.mount()
+            child.mountAtRoot()
             child.render(10)
             parent.render(2)
         }
@@ -156,7 +156,7 @@ struct ChannelRenderCoalescingTests {
         let channel = Channel(host: host)
         host.channel = channel
         let screen = channel.makeScreen(Counter.self)
-        screen.mount()
+        screen.mountAtRoot()
         screen.onAction = { value in
             if value == "first" {
                 screen.render(1)

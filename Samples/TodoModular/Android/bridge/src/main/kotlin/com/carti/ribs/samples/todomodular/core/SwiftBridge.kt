@@ -8,7 +8,7 @@ import org.swift.swiftkit.core.SwiftArena
 /**
  * Swift 라이브러리(libTodoModularBridge.so)와의 손으로 쓴 JNI 경계(ADR-0021). Swift 쪽 짝은 `swift/Sources/TodoModularBridge/JNI.swift`다.
  * 시작·종료·뒤로 가기·상태 저장·화면 트리(구조)와 앱 채널의 문자열 두 방향(ADR-0037)을 맡는다.
- * 피처 화면의 상태와 입력은 앱 채널([AppChannel])로, 데모 자리표시 화면과 HTTP 전송은 swift-java가 만든 핸들로 오간다.
+ * 피처 화면의 상태와 입력은 앱 채널([AppChannel])로, HTTP 전송은 swift-java가 만든 핸들로 오간다.
  *
  * - 라이브러리 로드와 메인 Looper 연결을 포함해 모든 호출은 UI(메인) 스레드에서 한다. `init`이 이를 확인한다.
  * - Swift는 `MainActor.assumeIsolated`로 이를 확인한다.

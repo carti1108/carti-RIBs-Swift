@@ -26,9 +26,5 @@ public final class TodoDetailWebScreen: ChannelWebScreen<TodoDetailViewState, To
         didSet { setActive(listener != nil) }
     }
 
-    init(channelScreen: ChannelScreen<TodoDetailViewState, TodoDetailViewAction>) {
-        super.init(tag: "section", id: "todoDetail", channelScreen: channelScreen)
-    }
-
     override public func handle(_ action: TodoDetailViewAction) { listener?.handle(action) }
 }

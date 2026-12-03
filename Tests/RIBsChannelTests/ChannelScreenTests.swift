@@ -34,7 +34,7 @@ private func makeCounterScreen(on channel: Channel, mounted: Bool = true) -> Cha
             return .increment
         }
     )
-    if mounted { screen.mount() }
+    if mounted { screen.mountAtRoot() }
     return screen
 }
 
@@ -59,8 +59,8 @@ struct ChannelScreenTests {
         let screen = makeCounterScreen(on: Channel(host: host), mounted: false)
 
         // when
-        screen.mount()
-        screen.mount()
+        screen.mountAtRoot()
+        screen.mountAtRoot()
 
         // then
         #expect(host.sentMessages == [.mount(screenId: screen.id, feature: "Counter", parentId: nil, slot: nil)])
@@ -93,10 +93,10 @@ struct ChannelScreenTests {
         let screen = makeCounterScreen(on: channel)
         var received: [CounterAction] = []
         screen.onAction = { received.append($0) }
-        screen.unmount()
+        screen.setActive(false)
 
         // when
-        screen.mount()
+        screen.mountAtRoot()
         try channel.receive(ChannelMessage.action(screenId: screen.id, action: .object(["kind": .string("increment")])).encoded())
 
         // then
@@ -155,7 +155,7 @@ struct ChannelScreenTests {
         screen.onAction = { received.append($0) }
 
         // when
-        screen.unmount()
+        screen.setActive(false)
         try channel.receive(ChannelMessage.action(screenId: screen.id, action: .object(["kind": .string("increment")])).encoded())
 
         // then
@@ -168,12 +168,12 @@ struct ChannelScreenTests {
         // given
         let host = FakeChannelHost()
         let screen = makeCounterScreen(on: Channel(host: host))
-        screen.unmount()
+        screen.setActive(false)
         let sentCount = host.sent.count
 
         // when
         screen.render(CounterState(count: 1))
-        screen.unmount()
+        screen.setActive(false)
 
         // then
         #expect(host.sent.count == sentCount)

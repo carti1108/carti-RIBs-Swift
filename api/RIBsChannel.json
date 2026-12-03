@@ -712,432 +712,6 @@
       },
       {
         "kind": "TypeDecl",
-        "name": "ChannelScreen",
-        "printedName": "ChannelScreen",
-        "children": [
-          {
-            "kind": "Var",
-            "name": "id",
-            "printedName": "id",
-            "children": [
-              {
-                "kind": "TypeNominal",
-                "name": "String",
-                "printedName": "Swift.String",
-                "usr": "s:SS"
-              }
-            ],
-            "declKind": "Var",
-            "usr": "s:11RIBsChannel0B6ScreenC2idSSvp",
-            "mangledName": "$s11RIBsChannel0B6ScreenC2idSSvp",
-            "moduleName": "RIBsChannel",
-            "declAttributes": [
-              "Final",
-              "HasStorage",
-              "Custom"
-            ],
-            "isLet": true,
-            "hasStorage": true,
-            "accessors": [
-              {
-                "kind": "Accessor",
-                "name": "Get",
-                "printedName": "Get()",
-                "children": [
-                  {
-                    "kind": "TypeNominal",
-                    "name": "String",
-                    "printedName": "Swift.String",
-                    "usr": "s:SS"
-                  }
-                ],
-                "declKind": "Accessor",
-                "usr": "s:11RIBsChannel0B6ScreenC2idSSvg",
-                "mangledName": "$s11RIBsChannel0B6ScreenC2idSSvg",
-                "moduleName": "RIBsChannel",
-                "genericSig": "<State, Action>",
-                "implicit": true,
-                "declAttributes": [
-                  "Final",
-                  "Transparent"
-                ],
-                "accessorKind": "get"
-              }
-            ]
-          },
-          {
-            "kind": "Var",
-            "name": "feature",
-            "printedName": "feature",
-            "children": [
-              {
-                "kind": "TypeNominal",
-                "name": "String",
-                "printedName": "Swift.String",
-                "usr": "s:SS"
-              }
-            ],
-            "declKind": "Var",
-            "usr": "s:11RIBsChannel0B6ScreenC7featureSSvp",
-            "mangledName": "$s11RIBsChannel0B6ScreenC7featureSSvp",
-            "moduleName": "RIBsChannel",
-            "declAttributes": [
-              "Final",
-              "HasStorage",
-              "Custom"
-            ],
-            "isLet": true,
-            "hasStorage": true,
-            "accessors": [
-              {
-                "kind": "Accessor",
-                "name": "Get",
-                "printedName": "Get()",
-                "children": [
-                  {
-                    "kind": "TypeNominal",
-                    "name": "String",
-                    "printedName": "Swift.String",
-                    "usr": "s:SS"
-                  }
-                ],
-                "declKind": "Accessor",
-                "usr": "s:11RIBsChannel0B6ScreenC7featureSSvg",
-                "mangledName": "$s11RIBsChannel0B6ScreenC7featureSSvg",
-                "moduleName": "RIBsChannel",
-                "genericSig": "<State, Action>",
-                "implicit": true,
-                "declAttributes": [
-                  "Final",
-                  "Transparent"
-                ],
-                "accessorKind": "get"
-              }
-            ]
-          },
-          {
-            "kind": "Var",
-            "name": "onAction",
-            "printedName": "onAction",
-            "children": [
-              {
-                "kind": "TypeNominal",
-                "name": "Optional",
-                "printedName": "((Action) -> Swift.Void)?",
-                "children": [
-                  {
-                    "kind": "TypeFunc",
-                    "name": "Function",
-                    "printedName": "(Action) -> Swift.Void",
-                    "children": [
-                      {
-                        "kind": "TypeNameAlias",
-                        "name": "Void",
-                        "printedName": "Swift.Void",
-                        "children": [
-                          {
-                            "kind": "TypeNominal",
-                            "name": "Void",
-                            "printedName": "()"
-                          }
-                        ]
-                      },
-                      {
-                        "kind": "TypeNominal",
-                        "name": "GenericTypeParam",
-                        "printedName": "Action"
-                      }
-                    ]
-                  }
-                ],
-                "usr": "s:Sq"
-              }
-            ],
-            "declKind": "Var",
-            "usr": "s:11RIBsChannel0B6ScreenC8onActionyq_cSgvp",
-            "mangledName": "$s11RIBsChannel0B6ScreenC8onActionyq_cSgvp",
-            "moduleName": "RIBsChannel",
-            "declAttributes": [
-              "HasInitialValue",
-              "Final",
-              "HasStorage",
-              "Custom"
-            ],
-            "hasStorage": true,
-            "accessors": [
-              {
-                "kind": "Accessor",
-                "name": "Get",
-                "printedName": "Get()",
-                "children": [
-                  {
-                    "kind": "TypeNominal",
-                    "name": "Optional",
-                    "printedName": "((Action) -> Swift.Void)?",
-                    "children": [
-                      {
-                        "kind": "TypeFunc",
-                        "name": "Function",
-                        "printedName": "(Action) -> Swift.Void",
-                        "children": [
-                          {
-                            "kind": "TypeNameAlias",
-                            "name": "Void",
-                            "printedName": "Swift.Void",
-                            "children": [
-                              {
-                                "kind": "TypeNominal",
-                                "name": "Void",
-                                "printedName": "()"
-                              }
-                            ]
-                          },
-                          {
-                            "kind": "TypeNominal",
-                            "name": "GenericTypeParam",
-                            "printedName": "Action"
-                          }
-                        ]
-                      }
-                    ],
-                    "usr": "s:Sq"
-                  }
-                ],
-                "declKind": "Accessor",
-                "usr": "s:11RIBsChannel0B6ScreenC8onActionyq_cSgvg",
-                "mangledName": "$s11RIBsChannel0B6ScreenC8onActionyq_cSgvg",
-                "moduleName": "RIBsChannel",
-                "genericSig": "<State, Action>",
-                "implicit": true,
-                "declAttributes": [
-                  "Final",
-                  "Transparent"
-                ],
-                "accessorKind": "get"
-              },
-              {
-                "kind": "Accessor",
-                "name": "Set",
-                "printedName": "Set()",
-                "children": [
-                  {
-                    "kind": "TypeNominal",
-                    "name": "Void",
-                    "printedName": "()"
-                  },
-                  {
-                    "kind": "TypeNominal",
-                    "name": "Optional",
-                    "printedName": "((Action) -> Swift.Void)?",
-                    "children": [
-                      {
-                        "kind": "TypeFunc",
-                        "name": "Function",
-                        "printedName": "(Action) -> Swift.Void",
-                        "children": [
-                          {
-                            "kind": "TypeNameAlias",
-                            "name": "Void",
-                            "printedName": "Swift.Void",
-                            "children": [
-                              {
-                                "kind": "TypeNominal",
-                                "name": "Void",
-                                "printedName": "()"
-                              }
-                            ]
-                          },
-                          {
-                            "kind": "TypeNominal",
-                            "name": "GenericTypeParam",
-                            "printedName": "Action"
-                          }
-                        ]
-                      }
-                    ],
-                    "usr": "s:Sq"
-                  }
-                ],
-                "declKind": "Accessor",
-                "usr": "s:11RIBsChannel0B6ScreenC8onActionyq_cSgvs",
-                "mangledName": "$s11RIBsChannel0B6ScreenC8onActionyq_cSgvs",
-                "moduleName": "RIBsChannel",
-                "genericSig": "<State, Action>",
-                "implicit": true,
-                "declAttributes": [
-                  "Final",
-                  "Transparent"
-                ],
-                "accessorKind": "set"
-              }
-            ]
-          },
-          {
-            "kind": "Var",
-            "name": "isMounted",
-            "printedName": "isMounted",
-            "children": [
-              {
-                "kind": "TypeNominal",
-                "name": "Bool",
-                "printedName": "Swift.Bool",
-                "usr": "s:Sb"
-              }
-            ],
-            "declKind": "Var",
-            "usr": "s:11RIBsChannel0B6ScreenC9isMountedSbvp",
-            "mangledName": "$s11RIBsChannel0B6ScreenC9isMountedSbvp",
-            "moduleName": "RIBsChannel",
-            "declAttributes": [
-              "HasInitialValue",
-              "Final",
-              "SetterAccess",
-              "HasStorage",
-              "Custom"
-            ],
-            "hasStorage": true,
-            "accessors": [
-              {
-                "kind": "Accessor",
-                "name": "Get",
-                "printedName": "Get()",
-                "children": [
-                  {
-                    "kind": "TypeNominal",
-                    "name": "Bool",
-                    "printedName": "Swift.Bool",
-                    "usr": "s:Sb"
-                  }
-                ],
-                "declKind": "Accessor",
-                "usr": "s:11RIBsChannel0B6ScreenC9isMountedSbvg",
-                "mangledName": "$s11RIBsChannel0B6ScreenC9isMountedSbvg",
-                "moduleName": "RIBsChannel",
-                "genericSig": "<State, Action>",
-                "implicit": true,
-                "declAttributes": [
-                  "Final",
-                  "Transparent"
-                ],
-                "accessorKind": "get"
-              }
-            ]
-          },
-          {
-            "kind": "Function",
-            "name": "mount",
-            "printedName": "mount()",
-            "children": [
-              {
-                "kind": "TypeNominal",
-                "name": "Void",
-                "printedName": "()"
-              }
-            ],
-            "declKind": "Func",
-            "usr": "s:11RIBsChannel0B6ScreenC5mountyyF",
-            "mangledName": "$s11RIBsChannel0B6ScreenC5mountyyF",
-            "moduleName": "RIBsChannel",
-            "genericSig": "<State, Action>",
-            "declAttributes": [
-              "Final",
-              "Custom"
-            ],
-            "funcSelfKind": "NonMutating"
-          },
-          {
-            "kind": "Function",
-            "name": "render",
-            "printedName": "render(_:)",
-            "children": [
-              {
-                "kind": "TypeNominal",
-                "name": "Void",
-                "printedName": "()"
-              },
-              {
-                "kind": "TypeNominal",
-                "name": "GenericTypeParam",
-                "printedName": "State"
-              }
-            ],
-            "declKind": "Func",
-            "usr": "s:11RIBsChannel0B6ScreenC6renderyyxF",
-            "mangledName": "$s11RIBsChannel0B6ScreenC6renderyyxF",
-            "moduleName": "RIBsChannel",
-            "genericSig": "<State, Action>",
-            "declAttributes": [
-              "Final",
-              "Custom"
-            ],
-            "funcSelfKind": "NonMutating"
-          },
-          {
-            "kind": "Function",
-            "name": "unmount",
-            "printedName": "unmount()",
-            "children": [
-              {
-                "kind": "TypeNominal",
-                "name": "Void",
-                "printedName": "()"
-              }
-            ],
-            "declKind": "Func",
-            "usr": "s:11RIBsChannel0B6ScreenC7unmountyyF",
-            "mangledName": "$s11RIBsChannel0B6ScreenC7unmountyyF",
-            "moduleName": "RIBsChannel",
-            "genericSig": "<State, Action>",
-            "declAttributes": [
-              "Final",
-              "Custom"
-            ],
-            "funcSelfKind": "NonMutating"
-          }
-        ],
-        "declKind": "Class",
-        "usr": "s:11RIBsChannel0B6ScreenC",
-        "mangledName": "$s11RIBsChannel0B6ScreenC",
-        "moduleName": "RIBsChannel",
-        "genericSig": "<State, Action>",
-        "declAttributes": [
-          "Final",
-          "Custom"
-        ],
-        "hasMissingDesignatedInitializers": true,
-        "conformances": [
-          {
-            "kind": "Conformance",
-            "name": "Copyable",
-            "printedName": "Copyable",
-            "usr": "s:s8CopyableP",
-            "mangledName": "$ss8CopyableP"
-          },
-          {
-            "kind": "Conformance",
-            "name": "Escapable",
-            "printedName": "Escapable",
-            "usr": "s:s9EscapableP",
-            "mangledName": "$ss9EscapableP"
-          },
-          {
-            "kind": "Conformance",
-            "name": "Sendable",
-            "printedName": "Sendable",
-            "usr": "s:s8SendableP",
-            "mangledName": "$ss8SendableP"
-          },
-          {
-            "kind": "Conformance",
-            "name": "SendableMetatype",
-            "printedName": "SendableMetatype",
-            "usr": "s:s16SendableMetatypeP",
-            "mangledName": "$ss16SendableMetatypeP"
-          }
-        ]
-      },
-      {
-        "kind": "TypeDecl",
         "name": "ChannelMessage",
         "printedName": "ChannelMessage",
         "children": [
@@ -2063,6 +1637,539 @@
             "printedName": "Error",
             "usr": "s:s5ErrorP",
             "mangledName": "$ss5ErrorP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Escapable",
+            "printedName": "Escapable",
+            "usr": "s:s9EscapableP",
+            "mangledName": "$ss9EscapableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Sendable",
+            "printedName": "Sendable",
+            "usr": "s:s8SendableP",
+            "mangledName": "$ss8SendableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "SendableMetatype",
+            "printedName": "SendableMetatype",
+            "usr": "s:s16SendableMetatypeP",
+            "mangledName": "$ss16SendableMetatypeP"
+          }
+        ]
+      },
+      {
+        "kind": "TypeDecl",
+        "name": "ChannelScreen",
+        "printedName": "ChannelScreen",
+        "children": [
+          {
+            "kind": "Var",
+            "name": "id",
+            "printedName": "id",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "String",
+                "printedName": "Swift.String",
+                "usr": "s:SS"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "s:11RIBsChannel0B6ScreenC2idSSvp",
+            "mangledName": "$s11RIBsChannel0B6ScreenC2idSSvp",
+            "moduleName": "RIBsChannel",
+            "declAttributes": [
+              "Final",
+              "HasStorage",
+              "Custom"
+            ],
+            "isLet": true,
+            "hasStorage": true,
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "String",
+                    "printedName": "Swift.String",
+                    "usr": "s:SS"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:11RIBsChannel0B6ScreenC2idSSvg",
+                "mangledName": "$s11RIBsChannel0B6ScreenC2idSSvg",
+                "moduleName": "RIBsChannel",
+                "genericSig": "<State, Action>",
+                "implicit": true,
+                "declAttributes": [
+                  "Final",
+                  "Transparent"
+                ],
+                "accessorKind": "get"
+              }
+            ]
+          },
+          {
+            "kind": "Var",
+            "name": "feature",
+            "printedName": "feature",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "String",
+                "printedName": "Swift.String",
+                "usr": "s:SS"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "s:11RIBsChannel0B6ScreenC7featureSSvp",
+            "mangledName": "$s11RIBsChannel0B6ScreenC7featureSSvp",
+            "moduleName": "RIBsChannel",
+            "declAttributes": [
+              "Final",
+              "HasStorage",
+              "Custom"
+            ],
+            "isLet": true,
+            "hasStorage": true,
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "String",
+                    "printedName": "Swift.String",
+                    "usr": "s:SS"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:11RIBsChannel0B6ScreenC7featureSSvg",
+                "mangledName": "$s11RIBsChannel0B6ScreenC7featureSSvg",
+                "moduleName": "RIBsChannel",
+                "genericSig": "<State, Action>",
+                "implicit": true,
+                "declAttributes": [
+                  "Final",
+                  "Transparent"
+                ],
+                "accessorKind": "get"
+              }
+            ]
+          },
+          {
+            "kind": "Var",
+            "name": "onAction",
+            "printedName": "onAction",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Optional",
+                "printedName": "((Action) -> Swift.Void)?",
+                "children": [
+                  {
+                    "kind": "TypeFunc",
+                    "name": "Function",
+                    "printedName": "(Action) -> Swift.Void",
+                    "children": [
+                      {
+                        "kind": "TypeNameAlias",
+                        "name": "Void",
+                        "printedName": "Swift.Void",
+                        "children": [
+                          {
+                            "kind": "TypeNominal",
+                            "name": "Void",
+                            "printedName": "()"
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "TypeNominal",
+                        "name": "GenericTypeParam",
+                        "printedName": "Action"
+                      }
+                    ]
+                  }
+                ],
+                "usr": "s:Sq"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "s:11RIBsChannel0B6ScreenC8onActionyq_cSgvp",
+            "mangledName": "$s11RIBsChannel0B6ScreenC8onActionyq_cSgvp",
+            "moduleName": "RIBsChannel",
+            "declAttributes": [
+              "HasInitialValue",
+              "Final",
+              "HasStorage",
+              "Custom"
+            ],
+            "hasStorage": true,
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Optional",
+                    "printedName": "((Action) -> Swift.Void)?",
+                    "children": [
+                      {
+                        "kind": "TypeFunc",
+                        "name": "Function",
+                        "printedName": "(Action) -> Swift.Void",
+                        "children": [
+                          {
+                            "kind": "TypeNameAlias",
+                            "name": "Void",
+                            "printedName": "Swift.Void",
+                            "children": [
+                              {
+                                "kind": "TypeNominal",
+                                "name": "Void",
+                                "printedName": "()"
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "TypeNominal",
+                            "name": "GenericTypeParam",
+                            "printedName": "Action"
+                          }
+                        ]
+                      }
+                    ],
+                    "usr": "s:Sq"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:11RIBsChannel0B6ScreenC8onActionyq_cSgvg",
+                "mangledName": "$s11RIBsChannel0B6ScreenC8onActionyq_cSgvg",
+                "moduleName": "RIBsChannel",
+                "genericSig": "<State, Action>",
+                "implicit": true,
+                "declAttributes": [
+                  "Final",
+                  "Transparent"
+                ],
+                "accessorKind": "get"
+              },
+              {
+                "kind": "Accessor",
+                "name": "Set",
+                "printedName": "Set()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Void",
+                    "printedName": "()"
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Optional",
+                    "printedName": "((Action) -> Swift.Void)?",
+                    "children": [
+                      {
+                        "kind": "TypeFunc",
+                        "name": "Function",
+                        "printedName": "(Action) -> Swift.Void",
+                        "children": [
+                          {
+                            "kind": "TypeNameAlias",
+                            "name": "Void",
+                            "printedName": "Swift.Void",
+                            "children": [
+                              {
+                                "kind": "TypeNominal",
+                                "name": "Void",
+                                "printedName": "()"
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "TypeNominal",
+                            "name": "GenericTypeParam",
+                            "printedName": "Action"
+                          }
+                        ]
+                      }
+                    ],
+                    "usr": "s:Sq"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:11RIBsChannel0B6ScreenC8onActionyq_cSgvs",
+                "mangledName": "$s11RIBsChannel0B6ScreenC8onActionyq_cSgvs",
+                "moduleName": "RIBsChannel",
+                "genericSig": "<State, Action>",
+                "implicit": true,
+                "declAttributes": [
+                  "Final",
+                  "Transparent"
+                ],
+                "accessorKind": "set"
+              }
+            ]
+          },
+          {
+            "kind": "Var",
+            "name": "isActive",
+            "printedName": "isActive",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Bool",
+                "printedName": "Swift.Bool",
+                "usr": "s:Sb"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "s:11RIBsChannel0B6ScreenC8isActiveSbvp",
+            "mangledName": "$s11RIBsChannel0B6ScreenC8isActiveSbvp",
+            "moduleName": "RIBsChannel",
+            "declAttributes": [
+              "HasInitialValue",
+              "Final",
+              "SetterAccess",
+              "HasStorage",
+              "Custom"
+            ],
+            "hasStorage": true,
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Bool",
+                    "printedName": "Swift.Bool",
+                    "usr": "s:Sb"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:11RIBsChannel0B6ScreenC8isActiveSbvg",
+                "mangledName": "$s11RIBsChannel0B6ScreenC8isActiveSbvg",
+                "moduleName": "RIBsChannel",
+                "genericSig": "<State, Action>",
+                "implicit": true,
+                "declAttributes": [
+                  "Final",
+                  "Transparent"
+                ],
+                "accessorKind": "get"
+              }
+            ]
+          },
+          {
+            "kind": "Var",
+            "name": "isMounted",
+            "printedName": "isMounted",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Bool",
+                "printedName": "Swift.Bool",
+                "usr": "s:Sb"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "s:11RIBsChannel0B6ScreenC9isMountedSbvp",
+            "mangledName": "$s11RIBsChannel0B6ScreenC9isMountedSbvp",
+            "moduleName": "RIBsChannel",
+            "declAttributes": [
+              "Final",
+              "Custom"
+            ],
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Bool",
+                    "printedName": "Swift.Bool",
+                    "usr": "s:Sb"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:11RIBsChannel0B6ScreenC9isMountedSbvg",
+                "mangledName": "$s11RIBsChannel0B6ScreenC9isMountedSbvg",
+                "moduleName": "RIBsChannel",
+                "genericSig": "<State, Action>",
+                "declAttributes": [
+                  "Final"
+                ],
+                "accessorKind": "get"
+              }
+            ]
+          },
+          {
+            "kind": "Function",
+            "name": "setActive",
+            "printedName": "setActive(_:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Void",
+                "printedName": "()"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "Bool",
+                "printedName": "Swift.Bool",
+                "usr": "s:Sb"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "s:11RIBsChannel0B6ScreenC9setActiveyySbF",
+            "mangledName": "$s11RIBsChannel0B6ScreenC9setActiveyySbF",
+            "moduleName": "RIBsChannel",
+            "genericSig": "<State, Action>",
+            "declAttributes": [
+              "Final",
+              "Custom"
+            ],
+            "funcSelfKind": "NonMutating"
+          },
+          {
+            "kind": "Function",
+            "name": "placeAtRoot",
+            "printedName": "placeAtRoot()",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Void",
+                "printedName": "()"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "s:11RIBsChannel0B6ScreenC11placeAtRootyyF",
+            "mangledName": "$s11RIBsChannel0B6ScreenC11placeAtRootyyF",
+            "moduleName": "RIBsChannel",
+            "genericSig": "<State, Action>",
+            "declAttributes": [
+              "Final",
+              "Custom"
+            ],
+            "funcSelfKind": "NonMutating"
+          },
+          {
+            "kind": "Function",
+            "name": "place",
+            "printedName": "place(in:slot:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Void",
+                "printedName": "()"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "String",
+                "printedName": "Swift.String",
+                "usr": "s:SS"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "String",
+                "printedName": "Swift.String",
+                "usr": "s:SS"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "s:11RIBsChannel0B6ScreenC5place2in4slotySS_SStF",
+            "mangledName": "$s11RIBsChannel0B6ScreenC5place2in4slotySS_SStF",
+            "moduleName": "RIBsChannel",
+            "genericSig": "<State, Action>",
+            "declAttributes": [
+              "Final",
+              "Custom"
+            ],
+            "funcSelfKind": "NonMutating"
+          },
+          {
+            "kind": "Function",
+            "name": "removeFromParent",
+            "printedName": "removeFromParent()",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Void",
+                "printedName": "()"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "s:11RIBsChannel0B6ScreenC16removeFromParentyyF",
+            "mangledName": "$s11RIBsChannel0B6ScreenC16removeFromParentyyF",
+            "moduleName": "RIBsChannel",
+            "genericSig": "<State, Action>",
+            "declAttributes": [
+              "Final",
+              "Custom"
+            ],
+            "funcSelfKind": "NonMutating"
+          },
+          {
+            "kind": "Function",
+            "name": "render",
+            "printedName": "render(_:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Void",
+                "printedName": "()"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "GenericTypeParam",
+                "printedName": "State"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "s:11RIBsChannel0B6ScreenC6renderyyxF",
+            "mangledName": "$s11RIBsChannel0B6ScreenC6renderyyxF",
+            "moduleName": "RIBsChannel",
+            "genericSig": "<State, Action>",
+            "declAttributes": [
+              "Final",
+              "Custom"
+            ],
+            "funcSelfKind": "NonMutating"
+          }
+        ],
+        "declKind": "Class",
+        "usr": "s:11RIBsChannel0B6ScreenC",
+        "mangledName": "$s11RIBsChannel0B6ScreenC",
+        "moduleName": "RIBsChannel",
+        "genericSig": "<State, Action>",
+        "declAttributes": [
+          "Final",
+          "Custom"
+        ],
+        "hasMissingDesignatedInitializers": true,
+        "conformances": [
+          {
+            "kind": "Conformance",
+            "name": "Copyable",
+            "printedName": "Copyable",
+            "usr": "s:s8CopyableP",
+            "mangledName": "$ss8CopyableP"
           },
           {
             "kind": "Conformance",

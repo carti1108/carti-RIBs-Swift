@@ -26,9 +26,5 @@ public final class TodoListWebScreen: ChannelWebScreen<TodoListViewState, TodoLi
         didSet { setActive(listener != nil) }
     }
 
-    init(channelScreen: ChannelScreen<TodoListViewState, TodoListViewAction>) {
-        super.init(tag: "ul", id: "todoList", channelScreen: channelScreen)
-    }
-
     override public func handle(_ action: TodoListViewAction) { listener?.handle(action) }
 }

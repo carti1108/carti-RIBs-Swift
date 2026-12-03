@@ -33,7 +33,7 @@ public enum SchemaJSONGenerator {
         lines.append("      \"interfaceModule\": \(string(feature.interfaceModule)),")
         lines.append("      \"stateType\": \(string(feature.stateTypeName)),")
         lines.append("      \"actionType\": \(string(feature.actionTypeName)),")
-        lines.append("      \"hasChildSlots\": \(feature.hasChildSlots),")
+        lines.append("      \"slots\": [\(feature.slots.map(string).joined(separator: ", "))],")
         lines.append("      \"stateFields\": [")
         lines.append(contentsOf: joinedItems(feature.stateFields.map(field), indent: "        "))
         lines.append("      ],")

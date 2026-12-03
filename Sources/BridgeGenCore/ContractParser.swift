@@ -57,7 +57,6 @@ public enum ContractParser {
 
             let stateName = "\(input.featureName)ViewState"
             let actionName = "\(input.featureName)ViewAction"
-            let controllableName = "\(input.featureName)ViewControllable"
 
             guard case .struct(let stateDecl) = declarations[stateName] else {
                 throw BridgeGenError.missingViewState(feature: input.featureName)
@@ -68,8 +67,7 @@ public enum ContractParser {
             let stateFields = parseStructFields(stateDecl)
             let actionCases = try parseEnumCases(actionDecl, rawType: nil, context: actionName)
 
-            let hasChildSlots = findProtocol(named: controllableName, in: tree.statements)?
-                .memberBlock.members.contains { $0.decl.is(FunctionDeclSyntax.self) } ?? false
+            let slots = try parseSlots(feature: input.featureName, declarations: declarations)
 
             var resolver = TypeResolver(declarations: declarations, typeMap: typeMap)
             resolver.adopt(specializations)
@@ -109,7 +107,7 @@ public enum ContractParser {
                 actionTypeName: actionName,
                 stateFields: resolvedFields,
                 actions: resolvedActions,
-                hasChildSlots: hasChildSlots
+                slots: slots
             ))
         }
 
@@ -206,15 +204,6 @@ public enum ContractParser {
         }
     }
 
-    private static func findProtocol(named name: String, in statements: CodeBlockItemListSyntax) -> ProtocolDeclSyntax? {
-        for item in statements {
-            if let proto = item.item.as(ProtocolDeclSyntax.self), proto.name.text == name {
-                return proto
-            }
-        }
-        return nil
-    }
-
     private static func collectNamedTypes(
         in statements: CodeBlockItemListSyntax,
         scope: [String],
@@ -271,6 +260,24 @@ public enum ContractParser {
             }
         }
         return fields
+    }
+
+    /// `<Feature>Slot` enum의 case를 슬롯 이름으로 읽는다. String raw 값이 있으면 그 값이 wire 이름이다(#46).
+    private static func parseSlots(feature: String, declarations: [String: TypeDeclaration]) throws -> [String] {
+        guard case .enum(let slotDecl) = declarations["\(feature)Slot"] else { return [] }
+        let rawType = rawType(of: slotDecl)
+        if rawType == .int {
+            throw BridgeGenError.invalidSlot(feature: feature, reason: "raw 타입이 Int입니다.")
+        }
+        let cases = try parseEnumCases(slotDecl, rawType: rawType, context: "\(feature)Slot")
+        if let withParams = cases.first(where: { !$0.params.isEmpty }) {
+            throw BridgeGenError.invalidSlot(feature: feature, reason: "case '\(withParams.name)'에 연관값이 있습니다.")
+        }
+        let names = cases.map { $0.rawValue ?? $0.name }
+        if let duplicate = names.first(where: { name in names.filter { $0 == name }.count > 1 }) {
+            throw BridgeGenError.invalidSlot(feature: feature, reason: "슬롯 이름 '\(duplicate)'이 두 번 나옵니다.")
+        }
+        return names
     }
 
     /// wire에서 연관값 enum의 판별 필드로 쓰는 이름. 연관값 이름으로 쓸 수 없다(ADR-0040).

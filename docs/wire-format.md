@@ -9,7 +9,7 @@ Web·Android 호스트와 공유 Swift 코어가 주고받는 메시지 형식�
   - 호스트 → 코어: `receive(message: String)`
 - 메시지 하나는 UTF-8 JSON 객체 하나다.
 - 한 방향의 메시지는 보낸 순서대로 도착해야 한다. 두 방향 사이의 순서는 보장하지 않는다.
-- 코어는 메시지를 메인 액터에서 처리한다. 호스트는 `receive`를 UI 스레드(Web은 유일한 스레드, Android는 메인 루퍼)에서 부른다. 생성 Kotlin 디스패처는 `onMain`으로 넘긴다.
+- 코어는 메시지를 메인 액터에서 처리한다. 호스트는 `receive`를 UI 스레드(Web은 유일한 스레드, Android는 메인 루퍼)에서 부른다. 생성 Kotlin 스토어는 `onMain`으로 넘긴다.
 - 호스트는 `send` 처리 중에 `receive`를 불러도 된다(재진입). 코어는 그 액션의 형식을 바로 검사하고, 전달은 진행 중인 작업이 끝난 뒤 들어온 순서대로 한다(ADR-0039).
 
 ## envelope
@@ -63,17 +63,21 @@ Web·Android 호스트와 공유 Swift 코어가 주고받는 메시지 형식�
 
 ## 화면 수명
 
-- 코어는 화면이 활성일 때 `mount`, 비활성이 될 때 `unmount`를 보낸다. 호스트는 첫 `render`를 받기 전까지 그 화면을 그리지 않는다.
-- 같은 `screenId`가 `unmount` 뒤에 다시 `mount`될 수 있다. 호스트는 새 화면처럼 다룬다.
+- 코어는 화면이 활성이고 배치됐을 때 `mount`, 둘 중 하나가 풀리면 `unmount`를 보낸다. 호스트는 첫 `render`를 받기 전까지 그 화면을 그리지 않는다.
+- 같은 `screenId`가 `unmount` 뒤에 다시 `mount`될 수 있다. 호스트는 새 화면처럼 다룬다. 코어는 다시 올린 화면의 마지막 상태를 `mount` 바로 뒤에 `render`로 보낸다.
 - `mount` 전이나 `unmount` 뒤에 온 그 id의 `action`은 코어가 버린다.
 - 코어는 `action` 하나를 처리하는 동안 생긴 `render`를 화면마다 마지막 상태 하나로 합쳐, 그 처리가 끝날 때 처음 render한 화면 순서대로 보낸다. 그사이 `mount`·`unmount`는 바로 보내므로 합친 `render`는 그 화면의 `mount` 뒤에 온다. 처리 중 내려간 화면의 대기 `render`는 보내지 않는다. 액션 처리 밖(비동기 작업 완료 등)에서 생긴 `render`는 바로 보낸다. 같은 언어 셸(iOS·macOS)은 채널을 쓰지 않으므로 이 규칙과 관계없다.
 
-### 1단계 배치 (임시, #46에서 없앰)
+### 화면 트리
 
-`parentId`·`slot`을 아직 보내지 않는다. 자리는 코어가 정하고 호스트는 그 자리를 찾아 그린다.
+화면은 id 트리를 이룬다(ADR-0041). `parentId`가 없는 화면은 맨 위 화면이고, 있으면 부모의 `slot` 자리에 놓인다.
 
-- Web: 코어가 만든 요소에 `data-screen-id="<screenId>"`가 붙어 있다. `mount`를 받을 때 그 요소는 문서 안에 있다(아직 배치 전이면 숨긴 `#ribsChannelParking` 안). 화면 안의 자식 자리는 `[data-slot-of="<screenId>"][data-slot="<이름>"]`이다.
-- Android: 화면 트리 노드의 `channelScreenId`가 그 노드의 `screenId`다.
+- 슬롯 이름은 부모 피처 Interface의 `enum <Feature>Slot` case다(raw 값이 String이면 그 값). bridge-gen이 스키마의 `slots`로 내보낸다. 선언하지 않은 슬롯으로 온 `mount`는 오류다.
+- 자식의 `mount`는 언제나 부모의 `mount` 뒤에 온다. 부모가 아직 올라가지 않았으면 코어가 기다렸다가, 부모를 올린 뒤 기다리던 자식을 만든 순서대로 올린다.
+- 부모가 내려가면 코어는 자식부터 깊은 순서로 `unmount`를 보낸다. 호스트는 부모의 `unmount`만 받아도 그 아래 화면을 모두 지운다.
+- 화면이 다른 부모나 슬롯으로 옮기면 `unmount` 뒤 새 자리로 `mount`가 온다.
+- 슬롯 하나에는 화면 하나가 놓인다. 화면을 그 자리에 둘지, 형제 슬롯과 함께 어떻게 보일지(상세가 목록을 가리는지 등)는 호스트의 부모 뷰가 정한다.
+- 생성 스토어(TS `createChannelStore`, Kotlin `ChannelStore`)가 이 트리와 화면별 상태를 든다. 부모 화면의 `slots`에 슬롯별 자식 id가 있다.
 
 ## 값
 

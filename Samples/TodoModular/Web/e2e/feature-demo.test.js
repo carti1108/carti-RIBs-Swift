@@ -28,16 +28,18 @@ describe("TodoModular 피처 데모 페이지", () => {
     await waitForText(page, "#demoEvent", "didLogin(userName: carti)");
   });
 
-  test("LoggedIn: 자리표시 자식으로 상세 라우팅과 로그아웃 요청을 확인한다", async () => {
+  test("LoggedIn: 실제 자식 목록·상세로 상세 라우팅과 로그아웃 요청을 확인한다", async () => {
     page = await session.open("/features/logged-in/demo.html");
 
     await waitForText(page, "#welcomeLabel", "demo님, 환영합니다");
-    await waitForText(page, "#placeholderTitle", "자리표시 목록");
+    await page.waitForSelector("#loggedIn #todoList #todoRow-1", { timeout });
 
-    await page.click("#placeholderAction");
-    await waitForText(page, "#placeholderTitle", "자리표시 상세 #1");
-    await page.click("#placeholderAction");
-    await waitForText(page, "#placeholderTitle", "자리표시 목록");
+    await page.click("#todoRow-1");
+    await waitForText(page, "#loggedIn #todoDetail #detailTitle", "우유 사기");
+    assert.equal(await page.$("#todoList"), null);
+    await page.click("#backButton");
+    await page.waitForSelector("#loggedIn #todoList #todoRow-1", { timeout });
+    assert.equal(await page.$("#todoDetail"), null);
 
     await page.click("#logoutButton");
     await waitForText(page, "#demoEvent", "didRequestLogout()");

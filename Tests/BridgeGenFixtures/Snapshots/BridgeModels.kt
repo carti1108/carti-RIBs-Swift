@@ -523,66 +523,119 @@ sealed interface SampleViewAction {
     }
 }
 
-/** 피처 뷰(앱 채널, ADR-0037). `mount`부터 `unmount`까지 같은 `screenId`로 `render`가 온다. */
-interface ChannelFeatureView<State, Action> {
-    fun mount(screenId: String, dispatch: (Action) -> Unit)
-    fun render(screenId: String, state: State)
-    fun unmount(screenId: String)
+/** 피처별 자식 슬롯. 값은 그 슬롯에 올라간 자식 화면의 screenId다(#46). */
+data class SampleSlots(val main: String? = null, val aside: String? = null)
+
+/** 채널 화면 하나. `state`는 첫 `render` 전까지 null이다. 바뀔 때마다 새 객체다. */
+sealed interface ChannelScreen {
+    val screenId: String
 }
 
-/** 피처별 뷰. 데모처럼 일부 피처만 둘 수 있다. */
-class ChannelFeatureViews(
-    val sample: ChannelFeatureView<SampleViewState, SampleViewAction>? = null
-)
+data class SampleChannelScreen(
+    override val screenId: String,
+    val state: SampleViewState?,
+    val slots: SampleSlots,
+    val dispatch: (SampleViewAction) -> Unit,
+) : ChannelScreen
 
 /**
- * Swift가 보낸 메시지를 피처 뷰에 나눠 주고 액션을 `receive`로 돌려준다.
- * Swift는 메인 스레드에서 받으므로 `onMain`이 그 스레드로 넘긴다(Android는 메인 Looper).
+ * 화면 id 트리를 들고 있는 앱 채널 스토어(ADR-0041). Swift가 보낸 메시지를 `send`로 받는다.
+ * 화면의 `dispatch`는 액션 메시지를 `receive`로 넘긴다. Swift는 메인 스레드에서 받으므로 `onMain`이 그 스레드로 넘긴다.
+ * `send`는 메인 스레드에서만 부른다.
  */
-class ChannelDispatcher(
-    private val views: ChannelFeatureViews,
+class ChannelStore(
     private val receive: (String) -> Unit,
     private val onMain: (() -> Unit) -> Unit = { it() },
 ) {
-    private val features = HashMap<String, String>()
+    private val screens = HashMap<String, ChannelScreen>()
+    private val places = LinkedHashMap<String, Pair<String, String>>()
+    private val listeners = mutableListOf<() -> Unit>()
+
+    /** 부모 없이 올라간 화면 id. 올라간 순서다. */
+    var roots: List<String> = emptyList()
+        private set
+
+    fun screen(screenId: String): ChannelScreen? = screens[screenId]
+
+    /** 메시지 하나를 반영할 때마다 부른다. 돌려준 함수를 부르면 구독을 끊는다. */
+    fun subscribe(listener: () -> Unit): () -> Unit {
+        listeners += listener
+        return { listeners -= listener }
+    }
 
     fun send(message: String) {
         val json = JSONObject(message)
         require(json.optInt("v") == 1) { "Unsupported channel message version: $message" }
         val screenId = json.getString("screenId")
         when (val op = json.getString("op")) {
-            "mount" -> mount(screenId, json.getString("feature"))
-            "render" -> render(screenId, json.getJSONObject("state"))
-            "unmount" -> unmount(screenId)
+            "mount" -> mount(screenId, json.getString("feature"), json.stringOrNull("parentId"), json.stringOrNull("slot"))
+            "render" -> if (screens.containsKey(screenId)) render(screenId, json.getJSONObject("state")) else return
+            "unmount" -> if (screens.containsKey(screenId)) remove(screenId) else return
             else -> error("Unsupported channel op '$op': $message")
         }
+        listeners.toList().forEach { it() }
     }
 
-    private fun dispatch(screenId: String, action: JSONObject) {
+    private fun JSONObject.stringOrNull(name: String): String? = if (isNull(name)) null else getString(name)
+
+    private fun action(screenId: String, action: JSONObject) {
         val message = JSONObject().put("v", 1).put("op", "action").put("screenId", screenId).put("action", action)
         onMain { receive(message.toString()) }
     }
 
-    private fun mount(screenId: String, feature: String) {
-        features[screenId] = feature
-        when (feature) {
-            "Sample" -> views.sample?.mount(screenId) { dispatch(screenId, it.toJson()) }
+    private fun mount(screenId: String, feature: String, parentId: String?, slot: String?) {
+        if (screens.containsKey(screenId)) remove(screenId)
+        val screen: ChannelScreen = when (feature) {
+            "Sample" -> SampleChannelScreen(screenId, null, SampleSlots(), dispatch = { action(screenId, it.toJson()) })
             else -> error("Unknown channel feature: $feature")
         }
+        if (parentId == null || slot == null) {
+            screens[screenId] = screen
+            roots = roots + screenId
+            return
+        }
+        val parent = requireNotNull(screens[parentId]) { "Channel parent $parentId is not mounted" }
+        screens[parentId] = withSlot(parent, slot, screenId)
+        screens[screenId] = screen
+        places[screenId] = parentId to slot
     }
 
     private fun render(screenId: String, state: JSONObject) {
-        when (features[screenId]) {
-            "Sample" -> views.sample?.render(screenId, SampleViewState.fromJson(state))
-            else -> Unit
+        screens[screenId] = when (val screen = screens[screenId]) {
+            is SampleChannelScreen -> screen.copy(state = SampleViewState.fromJson(state))
+            null -> return
         }
     }
 
-    private fun unmount(screenId: String) {
-        when (features.remove(screenId)) {
-            "Sample" -> views.sample?.unmount(screenId)
-            else -> Unit
+    /** 자식부터 지운다. Swift도 자식을 먼저 내리지만, 부모만 내려와도 트리가 남지 않게 한다. */
+    private fun remove(screenId: String) {
+        places.filterValues { it.first == screenId }.keys.toList().forEach(::remove)
+        val place = places.remove(screenId)
+        if (place == null) {
+            roots = roots - screenId
+        } else {
+            val parent = screens[place.first]
+            if (parent != null && slotOf(parent, place.second) == screenId) screens[place.first] = withSlot(parent, place.second, null)
         }
+        screens.remove(screenId)
+    }
+
+    private fun withSlot(parent: ChannelScreen, slot: String, child: String?): ChannelScreen = when (parent) {
+        is SampleChannelScreen -> when (slot) {
+            "main" -> parent.copy(slots = parent.slots.copy(main = child))
+            "aside" -> parent.copy(slots = parent.slots.copy(aside = child))
+            else -> error("Unknown slot '$slot' in Sample")
+        }
+        else -> error("Channel screen ${parent.screenId} has no slot '$slot'")
+    }
+
+    private fun slotOf(parent: ChannelScreen, slot: String): String? = when (parent) {
+        is SampleChannelScreen -> when (slot) {
+            "main" -> parent.slots.main
+            "aside" -> parent.slots.aside
+            else -> null
+        }
+        else -> null
     }
 }
 

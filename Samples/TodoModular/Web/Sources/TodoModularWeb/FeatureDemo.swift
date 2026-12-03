@@ -20,7 +20,7 @@ import TodoWebSupport
 
 /// 피처 하나만 띄운다(iOS `FeatureXxxExample`, Android `feature/<f>/demo`와 같은 역할).
 /// 부모는 `TestParentRouter`가 맡고, 부모에게 갈 이벤트는 루트 화면의 `#demoEvent`에 보여 준다.
-/// 자식 피처는 자리표시 화면으로 채운다. 상태는 되살리지 않는다.
+/// 자식 피처는 가짜 의존성으로 만든 실제 피처를 붙인다(채널 화면 트리, ADR-0041). 상태는 되살리지 않는다.
 @MainActor
 final class FeatureDemo: LoggedOutDependency {
     private static var current: FeatureDemo?
@@ -34,7 +34,6 @@ final class FeatureDemo: LoggedOutDependency {
     static func start(_ build: (FeatureDemo) -> any ViewableRouting) {
         precondition(current == nil, "a feature demo is already running")
         let demo = FeatureDemo()
-        _ = Page.appContainer.appendChild!(demo.root.element)
         let child = build(demo)
         demo.parent.attach(child)
         demo.root.showScreen(child.viewControllable)
@@ -46,11 +45,16 @@ final class FeatureDemo: LoggedOutDependency {
         LoggedOutBuilder(dependency: self, viewFactory: viewFactory).build(listener: self)
     }
 
-    func loggedIn(_ viewFactory: LoggedInWebViewFactory) -> any ViewableRouting {
+    func loggedIn(
+        _ viewFactory: LoggedInWebViewFactory,
+        todoList: TodoListWebViewFactory,
+        todoDetail: TodoDetailWebViewFactory
+    ) -> any ViewableRouting {
+        let todoStore = TodoStore()
         let dependency = FakeLoggedInDependency(
             clock: TaskSleepClock(),
-            listBuilder: PlaceholderTodoListBuilder(),
-            detailBuilder: PlaceholderTodoDetailBuilder()
+            listBuilder: TodoListBuilder(dependency: FakeTodoListDependency(todoStore: todoStore), viewFactory: todoList),
+            detailBuilder: TodoDetailBuilder(dependency: FakeTodoDetailDependency(todoStore: todoStore), viewFactory: todoDetail)
         )
         return LoggedInBuilder(dependency: dependency, viewFactory: viewFactory).build(listener: self, userName: "demo")
     }
@@ -82,35 +86,4 @@ extension FeatureDemo: LoggedOutListener, LoggedInListener, TodoListListener, To
     func didRequireSignIn() { root.showEvent("didRequireSignIn()") }
 
     func didRequestCloseDetail() { root.showEvent("didRequestCloseDetail()") }
-}
-
-/// 로그인 피처 데모에서 자식 목록 대신 붙는다. 버튼으로 1번 선택을 보낸다.
-@MainActor
-private final class PlaceholderTodoListBuilder: TodoListBuildable {
-    func build(listener: any TodoListListener) -> any ViewableRouting {
-        let screen = PlaceholderScreen(title: "자리표시 목록", actionTitle: "1번 선택") { [weak listener] in
-            listener?.didSelectTodo(id: 1)
-        }
-        return StubRouter(interactor: Interactor(), viewController: screen)
-    }
-}
-
-@MainActor
-private final class PlaceholderTodoDetailBuilder: TodoDetailBuildable {
-    func build(listener: any TodoDetailListener, todoID: Int64) -> (any TodoDetailRouting)? {
-        let screen = PlaceholderScreen(title: "자리표시 상세 #\(todoID)", actionTitle: "닫기") { [weak listener] in
-            listener?.didRequestCloseDetail()
-        }
-        return PlaceholderTodoDetailRouter(todoID: todoID, viewController: screen)
-    }
-}
-
-@MainActor
-private final class PlaceholderTodoDetailRouter: ViewableRouter<Interactor, PlaceholderScreen>, TodoDetailRouting {
-    let todoID: Int64
-
-    init(todoID: Int64, viewController: PlaceholderScreen) {
-        self.todoID = todoID
-        super.init(interactor: Interactor(), viewController: viewController)
-    }
 }

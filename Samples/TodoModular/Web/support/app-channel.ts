@@ -1,19 +1,25 @@
-import { createChannelDispatcher, type ChannelFeatureViews } from "./generated/view-state";
+import { createElement } from "react";
+import { createRoot } from "react-dom/client";
+import { ChannelTree, type FeatureViews } from "./channel-tree";
+import { createChannelStore } from "./generated/view-state";
 import { init } from "./swift";
 
 /**
  * Wasm을 불러오고 앱 채널(ADR-0037)을 잇는다. `start`에 Swift 진입점을 넘긴다.
- * 디스패처는 Swift보다 먼저 만들고, 액션은 Wasm을 불러온 뒤 `receiveChannelMessage`로 보낸다.
+ * 스토어와 React 트리(`#app`)는 Swift보다 먼저 만들고, 액션은 Wasm을 불러온 뒤 `receiveChannelMessage`로 보낸다.
  */
 export async function startWithChannel(
-  views: Partial<ChannelFeatureViews>,
+  views: Partial<FeatureViews>,
   start: (exports: Awaited<ReturnType<typeof init>>["exports"], host: { send(message: string): void }) => void,
 ): Promise<void> {
   let receive: (message: string) => void = () => {
     throw new Error("RIBsChannel: Swift is not loaded yet");
   };
-  const host = createChannelDispatcher(views, (message) => receive(message));
+  const store = createChannelStore((message) => receive(message));
+  const container = document.getElementById("app");
+  if (!container) throw new Error("RIBsChannel: #app not found");
+  createRoot(container).render(createElement(ChannelTree, { store, views }));
   const { exports } = await init();
   receive = (message) => exports.receiveChannelMessage(message);
-  start(exports, host);
+  start(exports, { send: (message) => store.send(message) });
 }

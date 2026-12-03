@@ -26,9 +26,5 @@ public final class LoggedOutWebScreen: ChannelWebScreen<LoggedOutViewState, Logg
         didSet { setActive(listener != nil) }
     }
 
-    init(channelScreen: ChannelScreen<LoggedOutViewState, LoggedOutViewAction>) {
-        super.init(tag: "section", id: "loggedOut", channelScreen: channelScreen)
-    }
-
     override public func handle(_ action: LoggedOutViewAction) { listener?.handle(action) }
 }

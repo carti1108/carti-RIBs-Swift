@@ -9,30 +9,22 @@ import TodoAndroidSupport
 public final class LoggedOutAndroidViewFactory: LoggedOutViewFactory {
     public typealias ChannelScreenMaker = @MainActor () -> ChannelScreen<LoggedOutViewState, LoggedOutViewAction>
 
-    nonisolated public static let kind = "loggedOut"
-    private let context: ScreenContext
     private let makeChannelScreen: ChannelScreenMaker
 
-    public init(context: ScreenContext, makeChannelScreen: @escaping ChannelScreenMaker) {
-        self.context = context
+    public init(makeChannelScreen: @escaping ChannelScreenMaker) {
         self.makeChannelScreen = makeChannelScreen
     }
 
     public func makeLoggedOutView() -> any LoggedOutViewContract {
-        LoggedOutAndroidScreen(context: context, channelScreen: makeChannelScreen())
+        LoggedOutAndroidScreen(channelScreen: makeChannelScreen())
     }
 }
-
 
 /// 이름 입력값은 Kotlin 화면이 들고 있다가 로그인 입력 때 인자로 넘긴다.
 @MainActor
 public final class LoggedOutAndroidScreen: ChannelBridgedScreen<LoggedOutViewState, LoggedOutViewAction>, LoggedOutViewContract {
     public weak var listener: (any LoggedOutPresentableListener)? {
         didSet { setActive(listener != nil) }
-    }
-
-    init(context: ScreenContext, channelScreen: ChannelScreen<LoggedOutViewState, LoggedOutViewAction>) {
-        super.init(kind: LoggedOutAndroidViewFactory.kind, context: context, initialState: LoggedOutViewState(), channelScreen: channelScreen)
     }
 
     override public func send(_ action: LoggedOutViewAction) { listener?.handle(action) }

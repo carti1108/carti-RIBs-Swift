@@ -31,7 +31,7 @@ public enum KotlinGenerator {
             lines.append("")
         }
 
-        lines.append(contentsOf: ChannelDispatcherGenerator.kotlin(schema: schema))
+        lines.append(contentsOf: ChannelStoreGenerator.kotlin(schema: schema))
         lines.append(runtimeHelpers)
         return lines.joined(separator: "\n")
     }

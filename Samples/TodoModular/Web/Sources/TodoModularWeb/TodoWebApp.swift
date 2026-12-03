@@ -42,16 +42,14 @@ final class WebViewFactory: TodoAppViewFactory {
     func makeTodoDetailView() -> any TodoDetailViewContract { todoDetail.makeTodoDetailView() }
 }
 
-/// 공유 코드의 `TodoApp`을 시작하고 루트 화면을 `#app`에 붙인다. JS가 `startTodoApp`으로 부른다.
+/// 공유 코드의 `TodoApp`을 시작한다. JS가 `startTodoApp`으로 부른다. 화면은 JS가 채널 스토어로 `#app`에 그린다.
 @MainActor
 enum TodoWebApp {
     private static var app: TodoApp<WebViewFactory>?
-    private static var renderer: SlotRenderer?
 
     static func start(viewFactory: WebViewFactory) {
         precondition(app == nil, "startTodoApp called twice")
         let host = WebViewHost<HostRootScreen>()
-        renderer = SlotRenderer(slot: host.slot, container: Page.appContainer)
         let app = TodoApp(
             viewFactory: viewFactory,
             authService: DelayedAuthService(delay: Page.loginDelay()),
@@ -74,8 +72,6 @@ enum TodoWebApp {
 @MainActor
 enum Page {
     static let defaultLoginDelay: Duration = .milliseconds(800)
-
-    static var appContainer: JSObject { JSObject.global.document.getElementById("app").object! }
 
     static func loginDelay() -> Duration {
         guard let millis = queryInt("loginDelayMillis"), millis > 0 else { return defaultLoginDelay }
