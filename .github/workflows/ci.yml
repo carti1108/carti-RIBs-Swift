@@ -113,7 +113,7 @@ jobs:
       - name: 샘플 bridge-gen 생성물 확인
         run: |
           S=Samples/TodoModular
-          A="--features-dir $S/Shared/Features --core-dir $S/Shared/Core/Sources"
+          A="--features-dir $S/Shared/Features --core-dir $S/Shared/Core/Sources --core-dir $S/Shared/Data/Sources --extra-import TodoData"
           swift run bridge-gen $A --check \
             --swift-out $S/Web/Sources/TodoModularWeb/Generated/BridgeCodec.swift \
             --ts-out $S/Web/support/generated/view-state.ts

@@ -10,12 +10,15 @@ import RIBsChannel
     nonisolated(unsafe) let channelHost = channelHost
     MainActor.assumeIsolated {
         let channel = AppChannel.start(host: channelHost)
-        TodoWebApp.start(viewFactory: WebViewFactory(
-            loggedOut: ChannelViewFactories.loggedOut(channel),
-            loggedIn: ChannelViewFactories.loggedIn(channel),
-            todoList: ChannelViewFactories.todoList(channel),
-            todoDetail: ChannelViewFactories.todoDetail(channel)
-        ))
+        TodoWebApp.start(
+            viewFactory: WebViewFactory(
+                loggedOut: ChannelViewFactories.loggedOut(channel),
+                loggedIn: ChannelViewFactories.loggedIn(channel),
+                todoList: ChannelViewFactories.todoList(channel),
+                todoDetail: ChannelViewFactories.todoDetail(channel)
+            ),
+            transport: AppChannel.httpTransport(channel)
+        )
     }
 }
 
@@ -52,15 +55,21 @@ private func startDemo(
     }
 }
 
-/// 쓰기 요청 스파이크(#31). `spikes/write-request.html`이 부른다.
-@JS func runWriteRequestSpike(baseURL: String, token: String, title: String) {
-    MainActor.assumeIsolated { WriteRequestSpike.run(baseURL: baseURL, token: token, title: title) }
+/// 쓰기 요청 스파이크(#31). `spikes/write-request.html`이 부른다. 요청은 JS 셸의 `fetch` 처리가 API 주소로 보낸다.
+@JS func runWriteRequestSpike(channelHost: any ChannelHostBridge, token: String, title: String) {
+    nonisolated(unsafe) let channelHost = channelHost
+    MainActor.assumeIsolated {
+        let channel = AppChannel.start(host: channelHost)
+        WriteRequestSpike.run(transport: AppChannel.httpTransport(channel), token: token, title: title)
+    }
 }
 
 /// 쓰기 요청 스파이크(#31). 요청 하나를 공유 클라이언트 없이 보낸다(PATCH·DELETE 확인용).
-@JS func runTransportSpike(baseURL: String, token: String, method: String, path: String, body: String) {
+@JS func runTransportSpike(channelHost: any ChannelHostBridge, token: String, method: String, path: String, body: String) {
+    nonisolated(unsafe) let channelHost = channelHost
     MainActor.assumeIsolated {
-        WriteRequestSpike.send(baseURL: baseURL, token: token, method: method, path: path, body: body)
+        let channel = AppChannel.start(host: channelHost)
+        WriteRequestSpike.send(transport: AppChannel.httpTransport(channel), token: token, method: method, path: path, body: body)
     }
 }
 
