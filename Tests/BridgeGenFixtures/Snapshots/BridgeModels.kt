@@ -566,14 +566,34 @@ data class SampleChannelScreen(
     val dispatch: (SampleViewAction) -> Unit,
 ) : ChannelScreen
 
+/** 셸 기능 결과(ADR-0043). 반환 타입이 없으면 `Success(Unit)`이다. */
+sealed interface ShellResult<out T, out E> {
+    data class Success<T>(val value: T) : ShellResult<T, Nothing>
+    data class Failure<E>(val error: E) : ShellResult<Nothing, E>
+    data class Transport(val message: String) : ShellResult<Nothing, Nothing>
+}
+
+interface SampleStorageShell {
+    fun load(key: String, reply: (ShellResult<Tag?, SampleShellError>) -> Unit)
+    fun save(tag: Tag, key: String, reply: (ShellResult<Unit, SampleShellError>) -> Unit)
+    fun count(reply: (ShellResult<Long, SampleShellError>) -> Unit)
+}
+
+/** 셸이 구현한 셸 기능. 빠진 셸 기능의 요청에는 `transport`로 답한다. */
+class ChannelShell(
+    val sampleStorage: SampleStorageShell? = null,
+)
+
 /**
  * 화면 id 트리를 들고 있는 앱 채널 스토어(ADR-0041). Swift가 보낸 메시지를 `send`로 받는다.
  * 화면의 `dispatch`는 액션 메시지를 `receive`로 넘긴다. Swift는 메인 스레드에서 받으므로 `onMain`이 그 스레드로 넘긴다.
  * `send`는 메인 스레드에서만 부른다.
+ * `request`는 `shell`의 셸 기능에 넘기고 결과를 `response`로 돌려준다. 처리할 곳이 없거나 처리 중 예외가 나면 `transport`로 답한다(ADR-0043).
  */
 class ChannelStore(
     private val receive: (String) -> Unit,
     private val onMain: (() -> Unit) -> Unit = { it() },
+    private val shell: ChannelShell = ChannelShell(),
 ) {
     private val screens = HashMap<String, ChannelScreen>()
     private val places = LinkedHashMap<String, Pair<String, String>>()
@@ -594,11 +614,12 @@ class ChannelStore(
     fun send(message: String) {
         val json = JSONObject(message)
         require(json.optInt("v") == 1) { "Unsupported channel message version: $message" }
-        val screenId = json.getString("screenId")
         when (val op = json.getString("op")) {
-            "mount" -> mount(screenId, json.getString("feature"), json.stringOrNull("parentId"), json.stringOrNull("slot"))
-            "render" -> if (screens.containsKey(screenId)) render(screenId, json.getJSONObject("state")) else return
-            "unmount" -> if (screens.containsKey(screenId)) remove(screenId) else return
+            "mount" -> mount(json.getString("screenId"), json.getString("feature"), json.stringOrNull("parentId"), json.stringOrNull("slot"))
+            "render" -> json.getString("screenId").let { if (screens.containsKey(it)) render(it, json.getJSONObject("state")) else return }
+            "unmount" -> json.getString("screenId").let { if (screens.containsKey(it)) remove(it) else return }
+            // 화면 트리는 바뀌지 않으므로 구독자를 부르지 않는다.
+            "request" -> return request(json.getString("requestId"), json.getString("port"), json.getString("method"), json.optJSONObject("args") ?: JSONObject())
             else -> error("Unsupported channel op '$op': $message")
         }
         listeners.toList().forEach { it() }
@@ -664,6 +685,46 @@ class ChannelStore(
             else -> null
         }
         else -> null
+    }
+
+    private fun callShell(port: String, method: String, args: JSONObject, reply: (JSONObject) -> Unit): Boolean {
+        when (port) {
+            "SampleStorage" -> {
+                val handler = shell.sampleStorage ?: return false
+                when (method) {
+                    "load" -> handler.load((args.opt("key") as String)) { reply(shellResultJson(it, { v -> v?.let { v1 -> v1.toJson() } ?: JSONObject.NULL }, { e -> e.toJson() })) }
+                    "save" -> handler.save(Tag.fromJson(args.opt("tag") as JSONObject), (args.opt("key") as String)) { reply(shellResultJson(it, { null }, { e -> e.toJson() })) }
+                    "count" -> handler.count { reply(shellResultJson(it, { v -> v.toString() }, { e -> e.toJson() })) }
+                    else -> return false
+                }
+            }
+            else -> return false
+        }
+        return true
+    }
+
+    /** 처리가 `reply`를 두 번 불러도 응답은 한 번만 보낸다. */
+    private fun request(requestId: String, port: String, method: String, args: JSONObject) {
+        val replied = java.util.concurrent.atomic.AtomicBoolean(false)
+        val reply: (JSONObject) -> Unit = { result ->
+            if (replied.compareAndSet(false, true)) {
+                val message = JSONObject().put("v", 1).put("op", "response").put("requestId", requestId).put("result", result)
+                onMain { receive(message.toString()) }
+            }
+        }
+        val transport = { message: String -> reply(JSONObject().put("kind", "transport").put("message", message)) }
+        val handled = try {
+            callShell(port, method, args, reply)
+        } catch (error: Exception) {
+            return transport(error.toString())
+        }
+        if (!handled) transport("RIBsChannel: no shell handler for $port.$method")
+    }
+
+    private fun <T, E> shellResultJson(result: ShellResult<T, E>, value: (T) -> Any?, error: (E) -> JSONObject): JSONObject = when (result) {
+        is ShellResult.Success -> JSONObject().put("kind", "success").put("value", value(result.value))
+        is ShellResult.Failure -> JSONObject().put("kind", "failure").put("error", error(result.error))
+        is ShellResult.Transport -> JSONObject().put("kind", "transport").put("message", result.message)
     }
 }
 
