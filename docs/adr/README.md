@@ -20,13 +20,13 @@
 | [0016](ADR-0016-mount-and-ribstate-as-extensions.md) | `mount`/`RibMount`와 `RibState`를 RIBs-iOS 밖의 확장으로 유지한다 | 채택 |
 | [0017](ADR-0017-allow-foundation-essentials.md) | 코어와 공유 모듈에서 FoundationEssentials를 허용한다 | 기각 (범위를 샘플 데이터 계층으로 좁혀 ADR-0032로 채택) |
 | [0018](ADR-0018-rib-snapshot.md) | 트리 저장·복원을 `Codable` 기반 `RibSnapshot`으로 바꾼다 | 제안 |
-| [0019](ADR-0019-view-contract-shape-not-enforced.md) | 코어는 뷰 계약의 모양을 강제하지 않는다 | 채택 (샘플 통일 여부는 ADR-0025로 대체됨) |
+| [0019](ADR-0019-view-contract-shape-not-enforced.md) | 코어는 뷰 계약의 모양을 강제하지 않는다 | 채택 (샘플 통일 여부는 ADR-0025로, 코어에 계약을 두지 않는다는 결정은 ADR-0048로 대체됨) |
 | [0020](ADR-0020-per-screen-view-bridge.md) | 플랫폼 뷰 경계는 화면마다 격리 없는 브리지 프로토콜 하나와 핸들 클래스 하나로 둔다 | 대체됨(ADR-0037, ADR-0046) |
 | [0021](ADR-0021-android-view-bridge-via-swift-java.md) | Android 뷰 브리지는 swift-java(JNI 모드)로 생성하고 Swift 런타임을 동적 라이브러리로 싣는다 | 대체됨(ADR-0037, ADR-0046) |
 | [0022](ADR-0022-web-view-bridge-via-bridgejs.md) | Web 뷰 브리지는 BridgeJS로 생성하고 뷰는 JS가 그린다 | 대체됨(ADR-0037, ADR-0046) |
 | [0023](ADR-0023-screen-structure-outside-view-bridge.md) | 화면 구조는 브리지 밖에 두고, 목록 항목은 경계용 값 타입으로 넘긴다 | 대체됨(ADR-0037, ADR-0046) |
 | [0024](ADR-0024-mufeature-sample-modules.md) | µFeature 샘플은 피처마다 Interface·Impl·Testing·Tests를 나누고, Impl은 조립 모듈만 import한다 | 채택 |
-| [0025](ADR-0025-sample-view-contract-state-and-action.md) | 샘플의 뷰 계약은 모두 `render(state)`와 `handle(action)`으로 둔다 | 채택 (TodoModular LoggedIn의 자식 화면 메서드는 ADR-0030으로 대체됨) |
+| [0025](ADR-0025-sample-view-contract-state-and-action.md) | 샘플의 뷰 계약은 모두 `render(state)`와 `handle(action)`으로 둔다 | 채택 (TodoModular LoggedIn의 자식 화면 메서드는 ADR-0030으로, `showScreen`/`hideScreen` 유지는 ADR-0048로 대체됨) |
 | [0026](ADR-0026-todomodular-web-views-in-react.md) | TodoModular 웹 뷰는 React와 TypeScript로 쓰고, 프레임워크는 JS 쪽에만 둔다 | 채택 (피처 뷰의 파일 배치는 ADR-0027로 대체됨) |
 | [0027](ADR-0027-pure-view-and-adapter.md) | 샘플의 플랫폼 뷰를 순수 뷰와 어댑터로 나눈다 | 채택 |
 | [0028](ADR-0028-sample-boundary-check-script.md) | 샘플의 모듈 경계는 import 문을 읽는 스크립트로 검사한다 | 채택 |
@@ -49,3 +49,4 @@
 | [0045](ADR-0045-new-rib-channel-screen-templates.md) | `new-rib`의 플랫폼 템플릿은 채널 화면과 뷰 팩토리만 만든다 | 채택 (결정 1의 기반 클래스와 결정 2의 support 옵션은 ADR-0047로 대체됨) |
 | [0046](ADR-0046-remove-per-screen-bridge-samples.md) | Web·Android Login 샘플과 화면별 브리지 코드를 지우고, Login 샘플은 iOS 직접 호출 예시로만 남긴다 | 채택 |
 | [0047](ADR-0047-channel-view-controllable-in-ribschannel.md) | 채널 화면의 기반 클래스와 `ChannelPlacedScreen`을 `RIBsChannel`로 옮긴다 | 채택 |
+| [0048](ADR-0048-state-slot-view-contracts.md) | 뷰 계약을 "상태 하나 + 액션 + 타입 있는 슬롯"으로 코어에 두고, 채널 화면을 범용 클래스로 줄인다 | 채택 |
