@@ -1,7 +1,6 @@
 import FeatureTodoListInterface
 import RIBs
 import RIBsChannel
-import TodoAndroidSupport
 
 /// 할 일 목록 피처의 Android 화면을 만든다.
 @MainActor
@@ -20,10 +19,10 @@ public final class TodoListAndroidViewFactory: TodoListViewFactory {
 }
 
 @MainActor
-public final class TodoListAndroidScreen: ChannelBridgedScreen<TodoListViewState, TodoListViewAction>, TodoListViewContract {
+public final class TodoListAndroidScreen: ChannelViewControllable<TodoListViewState, TodoListViewAction>, TodoListViewContract {
     public weak var listener: (any TodoListPresentableListener)? {
         didSet { setActive(listener != nil) }
     }
 
-    override public func send(_ action: TodoListViewAction) { listener?.handle(action) }
+    override public func handle(_ action: TodoListViewAction) { listener?.handle(action) }
 }

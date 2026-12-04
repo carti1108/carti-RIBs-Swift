@@ -1,5 +1,6 @@
 import RIBs
 import RIBsAndroid
+import RIBsChannel
 
 /// 조립 쪽 화면 종류. 화면 트리(JSON)의 `kind`다.
 public enum HostScreenKind {
