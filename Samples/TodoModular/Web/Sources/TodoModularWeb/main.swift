@@ -11,37 +11,26 @@ import RIBsChannel
     MainActor.assumeIsolated {
         let channel = AppChannel.start(host: channelHost)
         TodoWebApp.start(
-            viewFactory: WebViewFactory(
-                loggedOut: ChannelViewFactories.loggedOut(channel),
-                loggedIn: ChannelViewFactories.loggedIn(channel),
-                todoList: ChannelViewFactories.todoList(channel),
-                todoDetail: ChannelViewFactories.todoDetail(channel)
-            ),
+            viewFactory: WebViewFactory(features: ChannelViewFactories.make(channel)),
             transport: AppChannel.httpTransport(channel)
         )
     }
 }
 
 @JS func startLoggedOutDemo(channelHost: any ChannelHostBridge) {
-    startDemo(channelHost) { demo, channel in demo.loggedOut(ChannelViewFactories.loggedOut(channel)) }
+    startDemo(channelHost) { demo, channel in demo.loggedOut(ChannelViewFactories.make(channel)) }
 }
 
 @JS func startLoggedInDemo(channelHost: any ChannelHostBridge) {
-    startDemo(channelHost) { demo, channel in
-        demo.loggedIn(
-            ChannelViewFactories.loggedIn(channel),
-            todoList: ChannelViewFactories.todoList(channel),
-            todoDetail: ChannelViewFactories.todoDetail(channel)
-        )
-    }
+    startDemo(channelHost) { demo, channel in demo.loggedIn(ChannelViewFactories.make(channel)) }
 }
 
 @JS func startTodoListDemo(channelHost: any ChannelHostBridge) {
-    startDemo(channelHost) { demo, channel in demo.todoList(ChannelViewFactories.todoList(channel)) }
+    startDemo(channelHost) { demo, channel in demo.todoList(ChannelViewFactories.make(channel)) }
 }
 
 @JS func startTodoDetailDemo(channelHost: any ChannelHostBridge) {
-    startDemo(channelHost) { demo, channel in demo.todoDetail(ChannelViewFactories.todoDetail(channel)) }
+    startDemo(channelHost) { demo, channel in demo.todoDetail(ChannelViewFactories.make(channel)) }
 }
 
 private func startDemo(

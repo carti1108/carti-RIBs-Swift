@@ -79,7 +79,7 @@ final class TodoListLoadingTests {
         await runCurrent()
         #expect(view.state == TodoListViewState(todos: [], errorMessage: TodoListInteractor.loadError))
 
-        view.listener?.handle(.retryTapped)
+        view.onAction?(.retryTapped)
         await runCurrent()
         #expect(view.state == TodoListViewState(todos: [], isLoading: true))
         #expect(repository.requests == 2)
@@ -90,7 +90,7 @@ final class TodoListLoadingTests {
     }
 
     @Test func retryWhileLoadingDoesNotStartAnotherRequest() async {
-        view.listener?.handle(.retryTapped)
+        view.onAction?(.retryTapped)
         await runCurrent()
 
         #expect(repository.requests == 1)

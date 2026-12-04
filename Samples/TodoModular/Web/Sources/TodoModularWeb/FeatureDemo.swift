@@ -1,19 +1,16 @@
 import FeatureLoggedIn
 import FeatureLoggedInInterface
 import FeatureLoggedInTesting
-import FeatureLoggedInWeb
 import FeatureLoggedOut
 import FeatureLoggedOutInterface
-import FeatureLoggedOutWeb
 import FeatureTodoDetail
 import FeatureTodoDetailInterface
 import FeatureTodoDetailTesting
-import FeatureTodoDetailWeb
 import FeatureTodoList
 import FeatureTodoListInterface
 import FeatureTodoListTesting
-import FeatureTodoListWeb
 import RIBs
+import TodoChannelViews
 import TodoCore
 import TodoCoreTesting
 import TodoWebSupport
@@ -41,29 +38,25 @@ final class FeatureDemo: LoggedOutDependency {
         current = demo
     }
 
-    func loggedOut(_ viewFactory: LoggedOutWebViewFactory) -> any ViewableRouting {
+    func loggedOut(_ viewFactory: TodoChannelViewFactory) -> any ViewableRouting {
         LoggedOutBuilder(dependency: self, viewFactory: viewFactory).build(listener: self)
     }
 
-    func loggedIn(
-        _ viewFactory: LoggedInWebViewFactory,
-        todoList: TodoListWebViewFactory,
-        todoDetail: TodoDetailWebViewFactory
-    ) -> any ViewableRouting {
+    func loggedIn(_ viewFactory: TodoChannelViewFactory) -> any ViewableRouting {
         let todoStore = TodoStore()
         let dependency = FakeLoggedInDependency(
             clock: TaskSleepClock(),
-            listBuilder: TodoListBuilder(dependency: FakeTodoListDependency(todoStore: todoStore), viewFactory: todoList),
-            detailBuilder: TodoDetailBuilder(dependency: FakeTodoDetailDependency(todoStore: todoStore), viewFactory: todoDetail)
+            listBuilder: TodoListBuilder(dependency: FakeTodoListDependency(todoStore: todoStore), viewFactory: viewFactory),
+            detailBuilder: TodoDetailBuilder(dependency: FakeTodoDetailDependency(todoStore: todoStore), viewFactory: viewFactory)
         )
         return LoggedInBuilder(dependency: dependency, viewFactory: viewFactory).build(listener: self, userName: "demo")
     }
 
-    func todoList(_ viewFactory: TodoListWebViewFactory) -> any ViewableRouting {
+    func todoList(_ viewFactory: TodoChannelViewFactory) -> any ViewableRouting {
         TodoListBuilder(dependency: todoListDependency, viewFactory: viewFactory).build(listener: self)
     }
 
-    func todoDetail(_ viewFactory: TodoDetailWebViewFactory) -> any ViewableRouting {
+    func todoDetail(_ viewFactory: TodoChannelViewFactory) -> any ViewableRouting {
         let dependency = FakeTodoDetailDependency()
         guard let firstID = dependency.todoStore.todos.first?.id,
               let child = TodoDetailBuilder(dependency: dependency, viewFactory: viewFactory)

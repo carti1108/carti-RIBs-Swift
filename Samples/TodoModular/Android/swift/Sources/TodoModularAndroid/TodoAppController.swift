@@ -1,41 +1,32 @@
-import FeatureLoggedInAndroid
 import FeatureLoggedInInterface
-import FeatureLoggedOutAndroid
 import FeatureLoggedOutInterface
-import FeatureTodoDetailAndroid
 import FeatureTodoDetailInterface
-import FeatureTodoListAndroid
 import FeatureTodoListInterface
 import RIBs
 import RIBsAndroid
 import TodoAndroidSupport
 import TodoAppRoot
+import TodoChannelViews
 import TodoCore
 
 extension HostRootScreen: RootViewControllable {}
 
-/// 피처별 Android 뷰 팩토리를 모아 `TodoAppViewFactory`를 채운다. 피처 화면 모듈을 모두 아는 곳은 여기뿐이다.
+/// 전체 앱의 뷰 팩토리. 피처 화면은 Web과 같은 범용 채널 화면 팩토리가 만든다(ADR-0048).
 @MainActor
 final class AndroidAppViewFactory: TodoAppViewFactory {
     private let renderer: AndroidRenderer
-    private let loggedOut: LoggedOutAndroidViewFactory
-    private let loggedIn: LoggedInAndroidViewFactory
-    private let todoList: TodoListAndroidViewFactory
-    private let todoDetail: TodoDetailAndroidViewFactory
+    private let features: TodoChannelViewFactory
 
-    init(renderer: AndroidRenderer, channelScreens: AndroidChannelScreens) {
+    init(renderer: AndroidRenderer, features: TodoChannelViewFactory) {
         self.renderer = renderer
-        loggedOut = LoggedOutAndroidViewFactory(makeChannelScreen: channelScreens.loggedOut)
-        loggedIn = LoggedInAndroidViewFactory(makeChannelScreen: channelScreens.loggedIn)
-        todoList = TodoListAndroidViewFactory(makeChannelScreen: channelScreens.todoList)
-        todoDetail = TodoDetailAndroidViewFactory(makeChannelScreen: channelScreens.todoDetail)
+        self.features = features
     }
 
     func makeRootView() -> HostRootScreen { HostRootScreen(renderer: renderer) }
-    func makeLoggedOutView() -> any LoggedOutViewContract { loggedOut.makeLoggedOutView() }
-    func makeLoggedInView() -> any LoggedInViewContract { loggedIn.makeLoggedInView() }
-    func makeTodoListView() -> any TodoListViewContract { todoList.makeTodoListView() }
-    func makeTodoDetailView() -> any TodoDetailViewContract { todoDetail.makeTodoDetailView() }
+    func makeLoggedOutView() -> any LoggedOutViewContract { features.makeLoggedOutView() }
+    func makeLoggedInView() -> any LoggedInViewContract { features.makeLoggedInView() }
+    func makeTodoListView() -> any TodoListViewContract { features.makeTodoListView() }
+    func makeTodoDetailView() -> any TodoDetailViewContract { features.makeTodoDetailView() }
 }
 
 /// 전체 앱. `TodoAppRoot`의 `TodoApp`을 Android 렌더러에 붙인다.
@@ -45,17 +36,17 @@ public final class TodoAppController: RibController {
     private let app: TodoApp<AndroidAppViewFactory>
 
     /// `todoRepository`를 주지 않으면 앱 안의 샘플 서버를 쓴다(ADR-0032).
-    /// 피처 화면은 앱 채널(ADR-0037)로 그린다. 채널 화면은 코덱을 가진 브리지 층이 `channelScreens`로 만든다.
+    /// 피처 화면은 앱 채널(ADR-0037)로 그린다. 채널 화면 팩토리는 코덱을 가진 브리지 층이 만들어 `features`로 준다.
     public init(
         authService: any AuthService,
         todoRepository: (any TodoRepository)? = nil,
         clock: any TodoClock = TaskSleepClock(),
-        channelScreens: AndroidChannelScreens,
+        features: TodoChannelViewFactory,
         sink: @escaping (String) -> Void
     ) {
         stack = RenderStack(sink: sink)
         app = TodoApp(
-            viewFactory: AndroidAppViewFactory(renderer: stack.renderer, channelScreens: channelScreens),
+            viewFactory: AndroidAppViewFactory(renderer: stack.renderer, features: features),
             authService: authService,
             todoRepository: todoRepository,
             clock: clock

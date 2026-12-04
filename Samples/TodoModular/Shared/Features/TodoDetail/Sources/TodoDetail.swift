@@ -21,12 +21,12 @@ public final class TodoDetailBuilder: Builder<any TodoDetailDependency>, TodoDet
 }
 
 /// 완료 표시를 바꾸면 저장소를 거쳐 목록에도 반영된다.
-final class TodoDetailInteractor: PresentableInteractor<any TodoDetailPresentable>, TodoDetailPresentableListener {
+final class TodoDetailInteractor: PresentableInteractor<any TodoDetailViewContract> {
     private let todoID: Int64
     private let todoStore: TodoStore
     private weak var listener: (any TodoDetailListener)?
 
-    init(presenter: any TodoDetailPresentable, todoID: Int64, todoStore: TodoStore, listener: any TodoDetailListener) {
+    init(presenter: any TodoDetailViewContract, todoID: Int64, todoStore: TodoStore, listener: any TodoDetailListener) {
         self.todoID = todoID
         self.todoStore = todoStore
         self.listener = listener
@@ -34,12 +34,12 @@ final class TodoDetailInteractor: PresentableInteractor<any TodoDetailPresentabl
     }
 
     override func didBecomeActive() {
-        presenter.listener = self
+        presenter.onAction = { [weak self] in self?.handle($0) }
         render()
     }
 
     override func willResignActive() {
-        presenter.listener = nil
+        presenter.onAction = nil
     }
 
     func handle(_ action: TodoDetailViewAction) {
@@ -66,10 +66,10 @@ final class TodoDetailInteractor: PresentableInteractor<any TodoDetailPresentabl
     }
 }
 
-final class TodoDetailRouter: ViewableRouter<TodoDetailInteractor, any TodoDetailViewControllable>, TodoDetailRouting {
+final class TodoDetailRouter: ViewableRouter<TodoDetailInteractor, any TodoDetailViewContract>, TodoDetailRouting {
     let todoID: Int64
 
-    init(interactor: TodoDetailInteractor, viewController: any TodoDetailViewControllable, todoID: Int64) {
+    init(interactor: TodoDetailInteractor, viewController: any TodoDetailViewContract, todoID: Int64) {
         self.todoID = todoID
         super.init(interactor: interactor, viewController: viewController)
     }

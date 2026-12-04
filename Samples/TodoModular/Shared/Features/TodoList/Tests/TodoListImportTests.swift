@@ -29,7 +29,7 @@ final class TodoListImportTests {
     private var view: FakeTodoListView { views.views.last! }
 
     @Test func addsEachNonEmptyTrimmedLine() async {
-        view.listener?.handle(.fileReceived(name: "할일.txt", text: "  빨래 \r\n\n장보기\n   \n"))
+        view.onAction?(.fileReceived(name: "할일.txt", text: "  빨래 \r\n\n장보기\n   \n"))
         await runCurrent()
 
         #expect(store.todos.suffix(2).map(\.title) == ["빨래", "장보기"])
@@ -38,7 +38,7 @@ final class TodoListImportTests {
     }
 
     @Test func fileWithoutLinesAddsNothing() async {
-        view.listener?.handle(.fileReceived(name: "빈.txt", text: " \n\t\n"))
+        view.onAction?(.fileReceived(name: "빈.txt", text: " \n\t\n"))
         await runCurrent()
 
         #expect(store.todos == TodoStore.sampleTodos)
@@ -49,7 +49,7 @@ final class TodoListImportTests {
         let limit = TodoListInteractor.maxImportedTodos
         let lines = (1...(limit + 3)).map { "할 일 \($0)" }
 
-        view.listener?.handle(.fileReceived(name: "많음.txt", text: lines.joined(separator: "\n")))
+        view.onAction?(.fileReceived(name: "많음.txt", text: lines.joined(separator: "\n")))
         await runCurrent()
 
         #expect(store.todos.count == TodoStore.sampleTodos.count + limit)
@@ -79,7 +79,7 @@ final class TodoListImportBeforeLoadTests {
     @Test func refusesUntilLoaded() async {
         let view = views.views.last!
 
-        view.listener?.handle(.fileReceived(name: "할일.txt", text: "빨래"))
+        view.onAction?(.fileReceived(name: "할일.txt", text: "빨래"))
         await runCurrent()
 
         #expect(store.todos.isEmpty)

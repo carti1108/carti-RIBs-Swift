@@ -2,9 +2,8 @@
 import PackageDescription
 
 // TodoModular Android 앱에 넣을 Swift 라이브러리(libTodoModularBridge.so) 하나(ADR-0024).
-// 피처별 Android 화면 모듈은 SwiftPM 타깃으로만 나누고, 링크는 한 .so로 한다. Swift 런타임은 SDK의 .so로 함께 싣는다.
+// Swift 런타임은 SDK의 .so로 함께 싣는다. 피처 화면은 Web과 같이 공유 패키지의 범용 채널 화면 팩토리(TodoChannelViews)를 쓴다(ADR-0048).
 //   TodoAndroidSupport      루트 화면(채널 화면 기반 클래스는 RIBsChannel, ADR-0047)
-//   FeatureXxxAndroid       피처의 Android 화면(뷰 계약 구현)과 뷰 팩토리. 자기 Interface만 안다. (iOS의 FeatureXxxUI)
 //   TodoModularAndroid      전체 앱과 피처별 단독 실행(demo) 조립. 호스트에서 테스트한다.
 //   TodoModularBridge       손으로 쓴 JNI 진입점(`@_cdecl`)과 앱 채널(ADR-0037, ADR-0043)
 
@@ -14,13 +13,6 @@ let ribsChannel: Target.Dependency = .product(name: "RIBsChannel", package: "RIB
 let features = ["LoggedOut", "LoggedIn", "TodoList", "TodoDetail"]
 
 func shared(_ name: String) -> Target.Dependency { .product(name: name, package: "TodoModularShared") }
-
-let featureTargets: [Target] = features.map { name in
-    .target(
-        name: "Feature\(name)Android",
-        dependencies: [ribs, ribsAndroid, ribsChannel, shared("TodoCore"), shared("Feature\(name)Interface")]
-    )
-}
 
 let package = Package(
     name: "TodoModularAndroidSwift",
@@ -38,26 +30,24 @@ let package = Package(
             name: "TodoModularAndroid",
             dependencies: [
                 ribs, ribsAndroid, ribsChannel, "TodoAndroidSupport",
-                shared("TodoCore"), shared("TodoCoreTesting"), shared("TodoData"), shared("TodoAppRoot"),
+                shared("TodoCore"), shared("TodoCoreTesting"), shared("TodoData"), shared("TodoAppRoot"), shared("TodoChannelViews"),
             ]
                 + features.flatMap { name -> [Target.Dependency] in
-                    [
-                        .target(name: "Feature\(name)Android"),
-                        shared("Feature\(name)Interface"), shared("Feature\(name)"), shared("Feature\(name)Testing"),
-                    ]
+                    [shared("Feature\(name)Interface"), shared("Feature\(name)"), shared("Feature\(name)Testing")]
                 }
         ),
         .target(
             name: "TodoModularBridge",
             dependencies: [
                 "TodoModularAndroid", "TodoAndroidSupport", ribsAndroid, ribsChannel, shared("TodoCore"), shared("TodoData"),
-            ] + features.map { .target(name: "Feature\($0)Android") }
+                shared("TodoChannelViews"),
+            ] + features.map { shared("Feature\($0)Interface") }
         ),
         .testTarget(
             name: "TodoModularAndroidTests",
-            dependencies: ["TodoModularAndroid", "TodoAndroidSupport", ribs, ribsChannel, shared("TodoCore"), shared("TodoCoreTesting"), shared("TodoData")]
-                + features.map { .target(name: "Feature\($0)Android") }
+            dependencies: ["TodoModularAndroid", "TodoAndroidSupport", ribs, ribsChannel, shared("TodoCore"), shared("TodoCoreTesting"), shared("TodoData"), shared("TodoChannelViews")]
+                + features.map { shared("Feature\($0)Interface") }
         ),
-    ] + featureTargets,
+    ],
     swiftLanguageModes: [.v6]
 )

@@ -21,22 +21,8 @@ public enum TodoDetailViewAction: Equatable, Sendable {
     case titleCopied(succeeded: Bool)
 }
 
-@MainActor
-public protocol TodoDetailPresentableListener: AnyObject {
-    func handle(_ action: TodoDetailViewAction)
-}
-
-@MainActor
-public protocol TodoDetailPresentable: Presentable {
-    var listener: (any TodoDetailPresentableListener)? { get set }
-    func render(_ state: TodoDetailViewState)
-}
-
-@MainActor
-public protocol TodoDetailViewControllable: ViewControllable {}
-
-@MainActor
-public protocol TodoDetailViewContract: TodoDetailPresentable, TodoDetailViewControllable {}
+/// 뷰 계약(ADR-0048). 플랫폼이 구현한다.
+public typealias TodoDetailViewContract = StateViewContract<TodoDetailViewState, TodoDetailViewAction>
 
 @MainActor
 public protocol TodoDetailViewFactory: AnyObject {

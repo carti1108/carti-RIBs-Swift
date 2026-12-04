@@ -1,44 +1,30 @@
 import FeatureLoggedInInterface
-import FeatureLoggedInWeb
 import FeatureLoggedOutInterface
-import FeatureLoggedOutWeb
 import FeatureTodoDetailInterface
-import FeatureTodoDetailWeb
 import FeatureTodoListInterface
-import FeatureTodoListWeb
 import JavaScriptKit
 import TodoAppRoot
+import TodoChannelViews
 import TodoCore
 import TodoData
 import TodoWebSupport
 
 extension HostRootScreen: RootViewControllable {}
 
-/// 전체 앱의 뷰 팩토리. 피처별 웹 뷰 팩토리를 모은다.
+/// 전체 앱의 뷰 팩토리. 피처 화면은 범용 채널 화면 팩토리가 만든다(ADR-0048).
 @MainActor
 final class WebViewFactory: TodoAppViewFactory {
-    private let loggedOut: LoggedOutWebViewFactory
-    private let loggedIn: LoggedInWebViewFactory
-    private let todoList: TodoListWebViewFactory
-    private let todoDetail: TodoDetailWebViewFactory
+    private let features: TodoChannelViewFactory
 
-    init(
-        loggedOut: LoggedOutWebViewFactory,
-        loggedIn: LoggedInWebViewFactory,
-        todoList: TodoListWebViewFactory,
-        todoDetail: TodoDetailWebViewFactory
-    ) {
-        self.loggedOut = loggedOut
-        self.loggedIn = loggedIn
-        self.todoList = todoList
-        self.todoDetail = todoDetail
+    init(features: TodoChannelViewFactory) {
+        self.features = features
     }
 
     func makeRootView() -> HostRootScreen { HostRootScreen() }
-    func makeLoggedOutView() -> any LoggedOutViewContract { loggedOut.makeLoggedOutView() }
-    func makeLoggedInView() -> any LoggedInViewContract { loggedIn.makeLoggedInView() }
-    func makeTodoListView() -> any TodoListViewContract { todoList.makeTodoListView() }
-    func makeTodoDetailView() -> any TodoDetailViewContract { todoDetail.makeTodoDetailView() }
+    func makeLoggedOutView() -> any LoggedOutViewContract { features.makeLoggedOutView() }
+    func makeLoggedInView() -> any LoggedInViewContract { features.makeLoggedInView() }
+    func makeTodoListView() -> any TodoListViewContract { features.makeTodoListView() }
+    func makeTodoDetailView() -> any TodoDetailViewContract { features.makeTodoDetailView() }
 }
 
 /// 공유 코드의 `TodoApp`을 시작한다. JS가 `startTodoApp`으로 부른다. 화면은 JS가 채널 스토어로 `#app`에 그린다.

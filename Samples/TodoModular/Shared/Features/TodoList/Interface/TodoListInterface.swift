@@ -26,22 +26,8 @@ public enum TodoListViewAction: Equatable, Sendable {
     case fileReceived(name: String, text: String)
 }
 
-@MainActor
-public protocol TodoListPresentableListener: AnyObject {
-    func handle(_ action: TodoListViewAction)
-}
-
-@MainActor
-public protocol TodoListPresentable: Presentable {
-    var listener: (any TodoListPresentableListener)? { get set }
-    func render(_ state: TodoListViewState)
-}
-
-@MainActor
-public protocol TodoListViewControllable: ViewControllable {}
-
-@MainActor
-public protocol TodoListViewContract: TodoListPresentable, TodoListViewControllable {}
+/// 뷰 계약(ADR-0048). 플랫폼이 구현한다.
+public typealias TodoListViewContract = StateViewContract<TodoListViewState, TodoListViewAction>
 
 @MainActor
 public protocol TodoListViewFactory: AnyObject {

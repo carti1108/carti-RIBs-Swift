@@ -18,7 +18,7 @@ public final class LoggedOutBuilder: Builder<any LoggedOutDependency>, LoggedOut
 }
 
 /// 뷰 입력을 로그인 의도로 해석하고, 로그인 요청을 활성 구간 Task에서 실행한다. 비활성화되면 요청이 취소된다.
-final class LoggedOutInteractor: PresentableInteractor<any LoggedOutPresentable>, LoggedOutPresentableListener {
+final class LoggedOutInteractor: PresentableInteractor<any LoggedOutViewContract> {
     static let emptyNameError = "이름을 입력하세요"
 
     private let authService: any AuthService
@@ -26,19 +26,19 @@ final class LoggedOutInteractor: PresentableInteractor<any LoggedOutPresentable>
     private var isLoggingIn = false
     private var viewState = LoggedOutViewState()
 
-    init(presenter: any LoggedOutPresentable, authService: any AuthService, listener: any LoggedOutListener) {
+    init(presenter: any LoggedOutViewContract, authService: any AuthService, listener: any LoggedOutListener) {
         self.authService = authService
         self.listener = listener
         super.init(presenter: presenter)
     }
 
     override func didBecomeActive() {
-        presenter.listener = self
+        presenter.onAction = { [weak self] in self?.handle($0) }
         presenter.render(viewState)
     }
 
     override func willResignActive() {
-        presenter.listener = nil
+        presenter.onAction = nil
         isLoggingIn = false
         // 요청이 취소됐으니 다시 붙을 때 로딩으로 그리지 않는다.
         viewState = LoggedOutViewState(errorMessage: viewState.errorMessage)
@@ -98,4 +98,4 @@ final class LoggedOutInteractor: PresentableInteractor<any LoggedOutPresentable>
     }
 }
 
-typealias LoggedOutRouter = ViewableRouter<LoggedOutInteractor, any LoggedOutViewControllable>
+typealias LoggedOutRouter = ViewableRouter<LoggedOutInteractor, any LoggedOutViewContract>

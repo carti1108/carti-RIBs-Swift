@@ -3,7 +3,7 @@ import FeatureTodoListInterface
 import RIBs
 import TodoCore
 
-/// 머리말에 그릴 값. 자식 화면은 상태가 아니라 `LoggedInViewControllable`로 붙인다(ADR-0025).
+/// 머리말에 그릴 값. 자식 화면은 상태가 아니라 `LoggedInViewContract`의 `show(_:in:)`으로 붙인다(ADR-0025).
 public struct LoggedInViewState: Equatable, Sendable {
     public var userName: String
     public var sessionSeconds: Int64
@@ -21,37 +21,16 @@ public enum LoggedInViewAction: Equatable, Sendable {
     case detailDismissedByUser
 }
 
-@MainActor
-public protocol LoggedInPresentableListener: AnyObject {
-    func handle(_ action: LoggedInViewAction)
-}
-
-/// Interactor → 뷰: 머리말(사용자 이름, 세션 시간)을 그린다.
-@MainActor
-public protocol LoggedInPresentable: Presentable {
-    var listener: (any LoggedInPresentableListener)? { get set }
-    func render(_ state: LoggedInViewState)
-}
-
-/// Router → 뷰: 자식 화면을 붙이고 뗀다.
-/// 이름은 무엇을 보여 줄지만 말한다. 상세를 스택에 쌓을지, 시트로 띄울지, 목록 옆에 둘지는 플랫폼 뷰가 정한다(ADR-0030).
-@MainActor
-public protocol LoggedInViewControllable: ViewControllable {
-    func showList(_ screen: any ViewControllable)
-    func showDetail(_ screen: any ViewControllable)
-    /// 이미 없는 화면이면 아무 일도 하지 않는다. 사용자가 제스처로 닫은 뒤에도 Router가 부른다.
-    func hideDetail(_ screen: any ViewControllable)
-}
-
-/// 채널 호스트(Web·Android)에서 자식 화면이 놓이는 자리(#46). `showList`는 `list`, `showDetail`은 `detail`에 놓는다.
-/// 상세를 목록 위에 덮을지 옆에 둘지는 셸 뷰가 정한다.
+/// 자식 화면이 놓이는 자리(#46). case 이름이 채널 wire의 `mount.slot`이다.
 public enum LoggedInSlot: String, CaseIterable, Sendable {
     case list
     case detail
 }
 
-@MainActor
-public protocol LoggedInViewContract: LoggedInPresentable, LoggedInViewControllable {}
+/// 뷰 계약(ADR-0048). 머리말(사용자 이름, 세션 시간)을 그리고, Router가 목록을 `list`, 상세를 `detail` 슬롯에 둔다.
+/// 상세를 스택에 쌓을지, 시트로 띄울지, 목록 옆에 둘지는 플랫폼 뷰가 정한다(ADR-0030).
+/// `hide`는 이미 없는 화면이면 아무 일도 하지 않는다. 사용자가 제스처로 닫은 뒤에도 Router가 부른다.
+public typealias LoggedInViewContract = SlotViewContract<LoggedInViewState, LoggedInViewAction, LoggedInSlot>
 
 @MainActor
 public protocol LoggedInViewFactory: AnyObject {

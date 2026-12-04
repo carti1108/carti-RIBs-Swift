@@ -16,22 +16,27 @@ public final class LoggedInScreenFactory: LoggedInViewFactory {
 /// 뷰 계약을 구현하고, 받은 상태를 풀어 순수 뷰(`FeatureLoggedInUI`)에 넘긴다.
 @MainActor
 final class LoggedInScreen: LoggedInViewContract, SwiftUIRenderable {
-    weak var listener: (any LoggedInPresentableListener)?
+    var onAction: (@MainActor (LoggedInViewAction) -> Void)?
     private let model = LoggedInModel()
     private let stack = RIBScreenStack()
 
     init() {
         // 스와이프나 내비게이션 바의 뒤로 버튼으로 상세가 닫히면 공유 코드에 알린다(ADR-0030).
-        stack.onDismissedByUser = { [weak self] _ in self?.listener?.handle(.detailDismissedByUser) }
+        stack.onDismissedByUser = { [weak self] _ in self?.onAction?(.detailDismissedByUser) }
     }
 
     func render(_ state: LoggedInViewState) { model.state = state }
-    func showList(_ screen: any ViewControllable) { stack.setRoot(screen) }
-    func showDetail(_ screen: any ViewControllable) { stack.push(screen) }
-    func hideDetail(_ screen: any ViewControllable) { stack.pop(screen) }
+    func show(_ child: any ViewControllable, in slot: LoggedInSlot) {
+        switch slot {
+        case .list: stack.setRoot(child)
+        case .detail: stack.push(child)
+        }
+    }
+
+    func hide(_ child: any ViewControllable) { stack.pop(child) }
 
     func makeView() -> AnyView {
-        AnyView(LoggedInContent(model: model, stack: stack) { [weak self] action in self?.listener?.handle(action) })
+        AnyView(LoggedInContent(model: model, stack: stack) { [weak self] action in self?.onAction?(action) })
     }
 }
 

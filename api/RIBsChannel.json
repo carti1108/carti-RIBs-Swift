@@ -2794,6 +2794,652 @@
       },
       {
         "kind": "TypeDecl",
+        "name": "StateChannelViewControllable",
+        "printedName": "StateChannelViewControllable",
+        "children": [
+          {
+            "kind": "Var",
+            "name": "onAction",
+            "printedName": "onAction",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Optional",
+                "printedName": "((Action) -> Swift.Void)?",
+                "children": [
+                  {
+                    "kind": "TypeFunc",
+                    "name": "Function",
+                    "printedName": "(Action) -> Swift.Void",
+                    "children": [
+                      {
+                        "kind": "TypeNameAlias",
+                        "name": "Void",
+                        "printedName": "Swift.Void",
+                        "children": [
+                          {
+                            "kind": "TypeNominal",
+                            "name": "Void",
+                            "printedName": "()"
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "TypeNominal",
+                        "name": "GenericTypeParam",
+                        "printedName": "Action"
+                      }
+                    ]
+                  }
+                ],
+                "usr": "s:Sq"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "s:11RIBsChannel05StateB16ViewControllableC8onActionyq_YbScMYccSgvp",
+            "mangledName": "$s11RIBsChannel05StateB16ViewControllableC8onActionyq_YbScMYccSgvp",
+            "moduleName": "RIBsChannel",
+            "declAttributes": [
+              "HasInitialValue",
+              "Final",
+              "HasStorage",
+              "Custom"
+            ],
+            "hasStorage": true,
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Optional",
+                    "printedName": "((Action) -> Swift.Void)?",
+                    "children": [
+                      {
+                        "kind": "TypeFunc",
+                        "name": "Function",
+                        "printedName": "(Action) -> Swift.Void",
+                        "children": [
+                          {
+                            "kind": "TypeNameAlias",
+                            "name": "Void",
+                            "printedName": "Swift.Void",
+                            "children": [
+                              {
+                                "kind": "TypeNominal",
+                                "name": "Void",
+                                "printedName": "()"
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "TypeNominal",
+                            "name": "GenericTypeParam",
+                            "printedName": "Action"
+                          }
+                        ]
+                      }
+                    ],
+                    "usr": "s:Sq"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:11RIBsChannel05StateB16ViewControllableC8onActionyq_YbScMYccSgvg",
+                "mangledName": "$s11RIBsChannel05StateB16ViewControllableC8onActionyq_YbScMYccSgvg",
+                "moduleName": "RIBsChannel",
+                "genericSig": "<State, Action>",
+                "implicit": true,
+                "declAttributes": [
+                  "Final"
+                ],
+                "accessorKind": "get"
+              },
+              {
+                "kind": "Accessor",
+                "name": "Set",
+                "printedName": "Set()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Void",
+                    "printedName": "()"
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Optional",
+                    "printedName": "((Action) -> Swift.Void)?",
+                    "children": [
+                      {
+                        "kind": "TypeFunc",
+                        "name": "Function",
+                        "printedName": "(Action) -> Swift.Void",
+                        "children": [
+                          {
+                            "kind": "TypeNameAlias",
+                            "name": "Void",
+                            "printedName": "Swift.Void",
+                            "children": [
+                              {
+                                "kind": "TypeNominal",
+                                "name": "Void",
+                                "printedName": "()"
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "TypeNominal",
+                            "name": "GenericTypeParam",
+                            "printedName": "Action"
+                          }
+                        ]
+                      }
+                    ],
+                    "usr": "s:Sq"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:11RIBsChannel05StateB16ViewControllableC8onActionyq_YbScMYccSgvs",
+                "mangledName": "$s11RIBsChannel05StateB16ViewControllableC8onActionyq_YbScMYccSgvs",
+                "moduleName": "RIBsChannel",
+                "genericSig": "<State, Action>",
+                "implicit": true,
+                "declAttributes": [
+                  "Final"
+                ],
+                "accessorKind": "set"
+              }
+            ]
+          },
+          {
+            "kind": "Function",
+            "name": "handle",
+            "printedName": "handle(_:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Void",
+                "printedName": "()"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "GenericTypeParam",
+                "printedName": "Action"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "s:11RIBsChannel05StateB16ViewControllableC6handleyyq_F",
+            "mangledName": "$s11RIBsChannel05StateB16ViewControllableC6handleyyq_F",
+            "moduleName": "RIBsChannel",
+            "genericSig": "<State, Action>",
+            "overriding": true,
+            "declAttributes": [
+              "Final",
+              "Override",
+              "Custom"
+            ],
+            "funcSelfKind": "NonMutating"
+          },
+          {
+            "kind": "Constructor",
+            "name": "init",
+            "printedName": "init(channelScreen:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "StateChannelViewControllable",
+                "printedName": "RIBsChannel.StateChannelViewControllable<State, Action>",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "GenericTypeParam",
+                    "printedName": "State"
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "GenericTypeParam",
+                    "printedName": "Action"
+                  }
+                ],
+                "usr": "s:11RIBsChannel05StateB16ViewControllableC"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "ChannelScreen",
+                "printedName": "RIBsChannel.ChannelScreen<State, Action>",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "GenericTypeParam",
+                    "printedName": "State"
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "GenericTypeParam",
+                    "printedName": "Action"
+                  }
+                ],
+                "usr": "s:11RIBsChannel0B6ScreenC"
+              }
+            ],
+            "declKind": "Constructor",
+            "usr": "s:11RIBsChannel05StateB16ViewControllableC13channelScreenACyxq_GAA0bG0Cyxq_G_tcfc",
+            "mangledName": "$s11RIBsChannel05StateB16ViewControllableC13channelScreenACyxq_GAA0bG0Cyxq_G_tcfc",
+            "moduleName": "RIBsChannel",
+            "genericSig": "<State, Action>",
+            "overriding": true,
+            "implicit": true,
+            "declAttributes": [
+              "Override",
+              "Custom"
+            ],
+            "init_kind": "Designated"
+          },
+          {
+            "kind": "TypeAlias",
+            "name": "Action",
+            "printedName": "Action",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "GenericTypeParam",
+                "printedName": "Action"
+              }
+            ],
+            "declKind": "TypeAlias",
+            "usr": "s:11RIBsChannel05StateB16ViewControllableC6Actiona",
+            "mangledName": "$s11RIBsChannel05StateB16ViewControllableC6Actiona",
+            "moduleName": "RIBsChannel",
+            "genericSig": "<State, Action>",
+            "implicit": true
+          },
+          {
+            "kind": "TypeAlias",
+            "name": "State",
+            "printedName": "State",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "GenericTypeParam",
+                "printedName": "State"
+              }
+            ],
+            "declKind": "TypeAlias",
+            "usr": "s:11RIBsChannel05StateB16ViewControllableC0C0a",
+            "mangledName": "$s11RIBsChannel05StateB16ViewControllableC0C0a",
+            "moduleName": "RIBsChannel",
+            "genericSig": "<State, Action>",
+            "implicit": true
+          }
+        ],
+        "declKind": "Class",
+        "usr": "s:11RIBsChannel05StateB16ViewControllableC",
+        "mangledName": "$s11RIBsChannel05StateB16ViewControllableC",
+        "moduleName": "RIBsChannel",
+        "genericSig": "<State, Action>",
+        "isOpen": true,
+        "declAttributes": [
+          "Custom"
+        ],
+        "superclassUsr": "s:11RIBsChannel0B16ViewControllableC",
+        "inheritsConvenienceInitializers": true,
+        "superclassNames": [
+          "RIBsChannel.ChannelViewControllable<τ_0_0, τ_0_1>"
+        ],
+        "conformances": [
+          {
+            "kind": "Conformance",
+            "name": "Presentable",
+            "printedName": "Presentable",
+            "usr": "s:4RIBs11PresentableP",
+            "mangledName": "$s4RIBs11PresentableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "StateViewContract",
+            "printedName": "StateViewContract",
+            "children": [
+              {
+                "kind": "TypeWitness",
+                "name": "State",
+                "printedName": "State",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "GenericTypeParam",
+                    "printedName": "State"
+                  }
+                ]
+              },
+              {
+                "kind": "TypeWitness",
+                "name": "Action",
+                "printedName": "Action",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "GenericTypeParam",
+                    "printedName": "Action"
+                  }
+                ]
+              }
+            ],
+            "usr": "s:4RIBs17StateViewContractP",
+            "mangledName": "$s4RIBs17StateViewContractP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "ViewControllable",
+            "printedName": "ViewControllable",
+            "usr": "s:4RIBs16ViewControllableP",
+            "mangledName": "$s4RIBs16ViewControllableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "ChannelPlacedScreen",
+            "printedName": "ChannelPlacedScreen",
+            "usr": "s:11RIBsChannel0B12PlacedScreenP",
+            "mangledName": "$s11RIBsChannel0B12PlacedScreenP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Copyable",
+            "printedName": "Copyable",
+            "usr": "s:s8CopyableP",
+            "mangledName": "$ss8CopyableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Escapable",
+            "printedName": "Escapable",
+            "usr": "s:s9EscapableP",
+            "mangledName": "$ss9EscapableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Sendable",
+            "printedName": "Sendable",
+            "usr": "s:s8SendableP",
+            "mangledName": "$ss8SendableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "SendableMetatype",
+            "printedName": "SendableMetatype",
+            "usr": "s:s16SendableMetatypeP",
+            "mangledName": "$ss16SendableMetatypeP"
+          }
+        ]
+      },
+      {
+        "kind": "TypeDecl",
+        "name": "SlotChannelViewControllable",
+        "printedName": "SlotChannelViewControllable",
+        "children": [
+          {
+            "kind": "Function",
+            "name": "show",
+            "printedName": "show(_:in:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Void",
+                "printedName": "()"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "ViewControllable",
+                "printedName": "any RIBs.ViewControllable",
+                "usr": "s:4RIBs16ViewControllableP"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "GenericTypeParam",
+                "printedName": "Slot"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "s:11RIBsChannel04SlotB16ViewControllableC4show_2iny0A00dE0_p_q0_tF",
+            "mangledName": "$s11RIBsChannel04SlotB16ViewControllableC4show_2iny0A00dE0_p_q0_tF",
+            "moduleName": "RIBsChannel",
+            "genericSig": "<State, Action, Slot where Slot : Swift.RawRepresentable, Slot.RawValue == Swift.String>",
+            "declAttributes": [
+              "Final",
+              "Custom"
+            ],
+            "funcSelfKind": "NonMutating"
+          },
+          {
+            "kind": "Function",
+            "name": "hide",
+            "printedName": "hide(_:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Void",
+                "printedName": "()"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "ViewControllable",
+                "printedName": "any RIBs.ViewControllable",
+                "usr": "s:4RIBs16ViewControllableP"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "s:11RIBsChannel04SlotB16ViewControllableC4hideyy0A00dE0_pF",
+            "mangledName": "$s11RIBsChannel04SlotB16ViewControllableC4hideyy0A00dE0_pF",
+            "moduleName": "RIBsChannel",
+            "genericSig": "<State, Action, Slot where Slot : Swift.RawRepresentable, Slot.RawValue == Swift.String>",
+            "declAttributes": [
+              "Final",
+              "Custom"
+            ],
+            "funcSelfKind": "NonMutating"
+          },
+          {
+            "kind": "Constructor",
+            "name": "init",
+            "printedName": "init(channelScreen:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "SlotChannelViewControllable",
+                "printedName": "RIBsChannel.SlotChannelViewControllable<State, Action, Slot>",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "GenericTypeParam",
+                    "printedName": "State"
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "GenericTypeParam",
+                    "printedName": "Action"
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "GenericTypeParam",
+                    "printedName": "Slot"
+                  }
+                ],
+                "usr": "s:11RIBsChannel04SlotB16ViewControllableC"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "ChannelScreen",
+                "printedName": "RIBsChannel.ChannelScreen<State, Action>",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "GenericTypeParam",
+                    "printedName": "State"
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "GenericTypeParam",
+                    "printedName": "Action"
+                  }
+                ],
+                "usr": "s:11RIBsChannel0B6ScreenC"
+              }
+            ],
+            "declKind": "Constructor",
+            "usr": "s:11RIBsChannel04SlotB16ViewControllableC13channelScreenACyxq_q0_GAA0bG0Cyxq_G_tcfc",
+            "mangledName": "$s11RIBsChannel04SlotB16ViewControllableC13channelScreenACyxq_q0_GAA0bG0Cyxq_G_tcfc",
+            "moduleName": "RIBsChannel",
+            "genericSig": "<State, Action, Slot where Slot : Swift.RawRepresentable, Slot.RawValue == Swift.String>",
+            "overriding": true,
+            "implicit": true,
+            "declAttributes": [
+              "Override",
+              "Custom"
+            ],
+            "init_kind": "Designated"
+          },
+          {
+            "kind": "TypeAlias",
+            "name": "Slot",
+            "printedName": "Slot",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "GenericTypeParam",
+                "printedName": "Slot"
+              }
+            ],
+            "declKind": "TypeAlias",
+            "usr": "s:11RIBsChannel04SlotB16ViewControllableC0C0a",
+            "mangledName": "$s11RIBsChannel04SlotB16ViewControllableC0C0a",
+            "moduleName": "RIBsChannel",
+            "genericSig": "<State, Action, Slot where Slot : Swift.RawRepresentable, Slot.RawValue == Swift.String>",
+            "implicit": true
+          }
+        ],
+        "declKind": "Class",
+        "usr": "s:11RIBsChannel04SlotB16ViewControllableC",
+        "mangledName": "$s11RIBsChannel04SlotB16ViewControllableC",
+        "moduleName": "RIBsChannel",
+        "genericSig": "<State, Action, Slot where Slot : Swift.RawRepresentable, Slot.RawValue == Swift.String>",
+        "isOpen": true,
+        "declAttributes": [
+          "Custom"
+        ],
+        "superclassUsr": "s:11RIBsChannel05StateB16ViewControllableC",
+        "inheritsConvenienceInitializers": true,
+        "superclassNames": [
+          "RIBsChannel.StateChannelViewControllable<τ_0_0, τ_0_1>",
+          "RIBsChannel.ChannelViewControllable<τ_0_0, τ_0_1>"
+        ],
+        "conformances": [
+          {
+            "kind": "Conformance",
+            "name": "Presentable",
+            "printedName": "Presentable",
+            "usr": "s:4RIBs11PresentableP",
+            "mangledName": "$s4RIBs11PresentableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "SlotViewContract",
+            "printedName": "SlotViewContract",
+            "children": [
+              {
+                "kind": "TypeWitness",
+                "name": "Slot",
+                "printedName": "Slot",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "GenericTypeParam",
+                    "printedName": "Slot"
+                  }
+                ]
+              }
+            ],
+            "usr": "s:4RIBs16SlotViewContractP",
+            "mangledName": "$s4RIBs16SlotViewContractP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "StateViewContract",
+            "printedName": "StateViewContract",
+            "children": [
+              {
+                "kind": "TypeWitness",
+                "name": "State",
+                "printedName": "State",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "GenericTypeParam",
+                    "printedName": "State"
+                  }
+                ]
+              },
+              {
+                "kind": "TypeWitness",
+                "name": "Action",
+                "printedName": "Action",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "GenericTypeParam",
+                    "printedName": "Action"
+                  }
+                ]
+              }
+            ],
+            "usr": "s:4RIBs17StateViewContractP",
+            "mangledName": "$s4RIBs17StateViewContractP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "ViewControllable",
+            "printedName": "ViewControllable",
+            "usr": "s:4RIBs16ViewControllableP",
+            "mangledName": "$s4RIBs16ViewControllableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "ChannelPlacedScreen",
+            "printedName": "ChannelPlacedScreen",
+            "usr": "s:11RIBsChannel0B12PlacedScreenP",
+            "mangledName": "$s11RIBsChannel0B12PlacedScreenP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Copyable",
+            "printedName": "Copyable",
+            "usr": "s:s8CopyableP",
+            "mangledName": "$ss8CopyableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Escapable",
+            "printedName": "Escapable",
+            "usr": "s:s9EscapableP",
+            "mangledName": "$ss9EscapableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Sendable",
+            "printedName": "Sendable",
+            "usr": "s:s8SendableP",
+            "mangledName": "$ss8SendableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "SendableMetatype",
+            "printedName": "SendableMetatype",
+            "usr": "s:s16SendableMetatypeP",
+            "mangledName": "$ss16SendableMetatypeP"
+          }
+        ]
+      },
+      {
+        "kind": "TypeDecl",
         "name": "JSONValue",
         "printedName": "JSONValue",
         "children": [

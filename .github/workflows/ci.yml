@@ -120,8 +120,6 @@ jobs:
           swift run bridge-gen $A --check \
             --swift-out $S/Shared/Bench/Generated/BridgeCodec.swift
           swift run bridge-gen $A --check \
-            --extra-import FeatureLoggedInAndroid --extra-import FeatureLoggedOutAndroid \
-            --extra-import FeatureTodoDetailAndroid --extra-import FeatureTodoListAndroid \
             --swift-out $S/Android/swift/Sources/TodoModularBridge/Generated/BridgeCodec.swift \
             --kotlin-out $S/Android/bridge/src/main/kotlin/com/carti/ribs/samples/todomodular/generated/BridgeModels.kt \
             --kotlin-package com.carti.ribs.samples.todomodular.generated
