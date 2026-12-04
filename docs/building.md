@@ -79,6 +79,45 @@ W=.build/plugins/PackageToJS/outputs/Package/TodoModularWeb.wasm
 stat -f%z $W; gzip -9c $W | wc -c; brotli -c -q 11 $W | wc -c
 ```
 
+### 채널 render 비용
+
+구조 문서는 바이너리 직렬화를 "측정해서 렌더 비용이 문제가 되면" 더한다고 정했습니다([구조](architecture.md#가져오지-않는-것)). 그 측정입니다. 상태가 가장 큰 할 일 목록 화면을 할 일 3·100·1000개로 쟀습니다.
+
+2026-12-04, Apple M1(8GB), macOS 27.0.1, swift.org 툴체인 6.4.2, 릴리스 빌드. 브라우저는 Claude 데스크톱 앱의 Chromium 156이고, 교차 출처 격리가 없어 `performance.now`는 0.1ms 단위입니다.
+
+| 할 일 수 | `render` 메시지 | Swift 인코딩(macOS, 중앙값) | Swift 처리(Wasm) | 셸 스토어 반영 | React 커밋 |
+|---|---|---|---|---|---|
+| 3 | 287B | 0.006ms | 0.1ms | 0.1ms 미만 | 0.2ms |
+| 100 | 6.3KB | 0.14ms | 0.2~0.3ms | 0.1ms 미만 | 0.7~1.0ms |
+| 1000 | 63.6KB | 1.4ms | 1.9~2.2ms | 0.1~0.2ms | 6.4~7.9ms |
+
+- 각 열이 재는 것
+  - Swift 인코딩(macOS): 상태 → `JSONValue` → envelope 문자열. `TodoChannelBench`가 수백~수만 번 반복해 중앙값을 냅니다.
+  - Swift 처리(Wasm): 할 일 API 응답(`response` 메시지) 하나를 Swift가 처리한 시간입니다. 응답 디코딩, 인터랙터, 목록 `render` 인코딩이 들어가고, 그 안에서 셸이 메시지를 반영한 시간은 뺐습니다.
+  - 셸 스토어 반영: 생성 스토어가 `render` 메시지 하나를 `JSON.parse`하고 화면 트리에 넣은 시간입니다.
+  - React 커밋: Swift 호출이 돌아온 뒤 React가 바뀐 화면을 커밋할 때까지입니다. 브라우저 그리기는 빠졌습니다.
+  - Web 값은 페이지를 새로 불러 3~5번 잰 범위입니다.
+- 할 일 1000개에서도 Swift와 셸 스토어를 합쳐 2ms 남짓입니다. React 커밋(약 7ms)이 가장 크고, 이것은 JSON이 아니라 목록 1000줄을 그리는 비용입니다. 바이너리 코덱으로 줄일 수 있는 부분(인코딩·파싱)은 한 프레임(16ms)의 15% 아래라 지금은 더하지 않습니다.
+- `response` 메시지가 본문보다 3.4배 큽니다. 할 일 1000개 JSON(약 62KB)이 213KB가 됩니다. `HTTPResponse.body`가 `[UInt8]`이라 wire에서 숫자 배열로 가기 때문입니다(ADR-0043). 큰 본문을 다루게 되면 이 표현부터 봅니다.
+- Wasm 처리 시간(응답 디코딩 포함)이 macOS 인코딩 시간보다 크게 길지 않습니다. 원인은 확인하지 않았습니다.
+- Android는 재지 않았습니다.
+
+다시 재는 방법:
+
+```sh
+# Swift 인코딩(호스트)
+(cd Samples/TodoModular/Shared && swift run -c release TodoChannelBench)
+
+# Web: 릴리스 Wasm과 프로덕션 번들로 띄운 뒤 ?benchTodos=<N>으로 열고, 로그인한 뒤 window.__channelBench를 읽는다
+cd Samples/TodoModular/Web
+$TC/swift package --swift-sdk swift-6.4.2-RELEASE_wasm js -c release
+npm run build && npx vite preview
+```
+
+- `?benchTodos=<N>`이면 셸이 `GET /todos`에 할 일 N개를 돌려주고 채널 메시지마다 시간을 쌓습니다(`support/bench.ts`). 쿼리가 없으면 아무것도 감싸지 않습니다.
+- 로그인 상태는 `sessionStorage`에 남아, 새로고침하면 다시 목록을 불러와 한 번 더 잽니다.
+- 브라우저 탭이 백그라운드면 타이머가 느려져 값이 틀어집니다. 탭을 앞에 두고 잽니다.
+
 ### µFeature 샘플의 증분 빌드
 
 TodoModular에서 한 곳을 고쳤을 때 무엇이 다시 컴파일되는지 플랫폼별로 쟀습니다(#14).
