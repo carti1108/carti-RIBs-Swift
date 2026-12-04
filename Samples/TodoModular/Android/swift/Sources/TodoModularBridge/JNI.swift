@@ -52,7 +52,7 @@ public func nativeStart(env: Env, thiz: jobject, savedState: jbyteArray?, loginD
             authService: DelayedAuthService(delay: .milliseconds(loginDelayMillis), clock: clock),
             todoRepository: remoteTodos != 0 ? RemoteTodoRepository(client: TodoAPIClient(transport: httpTransport(channel))) : nil,
             clock: clock,
-            channelScreens: AppChannelScreens.make(channel),
+            features: AppChannelScreens.make(channel),
             sink: sendToKotlin
         )
     }
@@ -73,7 +73,7 @@ public func nativeStartDemo(env: Env, thiz: jobject, feature: jbyteArray, loginD
             feature: demo,
             authService: DelayedAuthService(delay: .milliseconds(loginDelayMillis), clock: clock),
             clock: clock,
-            channelScreens: AppChannelScreens.make(channel),
+            features: AppChannelScreens.make(channel),
             sink: sendToKotlin
         )
     }

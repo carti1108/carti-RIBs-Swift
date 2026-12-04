@@ -40,7 +40,7 @@ final class TodoListTests {
     }
 
     @Test func tapTellsListener() {
-        view.listener?.handle(.todoTapped(id: 2))
+        view.onAction?(.todoTapped(id: 2))
 
         #expect(listener.selectedIDs == [2])
     }

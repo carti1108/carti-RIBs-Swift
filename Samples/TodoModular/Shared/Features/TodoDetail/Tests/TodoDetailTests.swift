@@ -41,7 +41,7 @@ final class TodoDetailTests {
     @Test func toggleUpdatesStoreAndView() throws {
         let router = try open(1)
 
-        views.views.last?.listener?.handle(.toggleDoneTapped)
+        views.views.last?.onAction?(.toggleDoneTapped)
 
         #expect(store.doneIDs == [1])
         #expect(views.views.last?.state?.isDone == true)
@@ -53,10 +53,10 @@ final class TodoDetailTests {
         let router = try open(1)
         let view = try #require(views.views.last)
 
-        view.listener?.handle(.titleCopied(succeeded: true))
+        view.onAction?(.titleCopied(succeeded: true))
         #expect(view.state == TodoDetailViewState(title: "우유 사기", isDone: false, notice: "제목을 복사했습니다"))
 
-        view.listener?.handle(.titleCopied(succeeded: false))
+        view.onAction?(.titleCopied(succeeded: false))
         #expect(view.state?.notice == "제목을 복사하지 못했습니다")
         parent.detach(router)
     }
@@ -65,8 +65,8 @@ final class TodoDetailTests {
         let router = try open(1)
         let view = try #require(views.views.last)
 
-        view.listener?.handle(.titleCopied(succeeded: true))
-        view.listener?.handle(.toggleDoneTapped)
+        view.onAction?(.titleCopied(succeeded: true))
+        view.onAction?(.toggleDoneTapped)
 
         #expect(view.state == TodoDetailViewState(title: "우유 사기", isDone: true))
         parent.detach(router)
@@ -75,7 +75,7 @@ final class TodoDetailTests {
     @Test func backTellsListener() throws {
         let router = try open(1)
 
-        views.views.last?.listener?.handle(.backTapped)
+        views.views.last?.onAction?(.backTapped)
 
         #expect(listener.closeRequests == 1)
         parent.detach(router)

@@ -16,13 +16,13 @@ public final class TodoDetailScreenFactory: TodoDetailViewFactory {
 /// 뷰 계약을 구현하고, 받은 상태를 풀어 순수 뷰(`FeatureTodoDetailUI`)에 넘긴다.
 @MainActor
 final class TodoDetailScreen: TodoDetailViewContract, SwiftUIRenderable {
-    weak var listener: (any TodoDetailPresentableListener)?
+    var onAction: (@MainActor (TodoDetailViewAction) -> Void)?
     private let model = TodoDetailModel()
 
     func render(_ state: TodoDetailViewState) { model.state = state }
 
     func makeView() -> AnyView {
-        AnyView(TodoDetailContent(model: model) { [weak self] action in self?.listener?.handle(action) })
+        AnyView(TodoDetailContent(model: model) { [weak self] action in self?.onAction?(action) })
     }
 }
 

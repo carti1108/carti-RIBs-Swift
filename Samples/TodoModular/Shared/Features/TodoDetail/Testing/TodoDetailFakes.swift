@@ -5,7 +5,7 @@ import TodoCoreTesting
 
 @MainActor
 public final class FakeTodoDetailView: TodoDetailViewContract {
-    public weak var listener: (any TodoDetailPresentableListener)?
+    public var onAction: (@MainActor (TodoDetailViewAction) -> Void)?
     public private(set) var states: [TodoDetailViewState] = []
     public var state: TodoDetailViewState? { states.last }
 

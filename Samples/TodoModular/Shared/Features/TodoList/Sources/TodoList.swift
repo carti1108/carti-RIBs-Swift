@@ -15,7 +15,7 @@ public final class TodoListBuilder: Builder<any TodoListDependency>, TodoListBui
         let interactor = TodoListInteractor(
             presenter: view, todoStore: dependency.todoStore, todoRepository: dependency.todoRepository, listener: listener
         )
-        return ViewableRouter<TodoListInteractor, any TodoListViewControllable>(
+        return ViewableRouter<TodoListInteractor, any TodoListViewContract>(
             interactor: interactor, viewController: view
         )
     }
@@ -23,7 +23,7 @@ public final class TodoListBuilder: Builder<any TodoListDependency>, TodoListBui
 
 /// 저장소의 목록을 구독해 뷰를 갱신한다. 저장소가 비어 있으면 `TodoRepository`에서 불러와 채운다(ADR-0032).
 /// 구독과 불러오기는 활성 구간에서만 돈다.
-final class TodoListInteractor: PresentableInteractor<any TodoListPresentable>, TodoListPresentableListener {
+final class TodoListInteractor: PresentableInteractor<any TodoListViewContract> {
     static let loadError = "할 일을 불러오지 못했습니다"
 
     private let todoStore: TodoStore
@@ -32,7 +32,7 @@ final class TodoListInteractor: PresentableInteractor<any TodoListPresentable>, 
     private var viewState = TodoListViewState()
 
     init(
-        presenter: any TodoListPresentable,
+        presenter: any TodoListViewContract,
         todoStore: TodoStore,
         todoRepository: any TodoRepository,
         listener: any TodoListListener
@@ -44,7 +44,7 @@ final class TodoListInteractor: PresentableInteractor<any TodoListPresentable>, 
     }
 
     override func didBecomeActive() {
-        presenter.listener = self
+        presenter.onAction = { [weak self] in self?.handle($0) }
         let updates = todoStore.updates
         startTask { [weak self] in
             for await todos in updates {
@@ -55,7 +55,7 @@ final class TodoListInteractor: PresentableInteractor<any TodoListPresentable>, 
     }
 
     override func willResignActive() {
-        presenter.listener = nil
+        presenter.onAction = nil
         // 취소된 요청이 남긴 로딩 표시를 지운다(ADR-0025).
         update { $0.isLoading = false }
     }

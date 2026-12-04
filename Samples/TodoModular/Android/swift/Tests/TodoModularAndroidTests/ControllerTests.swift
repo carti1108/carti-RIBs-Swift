@@ -6,6 +6,7 @@ import RIBs
 import RIBsChannel
 import Testing
 import TodoAndroidSupport
+import TodoChannelViews
 import TodoCore
 import TodoCoreTesting
 import TodoModularAndroid
@@ -48,8 +49,8 @@ private final class RecordingChannel: ChannelHost {
         }
     }
 
-    var screenMakers: AndroidChannelScreens {
-        AndroidChannelScreens(
+    var screenMakers: TodoChannelViewFactory {
+        TodoChannelViewFactory(
             loggedOut: maker("LoggedOut"),
             loggedIn: maker("LoggedIn"),
             todoList: maker("TodoList"),
@@ -115,7 +116,7 @@ struct TodoAppControllerTests {
     private let controller: TodoAppController
 
     init() {
-        controller = TodoAppController(authService: auth, clock: ManualClock(), channelScreens: recorder.screenMakers, sink: { _ in })
+        controller = TodoAppController(authService: auth, clock: ManualClock(), features: recorder.screenMakers, sink: { _ in })
     }
 
     private func logIn() async {
@@ -188,7 +189,7 @@ struct TodoAppControllerTests {
         let saved = try #require(controller.saveState())
         controller.stop()
         let restoredRecorder = RecordingChannel()
-        let restored = TodoAppController(authService: FakeAuthService(), clock: ManualClock(), channelScreens: restoredRecorder.screenMakers, sink: { _ in })
+        let restored = TodoAppController(authService: FakeAuthService(), clock: ManualClock(), features: restoredRecorder.screenMakers, sink: { _ in })
 
         // when
         let didRestore = restored.start(savedState: saved)
@@ -209,7 +210,7 @@ struct FeatureDemoControllerTests {
     private let recorder = RecordingChannel()
 
     private func makeDemo(_ feature: DemoFeature) -> FeatureDemoController {
-        FeatureDemoController(feature: feature, authService: FakeAuthService(), clock: ManualClock(), channelScreens: recorder.screenMakers, sink: { _ in })
+        FeatureDemoController(feature: feature, authService: FakeAuthService(), clock: ManualClock(), features: recorder.screenMakers, sink: { _ in })
     }
 
     @Test(arguments: [

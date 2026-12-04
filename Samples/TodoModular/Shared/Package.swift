@@ -45,7 +45,7 @@ let featureTargets =
     + feature("TodoDetail")
 
 /// 플랫폼(Tuist 등)이 모듈별로 받을 수 있도록 테스트가 아닌 타깃마다 제품을 둔다.
-let libraryNames = ["TodoCore", "TodoCoreTesting", "TodoData", "TodoShellTesting", "TodoAppRoot"]
+let libraryNames = ["TodoCore", "TodoCoreTesting", "TodoData", "TodoShellTesting", "TodoAppRoot", "TodoChannelViews"]
     + features.flatMap { ["Feature\($0)Interface", "Feature\($0)", "Feature\($0)Testing"] }
 
 let package = Package(
@@ -83,6 +83,13 @@ let package = Package(
             name: "TodoDataTests",
             dependencies: ["TodoCore", "TodoCoreTesting", "TodoData", "TodoShellTesting"],
             path: "Data/Tests"
+        ),
+        // Web·Android가 같이 쓰는 범용 채널 화면 팩토리(ADR-0048).
+        .target(
+            name: "TodoChannelViews",
+            dependencies: [ribs, .product(name: "RIBsChannel", package: "RIBs")]
+                + features.map { Target.Dependency.target(name: "Feature\($0)Interface") },
+            path: "Channel/Sources"
         ),
         .target(
             name: "TodoAppRoot",
