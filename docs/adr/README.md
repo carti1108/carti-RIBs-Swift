@@ -48,3 +48,4 @@
 | [0044](ADR-0044-generated-shell-recorders.md) | 셸 기능 기록기를 프로토콜마다 생성해 코어 테스트에서 요청을 확인하고 응답을 넣는다 | 채택 |
 | [0045](ADR-0045-new-rib-channel-screen-templates.md) | `new-rib`의 플랫폼 템플릿은 채널 화면과 뷰 팩토리만 만든다 | 채택 |
 | [0046](ADR-0046-remove-per-screen-bridge-samples.md) | Web·Android Login 샘플과 화면별 브리지 코드를 지우고, Login 샘플은 iOS 직접 호출 예시로만 남긴다 | 채택 |
+| [0047](ADR-0047-channel-view-controllable-in-ribschannel.md) | 채널 화면의 기반 클래스와 `ChannelPlacedScreen`을 `RIBsChannel`로 옮긴다 | 채택 |
