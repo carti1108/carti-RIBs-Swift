@@ -52,8 +52,8 @@ enum KotlinShellGenerator {
                 lines.append("                    else -> return false")
                 lines.append("                }")
                 lines.append("            }")
-                lines.append("            else -> return false")
             }
+            lines.append("            else -> return false")
             lines.append("        }")
             lines.append("        return true")
         } else {
