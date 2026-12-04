@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { ChannelTree, type FeatureViews } from "./channel-tree";
 import { type ChannelShell, createChannelStore } from "./generated/view-state";
+import { benchTodoCount, measureChannel } from "./bench";
 import { init } from "./swift";
 
 /**
@@ -22,6 +23,8 @@ export async function startWithChannel(
   if (!container) throw new Error("RIBsChannel: #app not found");
   createRoot(container).render(createElement(ChannelTree, { store, views }));
   const { exports } = await init();
-  receive = (message) => exports.receiveChannelMessage(message);
-  start(exports, { send: (message) => store.send(message) });
+  const channel = { receive: (message: string) => exports.receiveChannelMessage(message), send: (message: string) => store.send(message) };
+  const measured = benchTodoCount === undefined ? channel : measureChannel(channel.receive, channel.send);
+  receive = measured.receive;
+  start(exports, { send: measured.send });
 }
