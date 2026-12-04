@@ -5583,6 +5583,372 @@
       },
       {
         "kind": "TypeDecl",
+        "name": "StateViewContract",
+        "printedName": "StateViewContract",
+        "children": [
+          {
+            "kind": "AssociatedType",
+            "name": "State",
+            "printedName": "State",
+            "declKind": "AssociatedType",
+            "usr": "s:4RIBs17StateViewContractP0B0Qa",
+            "mangledName": "$s4RIBs17StateViewContractP0B0Qa",
+            "moduleName": "RIBs",
+            "protocolReq": true
+          },
+          {
+            "kind": "AssociatedType",
+            "name": "Action",
+            "printedName": "Action",
+            "declKind": "AssociatedType",
+            "usr": "s:4RIBs17StateViewContractP6ActionQa",
+            "mangledName": "$s4RIBs17StateViewContractP6ActionQa",
+            "moduleName": "RIBs",
+            "protocolReq": true
+          },
+          {
+            "kind": "Var",
+            "name": "onAction",
+            "printedName": "onAction",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Optional",
+                "printedName": "((Self.Action) -> Swift.Void)?",
+                "children": [
+                  {
+                    "kind": "TypeFunc",
+                    "name": "Function",
+                    "printedName": "(Self.Action) -> Swift.Void",
+                    "children": [
+                      {
+                        "kind": "TypeNameAlias",
+                        "name": "Void",
+                        "printedName": "Swift.Void",
+                        "children": [
+                          {
+                            "kind": "TypeNominal",
+                            "name": "Void",
+                            "printedName": "()"
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "TypeNominal",
+                        "name": "DependentMember",
+                        "printedName": "Self.Action"
+                      }
+                    ]
+                  }
+                ],
+                "usr": "s:Sq"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "s:4RIBs17StateViewContractP8onActiony0F0QzYbScMYccSgvp",
+            "mangledName": "$s4RIBs17StateViewContractP8onActiony0F0QzYbScMYccSgvp",
+            "moduleName": "RIBs",
+            "protocolReq": true,
+            "declAttributes": [
+              "Custom"
+            ],
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Optional",
+                    "printedName": "((Self.Action) -> Swift.Void)?",
+                    "children": [
+                      {
+                        "kind": "TypeFunc",
+                        "name": "Function",
+                        "printedName": "(Self.Action) -> Swift.Void",
+                        "children": [
+                          {
+                            "kind": "TypeNameAlias",
+                            "name": "Void",
+                            "printedName": "Swift.Void",
+                            "children": [
+                              {
+                                "kind": "TypeNominal",
+                                "name": "Void",
+                                "printedName": "()"
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "TypeNominal",
+                            "name": "DependentMember",
+                            "printedName": "Self.Action"
+                          }
+                        ]
+                      }
+                    ],
+                    "usr": "s:Sq"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:4RIBs17StateViewContractP8onActiony0F0QzYbScMYccSgvg",
+                "mangledName": "$s4RIBs17StateViewContractP8onActiony0F0QzYbScMYccSgvg",
+                "moduleName": "RIBs",
+                "genericSig": "<Self where Self : RIBs.StateViewContract>",
+                "protocolReq": true,
+                "reqNewWitnessTableEntry": true,
+                "accessorKind": "get"
+              },
+              {
+                "kind": "Accessor",
+                "name": "Set",
+                "printedName": "Set()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Void",
+                    "printedName": "()"
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Optional",
+                    "printedName": "((Self.Action) -> Swift.Void)?",
+                    "children": [
+                      {
+                        "kind": "TypeFunc",
+                        "name": "Function",
+                        "printedName": "(Self.Action) -> Swift.Void",
+                        "children": [
+                          {
+                            "kind": "TypeNameAlias",
+                            "name": "Void",
+                            "printedName": "Swift.Void",
+                            "children": [
+                              {
+                                "kind": "TypeNominal",
+                                "name": "Void",
+                                "printedName": "()"
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "TypeNominal",
+                            "name": "DependentMember",
+                            "printedName": "Self.Action"
+                          }
+                        ]
+                      }
+                    ],
+                    "usr": "s:Sq"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:4RIBs17StateViewContractP8onActiony0F0QzYbScMYccSgvs",
+                "mangledName": "$s4RIBs17StateViewContractP8onActiony0F0QzYbScMYccSgvs",
+                "moduleName": "RIBs",
+                "genericSig": "<Self where Self : RIBs.StateViewContract>",
+                "protocolReq": true,
+                "reqNewWitnessTableEntry": true,
+                "accessorKind": "set"
+              }
+            ]
+          },
+          {
+            "kind": "Function",
+            "name": "render",
+            "printedName": "render(_:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Void",
+                "printedName": "()"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "DependentMember",
+                "printedName": "Self.State"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "s:4RIBs17StateViewContractP6renderyy0B0QzF",
+            "mangledName": "$s4RIBs17StateViewContractP6renderyy0B0QzF",
+            "moduleName": "RIBs",
+            "genericSig": "<Self where Self : RIBs.StateViewContract>",
+            "protocolReq": true,
+            "declAttributes": [
+              "Custom"
+            ],
+            "reqNewWitnessTableEntry": true,
+            "funcSelfKind": "NonMutating"
+          }
+        ],
+        "declKind": "Protocol",
+        "usr": "s:4RIBs17StateViewContractP",
+        "mangledName": "$s4RIBs17StateViewContractP",
+        "moduleName": "RIBs",
+        "genericSig": "<Self : RIBs.Presentable, Self : RIBs.ViewControllable>",
+        "declAttributes": [
+          "Custom"
+        ],
+        "conformances": [
+          {
+            "kind": "Conformance",
+            "name": "Escapable",
+            "printedName": "Escapable",
+            "usr": "s:s9EscapableP",
+            "mangledName": "$ss9EscapableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Copyable",
+            "printedName": "Copyable",
+            "usr": "s:s8CopyableP",
+            "mangledName": "$ss8CopyableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "ViewControllable",
+            "printedName": "ViewControllable",
+            "usr": "s:4RIBs16ViewControllableP",
+            "mangledName": "$s4RIBs16ViewControllableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Presentable",
+            "printedName": "Presentable",
+            "usr": "s:4RIBs11PresentableP",
+            "mangledName": "$s4RIBs11PresentableP"
+          }
+        ]
+      },
+      {
+        "kind": "TypeDecl",
+        "name": "SlotViewContract",
+        "printedName": "SlotViewContract",
+        "children": [
+          {
+            "kind": "AssociatedType",
+            "name": "Slot",
+            "printedName": "Slot",
+            "declKind": "AssociatedType",
+            "usr": "s:4RIBs16SlotViewContractP0B0Qa",
+            "mangledName": "$s4RIBs16SlotViewContractP0B0Qa",
+            "moduleName": "RIBs",
+            "protocolReq": true
+          },
+          {
+            "kind": "Function",
+            "name": "show",
+            "printedName": "show(_:in:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Void",
+                "printedName": "()"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "ViewControllable",
+                "printedName": "any RIBs.ViewControllable",
+                "usr": "s:4RIBs16ViewControllableP"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "DependentMember",
+                "printedName": "Self.Slot"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "s:4RIBs16SlotViewContractP4show_2inyAA0C12Controllable_p_0B0QztF",
+            "mangledName": "$s4RIBs16SlotViewContractP4show_2inyAA0C12Controllable_p_0B0QztF",
+            "moduleName": "RIBs",
+            "genericSig": "<Self where Self : RIBs.SlotViewContract>",
+            "protocolReq": true,
+            "declAttributes": [
+              "Custom"
+            ],
+            "reqNewWitnessTableEntry": true,
+            "funcSelfKind": "NonMutating"
+          },
+          {
+            "kind": "Function",
+            "name": "hide",
+            "printedName": "hide(_:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Void",
+                "printedName": "()"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "ViewControllable",
+                "printedName": "any RIBs.ViewControllable",
+                "usr": "s:4RIBs16ViewControllableP"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "s:4RIBs16SlotViewContractP4hideyyAA0C12Controllable_pF",
+            "mangledName": "$s4RIBs16SlotViewContractP4hideyyAA0C12Controllable_pF",
+            "moduleName": "RIBs",
+            "genericSig": "<Self where Self : RIBs.SlotViewContract>",
+            "protocolReq": true,
+            "declAttributes": [
+              "Custom"
+            ],
+            "reqNewWitnessTableEntry": true,
+            "funcSelfKind": "NonMutating"
+          }
+        ],
+        "declKind": "Protocol",
+        "usr": "s:4RIBs16SlotViewContractP",
+        "mangledName": "$s4RIBs16SlotViewContractP",
+        "moduleName": "RIBs",
+        "genericSig": "<Self : RIBs.StateViewContract>",
+        "declAttributes": [
+          "Custom"
+        ],
+        "conformances": [
+          {
+            "kind": "Conformance",
+            "name": "Escapable",
+            "printedName": "Escapable",
+            "usr": "s:s9EscapableP",
+            "mangledName": "$ss9EscapableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Copyable",
+            "printedName": "Copyable",
+            "usr": "s:s8CopyableP",
+            "mangledName": "$ss8CopyableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "StateViewContract",
+            "printedName": "StateViewContract",
+            "usr": "s:4RIBs17StateViewContractP",
+            "mangledName": "$s4RIBs17StateViewContractP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "ViewControllable",
+            "printedName": "ViewControllable",
+            "usr": "s:4RIBs16ViewControllableP",
+            "mangledName": "$s4RIBs16ViewControllableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Presentable",
+            "printedName": "Presentable",
+            "usr": "s:4RIBs11PresentableP",
+            "mangledName": "$s4RIBs11PresentableP"
+          }
+        ]
+      },
+      {
+        "kind": "TypeDecl",
         "name": "ViewControllable",
         "printedName": "ViewControllable",
         "declKind": "Protocol",

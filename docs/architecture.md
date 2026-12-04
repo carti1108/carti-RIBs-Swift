@@ -41,6 +41,20 @@
 - wire 형식은 [wire-format.md](wire-format.md), 생성기 입력이 되는 스키마는 [schema-json.md](schema-json.md)에 있다.
 - 같은 wire를 carti-RIBs-KMP도 쓴다. KMP는 반대로 Kotlin 셸(Android·JS)에서 직접 호출하고 Swift 셸에서 채널을 쓴다.
 
+## 뷰 계약 이름
+
+뷰 계약 개념은 carti-RIBs-KMP와 같고 이름은 각 언어 관용을 따른다(ADR-0048, KMP ADR-0028).
+
+| 개념 | Swift | KMP |
+|---|---|---|
+| 상태 계약 | `StateViewContract` | `StateView` |
+| 슬롯 계약 | `SlotViewContract` | `SlotView` |
+| 액션 받기 | `onAction` 클로저 | `actions: ActionListener` |
+| 자식 배치 | `show(_:in:)`, `hide(_:)` | `show(child, slot)`, `hide(child)` |
+| 범용 채널 화면 | `StateChannelViewControllable`, `SlotChannelViewControllable` | `StateChannelView`, `SlotChannelView` |
+
+- 코어는 이 모양을 강제하지 않는다. 다른 모양이 필요한 피처는 자기 계약을 둔다(Login 샘플).
+
 ## 가져오지 않는 것
 
 - **앱 전체를 리듀서 하나로 처리하는 구조**: 상태와 로직은 RIB마다 Interactor에 둔다. 트리 구조와 활성 구간이 RIBs의 핵심이기 때문이다.
