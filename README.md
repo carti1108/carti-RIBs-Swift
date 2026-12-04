@@ -28,9 +28,11 @@ RIBs-iOS에 없는 확장이 두 가지 있습니다. 루트를 붙였다 떼는
 ## 사용
 
 ```swift
-.package(url: "https://github.com/carti1108/carti-RIBs-Swift.git", from: "0.1.0")
+.package(url: "https://github.com/carti1108/carti-RIBs-Swift.git", .upToNextMinor(from: "0.3.0"))
 // target dependencies: ["RIBs"]
 ```
+
+1.0 전에는 마이너 버전이 올라가면 호환이 깨질 수 있습니다(0.2 → 0.3이 그랬습니다). 그래서 `.upToNextMinor`로 마이너 버전을 고정합니다.
 
 ## 빌드
 
