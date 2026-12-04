@@ -72,6 +72,13 @@ let package = Package(
                 + features.map { Target.Dependency.target(name: "Feature\($0)Interface") },
             path: "Data/Testing"
         ),
+        // 채널 render 비용 측정(docs/building.md). 코덱은 bridge-gen 생성물을 Bench/Generated에 둔다(CI가 --check).
+        .executableTarget(
+            name: "TodoChannelBench",
+            dependencies: ["TodoCore", "TodoData", .product(name: "RIBsChannel", package: "RIBs")]
+                + features.map { Target.Dependency.target(name: "Feature\($0)Interface") },
+            path: "Bench"
+        ),
         .testTarget(
             name: "TodoDataTests",
             dependencies: ["TodoCore", "TodoCoreTesting", "TodoData", "TodoShellTesting"],
