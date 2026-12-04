@@ -16,8 +16,7 @@ import PackagePlugin
 ///
 ///     swift package --allow-writing-to-package-directory new-rib \
 ///         --feature Profile [--root Features] [--prefix Feature] [--swiftui iOS/Features/Profile] \
-///         [--android Android/swift/Sources --android-support TodoAndroidSupport] \
-///         [--web Web/Sources --web-support TodoWebSupport]
+///         [--android Android/swift/Sources] [--web Web/Sources]
 ///
 /// - <root>/<Name>/Interface/<Name>Interface.swift, Sources/<Name>.swift, Testing/<Name>Fakes.swift, Tests/<Name>Tests.swift
 /// - <swiftui>/UI/<Name>View.swift, <swiftui>/Adapter/<Name>Screen.swift (선택)
@@ -27,10 +26,10 @@ import PackagePlugin
 /// 연결 모드: 플랫폼 화면만 만든다. 공유 코드와 플랫폼 코드가 다른 패키지에 있을 때 플랫폼 패키지에서 돌린다.
 ///
 ///     swift package --allow-writing-to-package-directory new-rib \
-///         --connect Profile [--prefix Feature] --web Sources --web-support TodoWebSupport
+///         --connect Profile [--prefix Feature] --web Sources
 ///
-/// `--android`·`--web`은 TodoModular 샘플의 앱 채널 구조를 전제로 한다. support 모듈에 `ChannelBridgedScreen`(Android)·
-/// `ChannelWebScreen`(Web)이 있어야 한다. 조립 쪽 등록(채널 화면 함수)은 고치지 않고 넣을 줄을 출력한다.
+/// `--android`·`--web`은 앱 채널 위의 화면을 만든다. 화면은 `RIBsChannel.ChannelViewControllable`을 상속한다(ADR-0047).
+/// 조립 쪽 등록(채널 화면 함수)은 TodoModular의 이름으로 안내하고, 파일은 고치지 않고 넣을 줄을 출력한다.
 ///
 /// 하나라도 이미 있으면 아무것도 만들지 않고 실패한다. `Package.swift`는 고치지 않고 넣을 줄을 출력한다.
 @main
@@ -40,6 +39,10 @@ struct NewRib: CommandPlugin {
         // 화면별 브리지 파일을 만들던 옵션(ADR-0031). 채널 화면은 브리지 타깃에 파일을 두지 않는다.
         for option in ["android-bridge", "web-bridge"] where !extractor.extractOption(named: option).isEmpty {
             throw NewRibError("--\(option) was removed: platform screens use the app channel and need no bridge file (ADR-0045)")
+        }
+        // 기반 클래스가 있는 support 모듈을 받던 옵션. 기반 클래스는 RIBsChannel에 있다.
+        for option in ["android-support", "web-support"] where !extractor.extractOption(named: option).isEmpty {
+            throw NewRibError("--\(option) was removed: platform screens subclass RIBsChannel.ChannelViewControllable (ADR-0047)")
         }
         let options = try Options(
             name: extractor.extractOption(named: "name").last,
@@ -51,16 +54,8 @@ struct NewRib: CommandPlugin {
             root: extractor.extractOption(named: "root").last,
             prefix: extractor.extractOption(named: "prefix").last,
             swiftUI: extractor.extractOption(named: "swiftui").last,
-            android: try Platform(
-                "android",
-                sources: extractor.extractOption(named: "android").last,
-                support: extractor.extractOption(named: "android-support").last
-            ),
-            web: try Platform(
-                "web",
-                sources: extractor.extractOption(named: "web").last,
-                support: extractor.extractOption(named: "web-support").last
-            )
+            android: try Platform("android", sources: extractor.extractOption(named: "android").last),
+            web: try Platform("web", sources: extractor.extractOption(named: "web").last)
         )
         guard extractor.remainingArguments.isEmpty else {
             throw NewRibError("Unknown arguments: \(extractor.remainingArguments.joined(separator: " "))")
@@ -86,24 +81,15 @@ struct OutputFile {
     let content: String
 }
 
-/// 플랫폼 화면을 둘 곳. 두 옵션(`--<p>`, `--<p>-support`)은 함께 주거나 모두 뺀다.
+/// 플랫폼 화면을 둘 곳(`--android`, `--web`).
 struct Platform {
     /// 플랫폼 Swift 패키지의 소스 디렉터리. 이 아래에 피처 화면 타깃 디렉터리를 만든다.
     let sources: String
-    /// 채널 화면 기반 클래스가 있는 모듈.
-    let support: String
 
-    init?(_ option: String, sources: String?, support: String?) throws {
-        if sources == nil, support == nil { return nil }
-        guard let sources, let support else {
-            throw NewRibError("--\(option) and --\(option)-support must be given together")
-        }
-        guard !support.isEmpty,
-              support.unicodeScalars.allSatisfy({ ($0.isASCII && CharacterSet.alphanumerics.contains($0)) || $0 == "_" })
-        else { throw NewRibError("--\(option)-support must be a module name: \(support)") }
+    init?(_ option: String, sources: String?) throws {
+        guard let sources else { return nil }
         guard !sources.isEmpty else { throw NewRibError("--\(option) must not be empty") }
         self.sources = sources
-        self.support = support
     }
 }
 
@@ -205,13 +191,13 @@ enum Options {
         if let android {
             files.append(OutputFile(
                 path: "\(android.sources)/\(module)Android/\(name)AndroidScreen.swift",
-                content: Templates.channelScreen(name, module: module, support: android.support, platform: .android)
+                content: Templates.channelScreen(name, module: module, platform: .android)
             ))
         }
         if let web {
             files.append(OutputFile(
                 path: "\(web.sources)/\(module)Web/\(name)WebScreen.swift",
-                content: Templates.channelScreen(name, module: module, support: web.support, platform: .web)
+                content: Templates.channelScreen(name, module: module, platform: .web)
             ))
         }
         return files
@@ -245,14 +231,14 @@ enum Options {
         var lines: [String] = []
         if let android {
             lines += [
-                "  - Android: declare \(prefix)\(name)Android (depends on \(prefix)\(name)Interface, RIBs, RIBsChannel, \(android.support)).",
+                "  - Android: declare \(prefix)\(name)Android (depends on \(prefix)\(name)Interface, RIBs, RIBsChannel).",
                 "    Add `\(field): \(name)AndroidViewFactory.ChannelScreenMaker` to AndroidChannelScreens",
                 "    and `\(field): { \(makeScreen) }` to AppChannelScreens.",
             ]
         }
         if let web {
             lines += [
-                "  - Web: declare \(prefix)\(name)Web (depends on \(prefix)\(name)Interface, RIBs, RIBsChannel, \(web.support)).",
+                "  - Web: declare \(prefix)\(name)Web (depends on \(prefix)\(name)Interface, RIBs, RIBsChannel).",
                 "    Add `static func \(field)(_ channel: Channel) -> \(name)WebViewFactory { \(name)WebViewFactory { \(makeScreen) } }`",
                 "    to ChannelViewFactories.",
             ]
