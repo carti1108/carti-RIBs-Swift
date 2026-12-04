@@ -59,11 +59,14 @@ final class TimerInteractor: Interactor {
 
 코어는 UI 프레임워크를 모릅니다. 뷰 계약과 ``ViewHost``를 구현한 별도 라이브러리가 화면을 붙입니다.
 
+코어와 같은 언어(Swift) 셸은 `RIBsSwiftUI`·`RIBsUIKit`로 뷰를 직접 붙입니다. 다른 언어 셸(Web의 TS, Android의 Kotlin)은 `RIBsChannel`의 앱 채널 하나로 화면 상태·액션, 화면 트리, 셸 기능 요청·응답을 JSON으로 주고받습니다. Android에서는 `RIBsAndroid`가 메인 큐와 루트 화면을 맡고 채널과 함께 씁니다.
+
 | 라이브러리 | 플랫폼 | 하는 일 |
 |---|---|---|
 | `RIBsSwiftUI` | Apple | `SwiftUIRenderable`, `RIBScreenSlot`, `RIBScreenStack`, `SwiftUIViewHost` |
 | `RIBsUIKit` | iOS·tvOS·visionOS | `UIKitViewControllable`, `RIBContainerViewController`, `WindowViewHost` |
-| `RIBsAndroid` | Android | `AndroidScreen`, `AndroidRenderer`, `AndroidMainLooper`(메인 큐를 메인 Looper에 붙임) |
+| `RIBsAndroid` | Android | `AndroidScreen`, `AndroidRenderer`, `AndroidViewHost`, `AndroidMainLooper`(메인 큐를 메인 Looper에 붙임) |
+| `RIBsChannel` | Web·Android(다른 언어 셸) | `Channel`(앱 채널), `ChannelScreen`, `ChannelViewControllable`(채널 화면 기반 클래스), `ShellProvided`(셸 기능 호출) |
 
 ## Topics
 
