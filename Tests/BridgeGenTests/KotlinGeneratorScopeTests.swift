@@ -58,4 +58,23 @@ struct KotlinGeneratorScopeTests {
         #expect(kotlin.contains("val items: List<com.example.bridge.Detail>"))
         #expect(kotlin.contains("val detail: Detail?\n    ) : ShelfViewAction {"))
     }
+
+    @Test func case이름이Kotlin기본타입이름과같을때_Kotlin을만들면_기본타입을전체이름으로가리키는지() throws {
+        // given
+        let feature = """
+        public struct ShelfViewState { public var rows: [Row]
+            public enum Row { case list(items: [String]), int(value: Int), flag(on: Bool) } }
+        public enum ShelfViewAction { case close }
+        """
+
+        // when
+        let kotlin = KotlinGenerator.generate(schema: try schema(feature: feature), packageName: package)
+
+        // then
+        #expect(kotlin.contains("    data class List(\n        val items: kotlin.collections.List<String>\n    ) : ShelfViewStateRow {"))
+        #expect(kotlin.contains("\"list\" -> List(items = (json.opt(\"items\") as JSONArray).let { a0 -> kotlin.collections.List(a0.length()) { i0 -> (a0.get(i0) as String) } })"))
+        #expect(kotlin.contains("    data class Int(\n        val value: kotlin.Int\n    ) : ShelfViewStateRow {"))
+        #expect(kotlin.contains("\"int\" -> Int(value = bridgeInteger(json.opt(\"value\"), kotlin.Int.MIN_VALUE.toLong(), kotlin.Int.MAX_VALUE.toLong()).toInt())"))
+        #expect(kotlin.contains("        val on: Boolean\n    ) : ShelfViewStateRow {"))
+    }
 }

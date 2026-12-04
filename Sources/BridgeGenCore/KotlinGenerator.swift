@@ -85,8 +85,9 @@ public enum KotlinGenerator {
         name: String, cases: [EnumCaseSpec], schema: BridgeSchema, packageName: String, into lines: inout [String]
     ) {
         let scope = KotlinNameScope(
-            packageName: packageName,
-            shadowed: Set(cases.map { pascalCase($0.name) }).intersection(topLevelNames(schema))
+            caseNames: Set(cases.map { pascalCase($0.name) }),
+            topLevelNames: topLevelNames(schema),
+            packageName: packageName
         )
         lines.append("sealed interface \(name) {")
         lines.append("    fun toJson(): JSONObject")

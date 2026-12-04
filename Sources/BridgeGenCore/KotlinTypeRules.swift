@@ -5,14 +5,14 @@ extension KotlinGenerator {
         let next = depth + 1
         switch type {
         case .primitive(let p):
-            return decodePrimitive(expr, p)
+            return decodePrimitive(expr, p, scope: scope)
         case .optional(let inner):
             let v = "v\(depth)"
             return "\(expr).let { \(v) -> if (bridgeIsNull(\(v))) null else \(decodeExpr(v, type: inner, schema: schema, depth: next, scope: scope)) }"
         case .array(let inner), .set(let inner):
             let a = "a\(depth)", i = "i\(depth)"
             let element = decodeExpr("\(a).get(\(i))", type: inner, schema: schema, depth: next, scope: scope)
-            let list = "(\(expr) as JSONArray).let { \(a) -> List(\(a).length()) { \(i) -> \(element) } }"
+            let list = "(\(expr) as JSONArray).let { \(a) -> \(scope.name("List"))(\(a).length()) { \(i) -> \(element) } }"
             if case .set = type { return "\(list).toSet()" }
             return list
         case .dictionary(let key, let value):
@@ -28,14 +28,12 @@ extension KotlinGenerator {
                 let a = "a\(depth)", i = "i\(depth)", e = "e\(depth)"
                 let decodeKey = decodeExpr("\(e).get(\"key\")", type: key, schema: schema, depth: next, scope: scope)
                 let decodeEntryValue = decodeExpr("\(e).get(\"value\")", type: value, schema: schema, depth: next, scope: scope)
-                return "(\(expr) as JSONArray).let { \(a) -> bridgeUniqueMap(List(\(a).length()) { \(i) -> (\(a).get(\(i)) as JSONObject).let { \(e) -> \(decodeKey) to \(decodeEntryValue) } }) }"
+                return "(\(expr) as JSONArray).let { \(a) -> bridgeUniqueMap(\(scope.name("List"))(\(a).length()) { \(i) -> (\(a).get(\(i)) as JSONObject).let { \(e) -> \(decodeKey) to \(decodeEntryValue) } }) }"
             }
         case .named(let fullName):
             let ktName = scope.name(ktTypeName(for: fullName))
             if case .enum(let e) = schema.namedTypes[fullName], e.isSimple {
-                let raw = e.rawType == .int
-                    ? "bridgeInteger(\(expr), Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt()"
-                    : "(\(expr) as String)"
+                let raw = decodePrimitive(expr, e.rawType == .int ? .int : .string, scope: scope)
                 return "\(ktName).fromJsonValue(\(raw))"
             }
             return "\(ktName).fromJson(\(expr) as JSONObject)"
@@ -43,31 +41,32 @@ extension KotlinGenerator {
             let mapping = schema.typeMappings[name]!
             let wire: String
             switch mapping.wire {
-            case .string: wire = "(\(expr) as String)"
-            case .number: wire = "(\(expr) as Number).toDouble()"
-            case .bool: wire = "(\(expr) as Boolean)"
+            case .string: wire = decodePrimitive(expr, .string, scope: scope)
+            case .number: wire = decodePrimitive(expr, .double, scope: scope)
+            case .bool: wire = decodePrimitive(expr, .bool, scope: scope)
             }
             return mapping.kotlinDecode?.applyingTemplate(to: wire) ?? wire
         }
     }
 
     /// 정수는 범위를 확인한다. org.json은 소수·큰 수를 `Double`·`BigDecimal`로 읽으므로 그대로 자르면 값을 잃는다.
-    static func decodePrimitive(_ expr: String, _ p: BridgePrimitive) -> String {
-        switch p {
-        case .bool: "(\(expr) as Boolean)"
-        case .int, .int32: "bridgeInteger(\(expr), Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt()"
-        case .int8: "bridgeInteger(\(expr), Byte.MIN_VALUE.toLong(), Byte.MAX_VALUE.toLong()).toByte()"
-        case .int16: "bridgeInteger(\(expr), Short.MIN_VALUE.toLong(), Short.MAX_VALUE.toLong()).toShort()"
-        case .date: "bridgeInteger(\(expr), Long.MIN_VALUE, Long.MAX_VALUE)"
-        case .uint8: "bridgeInteger(\(expr), 0, UByte.MAX_VALUE.toLong()).toUByte()"
-        case .uint16: "bridgeInteger(\(expr), 0, UShort.MAX_VALUE.toLong()).toUShort()"
-        case .uint32: "bridgeInteger(\(expr), 0, UInt.MAX_VALUE.toLong()).toUInt()"
-        case .int64: "(\(expr) as String).toLong()"
-        case .uint64: "(\(expr) as String).toULong()"
-        case .decimal: "java.math.BigDecimal(\(expr) as String)"
-        case .float: "(\(expr) as Number).toFloat()"
-        case .double: "(\(expr) as Number).toDouble()"
-        case .string, .url, .uuid, .data: "(\(expr) as String)"
+    static func decodePrimitive(_ expr: String, _ p: BridgePrimitive, scope: KotlinNameScope = .topLevel) -> String {
+        let t = scope.name
+        return switch p {
+        case .bool: "(\(expr) as \(t("Boolean")))"
+        case .int, .int32: "bridgeInteger(\(expr), \(t("Int")).MIN_VALUE.toLong(), \(t("Int")).MAX_VALUE.toLong()).toInt()"
+        case .int8: "bridgeInteger(\(expr), \(t("Byte")).MIN_VALUE.toLong(), \(t("Byte")).MAX_VALUE.toLong()).toByte()"
+        case .int16: "bridgeInteger(\(expr), \(t("Short")).MIN_VALUE.toLong(), \(t("Short")).MAX_VALUE.toLong()).toShort()"
+        case .date: "bridgeInteger(\(expr), \(t("Long")).MIN_VALUE, \(t("Long")).MAX_VALUE)"
+        case .uint8: "bridgeInteger(\(expr), 0, \(t("UByte")).MAX_VALUE.toLong()).toUByte()"
+        case .uint16: "bridgeInteger(\(expr), 0, \(t("UShort")).MAX_VALUE.toLong()).toUShort()"
+        case .uint32: "bridgeInteger(\(expr), 0, \(t("UInt")).MAX_VALUE.toLong()).toUInt()"
+        case .int64: "(\(expr) as \(t("String"))).toLong()"
+        case .uint64: "(\(expr) as \(t("String"))).toULong()"
+        case .decimal: "java.math.BigDecimal(\(expr) as \(t("String")))"
+        case .float: "(\(expr) as \(t("Number"))).toFloat()"
+        case .double: "(\(expr) as \(t("Number"))).toDouble()"
+        case .string, .url, .uuid, .data: "(\(expr) as \(t("String")))"
         }
     }
 
@@ -117,13 +116,13 @@ extension KotlinGenerator {
 
     static func ktType(_ type: BridgeType, schema: BridgeSchema, scope: KotlinNameScope = .topLevel) -> String {
         switch type {
-        case .primitive(let p): ktPrimitive(p)
+        case .primitive(let p): scope.name(ktPrimitive(p))
         case .optional(let inner): "\(ktType(inner, schema: schema, scope: scope))?"
-        case .array(let inner): "List<\(ktType(inner, schema: schema, scope: scope))>"
-        case .set(let inner): "Set<\(ktType(inner, schema: schema, scope: scope))>"
-        case .dictionary(let key, let value): "Map<\(ktType(key, schema: schema, scope: scope)), \(ktType(value, schema: schema, scope: scope))>"
+        case .array(let inner): "\(scope.name("List"))<\(ktType(inner, schema: schema, scope: scope))>"
+        case .set(let inner): "\(scope.name("Set"))<\(ktType(inner, schema: schema, scope: scope))>"
+        case .dictionary(let key, let value): "\(scope.name("Map"))<\(ktType(key, schema: schema, scope: scope)), \(ktType(value, schema: schema, scope: scope))>"
         case .named(let fullName): scope.name(ktTypeName(for: fullName))
-        case .mapped(let name): mappedKotlinType(schema.typeMappings[name]!)
+        case .mapped(let name): scope.name(mappedKotlinType(schema.typeMappings[name]!))
         }
     }
 
@@ -167,15 +166,38 @@ extension KotlinGenerator {
     }
 }
 
-/// 계약 타입 이름을 쓰는 자리. sealed interface 안에서는 같은 이름의 case 클래스가 바깥 타입을 가리므로
-/// 겹치는 이름만 패키지 이름을 붙여 가리킨다.
+/// 생성물에 타입 이름을 쓰는 자리. sealed interface 안에서는 같은 이름의 case 클래스가 바깥 이름(계약 타입,
+/// Kotlin 기본 타입)을 가리므로 겹치는 이름만 전체 이름으로 쓴다.
 struct KotlinNameScope {
-    static let topLevel = KotlinNameScope(packageName: "", shadowed: [])
+    static let topLevel = KotlinNameScope(qualified: [:])
 
-    let packageName: String
-    let shadowed: Set<String>
+    /// 생성물이 쓰는 Kotlin 기본 타입과 그 전체 이름.
+    static let kotlinBuiltins: [String: String] = Dictionary(uniqueKeysWithValues:
+        ["Boolean", "Byte", "Short", "Int", "Long", "UByte", "UShort", "UInt", "ULong", "Float", "Double", "Number", "String"]
+            .map { ($0, "kotlin.\($0)") }
+        + ["List", "Set", "Map"].map { ($0, "kotlin.collections.\($0)") }
+    )
+
+    let qualified: [String: String]
+
+    /// `caseNames`가 가리는 이름만 전체 이름으로 바꾼다. 계약 타입은 `packageName`을 붙인다.
+    init(caseNames: Set<String>, topLevelNames: Set<String>, packageName: String) {
+        var qualified: [String: String] = [:]
+        for name in caseNames {
+            if topLevelNames.contains(name) {
+                qualified[name] = "\(packageName).\(name)"
+            } else if let builtin = Self.kotlinBuiltins[name] {
+                qualified[name] = builtin
+            }
+        }
+        self.qualified = qualified
+    }
+
+    private init(qualified: [String: String]) {
+        self.qualified = qualified
+    }
 
     func name(_ typeName: String) -> String {
-        shadowed.contains(typeName) ? "\(packageName).\(typeName)" : typeName
+        qualified[typeName] ?? typeName
     }
 }
