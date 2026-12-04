@@ -1,7 +1,7 @@
 import Foundation
 import PackagePlugin
 
-/// RIB 스캐폴딩 명령 플러그인. 모드가 둘이다. 만드는 계약은 `render(state)`/`handle(action)` 모양이다(ADR-0029).
+/// RIB 스캐폴딩 명령 플러그인. 만드는 계약은 코어의 `StateViewContract`다(ADR-0048).
 ///
 /// 한 모듈 모드: RIB 하나를 기존 모듈 안에 만든다.
 ///
@@ -16,20 +16,19 @@ import PackagePlugin
 ///
 ///     swift package --allow-writing-to-package-directory new-rib \
 ///         --feature Profile [--root Features] [--prefix Feature] [--swiftui iOS/Features/Profile] \
-///         [--android Android/swift/Sources] [--web Web/Sources]
+///         [--channel Channel/Sources]
 ///
 /// - <root>/<Name>/Interface/<Name>Interface.swift, Sources/<Name>.swift, Testing/<Name>Fakes.swift, Tests/<Name>Tests.swift
 /// - <swiftui>/UI/<Name>View.swift, <swiftui>/Adapter/<Name>Screen.swift (선택)
-/// - <android>/<Prefix><Name>Android/<Name>AndroidScreen.swift (선택, ADR-0045)
-/// - <web>/<Prefix><Name>Web/<Name>WebScreen.swift (선택, ADR-0045)
+/// - <channel>/<Prefix><Name>Channel/<Name>ChannelViewFactory.swift (선택, ADR-0048)
 ///
-/// 연결 모드: 플랫폼 화면만 만든다. 공유 코드와 플랫폼 코드가 다른 패키지에 있을 때 플랫폼 패키지에서 돌린다.
+/// 연결 모드: 채널 뷰 팩토리만 만든다. 공유 코드와 조립 코드가 다른 패키지에 있을 때 조립 쪽 패키지에서 돌린다.
 ///
 ///     swift package --allow-writing-to-package-directory new-rib \
-///         --connect Profile [--prefix Feature] --web Sources
+///         --connect Profile [--prefix Feature] --channel Sources
 ///
-/// `--android`·`--web`은 앱 채널 위의 화면을 만든다. 화면은 `RIBsChannel.ChannelViewControllable`을 상속한다(ADR-0047).
-/// 조립 쪽 등록(채널 화면 함수)은 TodoModular의 이름으로 안내하고, 파일은 고치지 않고 넣을 줄을 출력한다.
+/// `--channel`은 Web·Android가 같이 쓰는 앱 채널 뷰 팩토리를 만든다. 화면은 범용 `StateChannelViewControllable`이라
+/// 피처별 화면 클래스가 없다(ADR-0048). 조립 쪽 등록은 파일을 고치지 않고 넣을 줄을 출력한다.
 ///
 /// 하나라도 이미 있으면 아무것도 만들지 않고 실패한다. `Package.swift`는 고치지 않고 넣을 줄을 출력한다.
 @main
@@ -44,6 +43,10 @@ struct NewRib: CommandPlugin {
         for option in ["android-support", "web-support"] where !extractor.extractOption(named: option).isEmpty {
             throw NewRibError("--\(option) was removed: platform screens subclass RIBsChannel.ChannelViewControllable (ADR-0047)")
         }
+        // 플랫폼별 화면을 만들던 옵션. Web·Android는 같은 범용 채널 화면을 쓴다.
+        for option in ["android", "web"] where !extractor.extractOption(named: option).isEmpty {
+            throw NewRibError("--\(option) was removed: Web and Android share one channel view factory, use --channel (ADR-0048)")
+        }
         let options = try Options(
             name: extractor.extractOption(named: "name").last,
             feature: extractor.extractOption(named: "feature").last,
@@ -54,8 +57,7 @@ struct NewRib: CommandPlugin {
             root: extractor.extractOption(named: "root").last,
             prefix: extractor.extractOption(named: "prefix").last,
             swiftUI: extractor.extractOption(named: "swiftui").last,
-            android: try Platform("android", sources: extractor.extractOption(named: "android").last),
-            web: try Platform("web", sources: extractor.extractOption(named: "web").last)
+            channel: try ChannelOutput(sources: extractor.extractOption(named: "channel").last)
         )
         guard extractor.remainingArguments.isEmpty else {
             throw NewRibError("Unknown arguments: \(extractor.remainingArguments.joined(separator: " "))")
@@ -81,34 +83,34 @@ struct OutputFile {
     let content: String
 }
 
-/// 플랫폼 화면을 둘 곳(`--android`, `--web`).
-struct Platform {
-    /// 플랫폼 Swift 패키지의 소스 디렉터리. 이 아래에 피처 화면 타깃 디렉터리를 만든다.
+/// 채널 뷰 팩토리를 둘 곳(`--channel`).
+struct ChannelOutput {
+    /// Swift 패키지의 소스 디렉터리. 이 아래에 피처 채널 타깃 디렉터리를 만든다.
     let sources: String
 
-    init?(_ option: String, sources: String?) throws {
+    init?(sources: String?) throws {
         guard let sources else { return nil }
-        guard !sources.isEmpty else { throw NewRibError("--\(option) must not be empty") }
+        guard !sources.isEmpty else { throw NewRibError("--channel must not be empty") }
         self.sources = sources
     }
 }
 
 enum Options {
     case rib(name: String, sources: String, tests: String, module: String, swiftUI: String?)
-    case feature(name: String, root: String, prefix: String, swiftUI: String?, android: Platform?, web: Platform?)
-    case connection(name: String, prefix: String, android: Platform?, web: Platform?)
+    case feature(name: String, root: String, prefix: String, swiftUI: String?, channel: ChannelOutput?)
+    case connection(name: String, prefix: String, channel: ChannelOutput)
 
     init(
         name: String?, feature: String?, connect: String?, sources: String?, tests: String?, module: String?,
-        root: String?, prefix: String?, swiftUI: String?, android: Platform?, web: Platform?
+        root: String?, prefix: String?, swiftUI: String?, channel: ChannelOutput?
     ) throws {
         if let connect {
             guard name == nil, feature == nil, sources == nil, tests == nil, module == nil, root == nil, swiftUI == nil else {
-                throw NewRibError("--connect takes only --prefix, --android and --web options")
+                throw NewRibError("--connect takes only --prefix and --channel options")
             }
-            guard android != nil || web != nil else { throw NewRibError("--connect needs --android or --web") }
-            try Self.validate(name: connect, option: "--connect", paths: [android?.sources, web?.sources])
-            self = .connection(name: connect, prefix: prefix ?? "Feature", android: android, web: web)
+            guard let channel else { throw NewRibError("--connect needs --channel") }
+            try Self.validate(name: connect, option: "--connect", paths: [channel.sources])
+            self = .connection(name: connect, prefix: prefix ?? "Feature", channel: channel)
             return
         }
         switch (name, feature) {
@@ -117,8 +119,8 @@ enum Options {
         case (nil, nil):
             throw NewRibError("--name is required (e.g. --name Profile), or use --feature Profile")
         case (let name?, nil):
-            guard root == nil, prefix == nil, android == nil, web == nil else {
-                throw NewRibError("--root, --prefix, --android and --web belong to --feature")
+            guard root == nil, prefix == nil, channel == nil else {
+                throw NewRibError("--root, --prefix and --channel belong to --feature")
             }
             guard let sources else { throw NewRibError("--sources is required (e.g. --sources Sources/App)") }
             guard let tests else { throw NewRibError("--tests is required (e.g. --tests Tests/AppTests)") }
@@ -130,8 +132,8 @@ enum Options {
                 throw NewRibError("--sources, --tests and --module belong to --name")
             }
             let root = root ?? "Features"
-            try Self.validate(name: feature, option: "--feature", paths: [root, swiftUI, android?.sources, web?.sources])
-            self = .feature(name: feature, root: root, prefix: prefix ?? "Feature", swiftUI: swiftUI, android: android, web: web)
+            try Self.validate(name: feature, option: "--feature", paths: [root, swiftUI, channel?.sources])
+            self = .feature(name: feature, root: root, prefix: prefix ?? "Feature", swiftUI: swiftUI, channel: channel)
         }
     }
 
@@ -161,7 +163,7 @@ enum Options {
                 ]
             }
             return files
-        case .feature(let name, let root, let prefix, let swiftUI, let android, let web):
+        case .feature(let name, let root, let prefix, let swiftUI, let channel):
             let module = "\(prefix)\(name)"
             let directory = "\(root)/\(name)"
             var files = [
@@ -179,35 +181,25 @@ enum Options {
                     ),
                 ]
             }
-            files += Self.platformFiles(name: name, module: module, android: android, web: web)
+            if let channel { files.append(Self.channelFile(name: name, module: module, channel: channel)) }
             return files
-        case .connection(let name, let prefix, let android, let web):
-            return Self.platformFiles(name: name, module: "\(prefix)\(name)", android: android, web: web)
+        case .connection(let name, let prefix, let channel):
+            return [Self.channelFile(name: name, module: "\(prefix)\(name)", channel: channel)]
         }
     }
 
-    private static func platformFiles(name: String, module: String, android: Platform?, web: Platform?) -> [OutputFile] {
-        var files: [OutputFile] = []
-        if let android {
-            files.append(OutputFile(
-                path: "\(android.sources)/\(module)Android/\(name)AndroidScreen.swift",
-                content: Templates.channelScreen(name, module: module, platform: .android)
-            ))
-        }
-        if let web {
-            files.append(OutputFile(
-                path: "\(web.sources)/\(module)Web/\(name)WebScreen.swift",
-                content: Templates.channelScreen(name, module: module, platform: .web)
-            ))
-        }
-        return files
+    private static func channelFile(name: String, module: String, channel: ChannelOutput) -> OutputFile {
+        OutputFile(
+            path: "\(channel.sources)/\(module)Channel/\(name)ChannelViewFactory.swift",
+            content: Templates.channelViewFactory(name, module: module)
+        )
     }
 
     var nextSteps: String {
         switch self {
         case .rib(let name, _, _, _, _):
             return "Next: add make\(name)View() to your view factory, wire \(name)Builder in the parent Component/Router."
-        case .feature(let name, _, let prefix, let swiftUI, let android, let web):
+        case .feature(let name, _, let prefix, let swiftUI, let channel):
             var lines = [
                 "Next:",
                 "  1. Declare the four targets (\(prefix)\(name)Interface, \(prefix)\(name), \(prefix)\(name)Testing, \(prefix)\(name)Tests).",
@@ -217,36 +209,20 @@ enum Options {
             if swiftUI != nil {
                 lines.append("  - Declare \(prefix)\(name)UI (SwiftUI only) and \(prefix)\(name)Adapter (depends on the UI and the Interface).")
             }
-            lines += Self.platformSteps(name: name, prefix: prefix, android: android, web: web)
+            if channel != nil { lines += Self.channelSteps(name: name, prefix: prefix) }
             return lines.joined(separator: "\n")
-        case .connection(let name, let prefix, let android, let web):
-            return (["Next:"] + Self.platformSteps(name: name, prefix: prefix, android: android, web: web)).joined(separator: "\n")
+        case .connection(let name, let prefix, _):
+            return (["Next:"] + Self.channelSteps(name: name, prefix: prefix)).joined(separator: "\n")
         }
     }
 
-    /// 조립 쪽 등록은 TodoModular의 이름(`AndroidChannelScreens`, `AppChannelScreens`, `ChannelViewFactories`)으로 안내한다.
-    private static func platformSteps(name: String, prefix: String, android: Platform?, web: Platform?) -> [String] {
-        let field = Templates.lowerCamel(name)
-        let makeScreen = "channel.makeScreen(\(name)ChannelFeature.self)"
-        var lines: [String] = []
-        if let android {
-            lines += [
-                "  - Android: declare \(prefix)\(name)Android (depends on \(prefix)\(name)Interface, RIBs, RIBsChannel).",
-                "    Add `\(field): \(name)AndroidViewFactory.ChannelScreenMaker` to AndroidChannelScreens",
-                "    and `\(field): { \(makeScreen) }` to AppChannelScreens.",
-            ]
-        }
-        if let web {
-            lines += [
-                "  - Web: declare \(prefix)\(name)Web (depends on \(prefix)\(name)Interface, RIBs, RIBsChannel).",
-                "    Add `static func \(field)(_ channel: Channel) -> \(name)WebViewFactory { \(name)WebViewFactory { \(makeScreen) } }`",
-                "    to ChannelViewFactories.",
-            ]
-        }
-        if android != nil || web != nil {
-            lines.append("  - Re-run bridge-gen for \(name)ChannelFeature, then write the Compose view / JS view for the screen.")
-        }
-        return lines
+    private static func channelSteps(name: String, prefix: String) -> [String] {
+        [
+            "  - Channel: declare \(prefix)\(name)Channel (depends on \(prefix)\(name)Interface, RIBs, RIBsChannel).",
+            "    Build it where the bridge-gen codec lives: \(name)ChannelViewFactory { channel.makeScreen(\(name)ChannelFeature.self) }",
+            "    (or add the same maker to an app-wide channel view factory such as TodoModular's TodoChannelViewFactory).",
+            "  - Re-run bridge-gen for \(name)ChannelFeature, then write the Compose view / JS view for the screen.",
+        ]
     }
 }
 

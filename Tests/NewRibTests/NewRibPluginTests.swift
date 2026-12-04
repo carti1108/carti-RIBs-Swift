@@ -157,10 +157,9 @@ private final class FixturePackage {
             #expect(fixture.exists("iOS/Profile/Adapter/ProfileScreen.swift"))
         }
 
-        // 생성된 계약은 render(state)/handle(action) 모양이다(ADR-0025).
+        // 생성된 계약은 코어의 상태 계약이다(ADR-0048).
         let interface = try fixture.read("Features/Profile/Interface/ProfileInterface.swift")
-        #expect(interface.contains("func render(_ state: ProfileViewState)"))
-        #expect(interface.contains("func handle(_ action: ProfileViewAction)"))
+        #expect(interface.contains("public typealias ProfileViewContract = StateViewContract<ProfileViewState, ProfileViewAction>"))
 
         // 만든 그대로 빌드되고, 함께 만든 테스트가 통과한다.
         let test = try fixture.swift("test")
@@ -172,7 +171,7 @@ private final class FixturePackage {
         #expect(again.output.contains("Refusing to overwrite"), "\(again.output)")
     }
 
-    /// 플랫폼 화면(`--android`, `--web`)용 매니페스트. 기반 클래스가 `RIBsChannel`에 있어(ADR-0047) support 모듈 없이 둘 다 호스트에서 컴파일한다.
+    /// 채널 뷰 팩토리(`--channel`)용 매니페스트. 범용 채널 화면이 `RIBsChannel`에 있어(ADR-0048) 호스트에서 컴파일한다.
     private static var platformManifest: String {
         """
         // swift-tools-version: 6.0
@@ -188,14 +187,9 @@ private final class FixturePackage {
             targets: [
                 .target(name: "FeatureProfileInterface", dependencies: [ribs], path: "Features/Profile/Interface"),
                 .target(
-                    name: "FeatureProfileAndroid",
+                    name: "FeatureProfileChannel",
                     dependencies: ["FeatureProfileInterface", ribs, ribsChannel],
-                    path: "Android/Sources/FeatureProfileAndroid"
-                ),
-                .target(
-                    name: "FeatureProfileWeb",
-                    dependencies: ["FeatureProfileInterface", ribs, ribsChannel],
-                    path: "Web/Sources/FeatureProfileWeb"
+                    path: "Channel/Sources/FeatureProfileChannel"
                 ),
             ],
             swiftLanguageModes: [.v6]
@@ -205,20 +199,18 @@ private final class FixturePackage {
 
     private static let platformArguments = [
         "--feature", "Profile", "--root", "Features",
-        "--android", "Android/Sources",
-        "--web", "Web/Sources",
+        "--channel", "Channel/Sources",
     ]
 
     private func makePlatformFixture() throws -> FixturePackage {
         let fixture = try FixturePackage()
         try fixture.write(Self.platformManifest, to: "Package.swift")
         try fixture.write("// 자리표시\n", to: "Features/Profile/Interface/Placeholder.swift")
-        try fixture.write("// 자리표시\n", to: "Android/Sources/FeatureProfileAndroid/Placeholder.swift")
-        try fixture.write("// 자리표시\n", to: "Web/Sources/FeatureProfileWeb/Placeholder.swift")
+        try fixture.write("// 자리표시\n", to: "Channel/Sources/FeatureProfileChannel/Placeholder.swift")
         return fixture
     }
 
-    @Test func 플랫폼옵션을주면_채널화면파일만만들고호스트에서빌드되는지() throws {
+    @Test func 채널옵션을주면_범용채널화면을쓰는뷰팩토리만만들고호스트에서빌드되는지() throws {
         // given
         let fixture = try makePlatformFixture()
 
@@ -227,68 +219,60 @@ private final class FixturePackage {
 
         // then
         #expect(result.status == 0, "\(result.output)")
-        let android = try fixture.read("Android/Sources/FeatureProfileAndroid/ProfileAndroidScreen.swift")
-        let web = try fixture.read("Web/Sources/FeatureProfileWeb/ProfileWebScreen.swift")
-        for screen in [android, web] {
-            #expect(screen.contains("ChannelViewControllable<ProfileViewState, ProfileViewAction>, ProfileViewContract"))
-            #expect(screen.contains("didSet { setActive(listener != nil) }"))
-            #expect(screen.contains("override public func handle(_ action: ProfileViewAction) { listener?.handle(action) }"))
-        }
-        #expect(!web.contains("JavaScriptKit"))
-        // 핸들·브리지 파일은 만들지 않는다(ADR-0045).
-        #expect(!fixture.exists("Android/Sources/AppBridge"))
-        #expect(!fixture.exists("Web/Sources/WebBridge"))
+        let factory = try fixture.read("Channel/Sources/FeatureProfileChannel/ProfileChannelViewFactory.swift")
+        #expect(factory.contains("public final class ProfileChannelViewFactory: ProfileViewFactory"))
+        #expect(factory.contains("StateChannelViewControllable(channelScreen: makeChannelScreen())"))
+        #expect(!factory.contains("JavaScriptKit"))
         // 조립 쪽 등록은 출력만 한다.
         #expect(result.output.contains("channel.makeScreen(ProfileChannelFeature.self)"), "\(result.output)")
         let build = try fixture.swift("build")
         #expect(build.status == 0, "\(build.output.suffix(3000))")
     }
 
-    /// 공유 코드와 플랫폼 코드가 다른 패키지에 있으면(TodoModular) 플랫폼 패키지에서 화면만 만든다.
-    @Test func 연결모드로만들면_플랫폼화면파일만생기는지() throws {
+    /// 공유 코드와 플랫폼 코드가 다른 패키지에 있으면(TodoModular) 조립 쪽 패키지에서 뷰 팩토리만 만든다.
+    @Test func 연결모드로만들면_채널뷰팩토리파일만생기는지() throws {
         // given
         let fixture = try makePlatformFixture()
 
         // when
-        let result = try fixture.newRibArguments(["--connect", "Settings", "--web", "Web/Sources"])
+        let result = try fixture.newRibArguments(["--connect", "Settings", "--channel", "Channel/Sources"])
 
         // then
         #expect(result.status == 0, "\(result.output)")
-        #expect(fixture.exists("Web/Sources/FeatureSettingsWeb/SettingsWebScreen.swift"))
+        #expect(fixture.exists("Channel/Sources/FeatureSettingsChannel/SettingsChannelViewFactory.swift"))
         #expect(!fixture.exists("Features/Settings"))
-        #expect(!fixture.exists("Android/Sources/FeatureSettingsAndroid"))
-        let withoutPlatform = try fixture.newRibArguments(["--connect", "Other"])
-        #expect(withoutPlatform.status != 0)
-        #expect(withoutPlatform.output.contains("--android or --web"), "\(withoutPlatform.output)")
+        let withoutChannel = try fixture.newRibArguments(["--connect", "Other"])
+        #expect(withoutChannel.status != 0)
+        #expect(withoutChannel.output.contains("--connect needs --channel"), "\(withoutChannel.output)")
     }
 
-    @Test func 플랫폼소스경로가비어있을때_만들면_실패하고아무것도만들지않는지() throws {
+    @Test func 채널소스경로가비어있을때_만들면_실패하고아무것도만들지않는지() throws {
         // given
         let fixture = try makePlatformFixture()
 
         // when
-        let result = try fixture.newRibArguments(["--connect", "Profile", "--web", ""])
+        let result = try fixture.newRibArguments(["--connect", "Profile", "--channel", ""])
 
         // then
         #expect(result.status != 0)
-        #expect(result.output.contains("--web must not be empty"), "\(result.output)")
-        #expect(!fixture.exists("Web/Sources/FeatureProfileWeb/ProfileWebScreen.swift"))
+        #expect(result.output.contains("--channel must not be empty"), "\(result.output)")
+        #expect(!fixture.exists("Channel/Sources/FeatureProfileChannel/ProfileChannelViewFactory.swift"))
     }
 
-    @Test(arguments: ["--android-bridge", "--web-bridge", "--android-support", "--web-support"])
+    @Test(arguments: ["--android", "--web", "--android-bridge", "--web-bridge", "--android-support", "--web-support"])
     func 없어진옵션을주면_이유를알리며실패하는지(option: String) throws {
         // given
         let fixture = try makePlatformFixture()
 
         // when
         let result = try fixture.newRibArguments([
-            "--connect", "Profile", "--web", "Web/Sources", option, "Value",
+            "--connect", "Profile", "--channel", "Channel/Sources", option, "Value",
         ])
 
         // then
         #expect(result.status != 0)
         #expect(result.output.contains("\(option) was removed"), "\(result.output)")
-        #expect(!fixture.exists("Web/Sources/FeatureProfileWeb/ProfileWebScreen.swift"))
+        #expect(!fixture.exists("Channel/Sources/FeatureProfileChannel/ProfileChannelViewFactory.swift"))
     }
 
     @Test func rejectsNameThatIsNotPascalCase() throws {

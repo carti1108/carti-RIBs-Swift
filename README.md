@@ -62,19 +62,18 @@ swift package --allow-writing-to-package-directory new-rib \
 
 # µFeature 피처 하나(Interface·Impl·Testing·Tests 디렉터리)
 swift package --allow-writing-to-package-directory new-rib \
-  --feature Profile [--root Features] [--prefix Feature] [--swiftui iOS/Features/Profile]
+  --feature Profile [--root Features] [--prefix Feature] [--swiftui iOS/Features/Profile] [--channel Channel/Sources]
 
-# 플랫폼 화면만(Android·Web 패키지에서 실행)
+# 채널 뷰 팩토리만(공유 코드와 채널 조립이 다른 패키지일 때)
 swift package --allow-writing-to-package-directory new-rib \
-  --connect Profile --web Sources
+  --connect Profile --channel Channel/Sources
 ```
 
-- 뷰 계약은 `render(_ state:)`와 `handle(_ action:)` 모양으로 만듭니다(`XxxViewState`, `XxxViewAction`). 라이브러리가 이 모양을 요구하지는 않습니다.
+- 뷰 계약은 코어의 `StateViewContract<XxxViewState, XxxViewAction>`(자식 화면을 두면 `SlotViewContract`) typealias로 만듭니다(ADR-0048). 뷰는 `render(_:)`로 상태를 받고 `onAction`으로 액션을 올립니다. 라이브러리가 이 모양을 강제하지는 않습니다.
 - `--swiftui`를 주면 순수 뷰(`XxxView`, SwiftUI만 import)와 어댑터(`XxxScreen`)를 따로 만듭니다. 피처 모드에서는 `UI/`와 `Adapter/` 아래에 둡니다.
-- `--android <소스 디렉터리>`와 `--web <소스 디렉터리>`는 앱 채널 위의 Swift 화면(`XxxAndroidScreen`, `XxxWebScreen`)과 뷰 팩토리를 만듭니다(ADR-0045). `--feature`에 함께 주거나, 공유 코드와 플랫폼 코드가 다른 패키지면 `--connect`로 따로 만듭니다.
-  - 화면은 `RIBsChannel`의 `ChannelViewControllable`을 상속하므로 `RIBs`·`RIBsChannel`만 있으면 빌드됩니다(ADR-0047). 조립 쪽 안내는 TodoModular 샘플의 이름으로 출력합니다.
-  - 상태·액션 코덱은 bridge-gen이 만들므로 `XxxViewState`·`XxxViewAction`을 바꿔도 이 파일은 고치지 않습니다. 조립 쪽 등록(채널 화면 함수)은 넣을 줄을 출력하고, Compose·JS 뷰는 만들지 않습니다.
-  - 자식 화면을 두는 화면은 만든 뒤 슬롯에 놓는 `show…`/`hide…`를 더합니다.
+- `--channel <소스 디렉터리>`는 Web·Android가 같이 쓰는 채널 뷰 팩토리(`XxxChannelViewFactory`)를 만듭니다. 화면은 `RIBsChannel`의 범용 `StateChannelViewControllable`·`SlotChannelViewControllable`이라 플랫폼별 화면 파일이 없습니다(ADR-0048). `--feature`에 함께 주거나, 공유 코드와 채널 조립이 다른 패키지면 `--connect`로 따로 만듭니다.
+  - 상태·액션 코덱은 bridge-gen이 플랫폼마다 만들므로, 팩토리는 코덱으로 채널 화면을 만드는 클로저를 받습니다. 조립 쪽에 넣을 줄을 출력하고, Compose·JS 뷰는 만들지 않습니다.
+  - `--android`·`--web`은 없어졌습니다.
 - 피처 모드는 `Package.swift`를 고치지 않고 넣을 줄을 출력합니다.
 - 이미 있는 파일은 덮어쓰지 않습니다.
 

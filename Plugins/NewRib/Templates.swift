@@ -1,5 +1,5 @@
 enum Templates {
-    /// 두 모드가 함께 쓰는 뷰 계약. 상태 하나를 그리고 액션 하나를 받는다(ADR-0025의 모양).
+    /// 두 모드가 함께 쓰는 뷰 계약. 상태 하나를 그리고 액션 하나를 받는다(ADR-0048).
     private static func viewContract(_ n: String) -> String {
         """
         /// 화면에 그릴 값 전체. 플랫폼은 이 값만 보고 그린다.
@@ -16,48 +16,31 @@ enum Templates {
             case closeTapped
         }
 
-        @MainActor
-        public protocol \(n)PresentableListener: AnyObject {
-            func handle(_ action: \(n)ViewAction)
-        }
-
-        /// Interactor → 뷰: 플랫폼이 구현하는 뷰 계약.
-        @MainActor
-        public protocol \(n)Presentable: Presentable {
-            /// 활성 구간에만 설정된다. 플랫폼은 `weak`로 둔다.
-            var listener: (any \(n)PresentableListener)? { get set }
-            func render(_ state: \(n)ViewState)
-        }
-
-        /// Router → 뷰. 자식 화면을 붙일 때 메서드를 추가한다.
-        @MainActor
-        public protocol \(n)ViewControllable: ViewControllable {}
-
-        /// 플랫폼 뷰 하나가 구현하는 묶음. Interactor는 `\(n)Presentable`로, Router는 `\(n)ViewControllable`로만 본다.
-        @MainActor
-        public protocol \(n)ViewContract: \(n)Presentable, \(n)ViewControllable {}
+        /// 플랫폼 뷰가 구현하는 뷰 계약(ADR-0048). Interactor는 `render`로 그리고 `onAction`으로 입력을 받는다.
+        /// 자식 화면을 두려면 `\(n)Slot` enum을 선언하고 `SlotViewContract<\(n)ViewState, \(n)ViewAction, \(n)Slot>`으로 바꾼다.
+        public typealias \(n)ViewContract = StateViewContract<\(n)ViewState, \(n)ViewAction>
         """
     }
 
     /// Interactor 본문. 접근 수준만 모드마다 다르다.
     private static func interactor(_ n: String, access: String) -> String {
         """
-        \(access)final class \(n)Interactor: PresentableInteractor<any \(n)Presentable>, \(n)PresentableListener {
+        \(access)final class \(n)Interactor: PresentableInteractor<any \(n)ViewContract> {
             private weak var listener: (any \(n)Listener)?
             private var viewState = \(n)ViewState(title: "\(n)")
 
-            \(access)init(presenter: any \(n)Presentable, listener: any \(n)Listener) {
+            \(access)init(presenter: any \(n)ViewContract, listener: any \(n)Listener) {
                 self.listener = listener
                 super.init(presenter: presenter)
             }
 
             \(access)override func didBecomeActive() {
-                presenter.listener = self
+                presenter.onAction = { [weak self] in self?.handle($0) }
                 presenter.render(viewState)
             }
 
             \(access)override func willResignActive() {
-                presenter.listener = nil
+                presenter.onAction = nil
             }
 
             \(access)func handle(_ action: \(n)ViewAction) {
@@ -79,7 +62,7 @@ enum Templates {
 
                 #expect(view.states == [\(n)ViewState(title: "\(n)")])
                 interactor.deactivate()
-                #expect(view.listener == nil)
+                #expect(view.onAction == nil)
             }
 
             @Test func closeIsForwardedToListener() {
@@ -88,7 +71,7 @@ enum Templates {
                 let interactor = \(n)Interactor(presenter: view, listener: listener)
                 interactor.activate()
 
-                view.listener?.handle(.closeTapped)
+                view.onAction?(.closeTapped)
 
                 #expect(listener.closeRequests == 1)
                 interactor.deactivate()
@@ -125,7 +108,7 @@ enum Templates {
 
         \(interactor(n, access: "public "))
 
-        public typealias \(n)Router = ViewableRouter<\(n)Interactor, any \(n)ViewControllable>
+        public typealias \(n)Router = ViewableRouter<\(n)Interactor, any \(n)ViewContract>
 
         """
     }
@@ -140,7 +123,7 @@ enum Templates {
         @MainActor
         struct \(n)InteractorTests {
             private final class FakeView: \(n)ViewContract {
-                weak var listener: (any \(n)PresentableListener)?
+                var onAction: (@MainActor (\(n)ViewAction) -> Void)?
                 private(set) var states: [\(n)ViewState] = []
                 func render(_ state: \(n)ViewState) { states.append(state) }
             }
@@ -210,7 +193,7 @@ enum Templates {
 
         \(interactor(n, access: ""))
 
-        typealias \(n)Router = ViewableRouter<\(n)Interactor, any \(n)ViewControllable>
+        typealias \(n)Router = ViewableRouter<\(n)Interactor, any \(n)ViewContract>
 
         """
     }
@@ -222,7 +205,7 @@ enum Templates {
 
         @MainActor
         public final class Fake\(n)View: \(n)ViewContract {
-            public weak var listener: (any \(n)PresentableListener)?
+            public var onAction: (@MainActor (\(n)ViewAction) -> Void)?
             /// 그려진 상태를 순서대로 모은다.
             public private(set) var states: [\(n)ViewState] = []
             public var state: \(n)ViewState? { states.last }
@@ -366,13 +349,13 @@ enum Templates {
         /// \(n) RIB의 어댑터. 뷰 계약을 구현하고, 받은 상태를 풀어 순수 뷰(`\(n)View`)에 넘긴다.
         @MainActor
         final class \(n)Screen: \(n)ViewContract, SwiftUIRenderable {
-            weak var listener: (any \(n)PresentableListener)?
+            var onAction: (@MainActor (\(n)ViewAction) -> Void)?
             private let model = \(n)Model()
 
             func render(_ state: \(n)ViewState) { model.state = state }
 
             func makeView() -> AnyView {
-                AnyView(\(n)Content(model: model) { [weak self] action in self?.listener?.handle(action) })
+                AnyView(\(n)Content(model: model) { [weak self] action in self?.onAction?(action) })
             }
         }
 
@@ -394,28 +377,17 @@ enum Templates {
         """
     }
 
-    static func lowerCamel(_ n: String) -> String {
-        n.prefix(1).lowercased() + n.dropFirst()
-    }
-
-    enum Platform {
-        case android, web
-
-        var name: String { self == .android ? "Android" : "Web" }
-        var label: String { self == .android ? "Android" : "웹" }
-    }
-
-    /// 앱 채널 위의 플랫폼 화면과 그 뷰 팩토리(ADR-0045, ADR-0047). 상태·액션 코덱은 bridge-gen이 만든다.
-    static func channelScreen(_ n: String, module: String, platform: Platform) -> String {
-        let screen = "\(n)\(platform.name)Screen"
-        return """
+    /// Web·Android가 같이 쓰는 채널 뷰 팩토리(ADR-0048). 화면은 범용 채널 화면이고, 상태·액션 코덱은 bridge-gen이 만든다.
+    static func channelViewFactory(_ n: String, module: String) -> String {
+        """
         import \(module)Interface
         import RIBs
         import RIBsChannel
 
-        /// \(n) 피처의 \(platform.label) 화면을 만든다. 채널 화면의 코덱(bridge-gen 생성물)은 조립 쪽이 `makeChannelScreen`으로 준다.
+        /// \(n) 피처의 채널 화면을 만든다. 채널 화면의 코덱(bridge-gen 생성물)은 조립 쪽이 `makeChannelScreen`으로 준다.
+        /// 자식 화면을 두는 계약(`SlotViewContract`)이면 `SlotChannelViewControllable`로 바꾼다.
         @MainActor
-        public final class \(n)\(platform.name)ViewFactory: \(n)ViewFactory {
+        public final class \(n)ChannelViewFactory: \(n)ViewFactory {
             public typealias ChannelScreenMaker = @MainActor () -> ChannelScreen<\(n)ViewState, \(n)ViewAction>
 
             private let makeChannelScreen: ChannelScreenMaker
@@ -425,18 +397,8 @@ enum Templates {
             }
 
             public func make\(n)View() -> any \(n)ViewContract {
-                \(screen)(channelScreen: makeChannelScreen())
+                StateChannelViewControllable(channelScreen: makeChannelScreen())
             }
-        }
-
-        /// 상태와 액션은 앱 채널로 오간다(ADR-0037). 자식 화면을 두려면 슬롯에 놓는 `show…`/`hide…`를 더한다(ADR-0041).
-        @MainActor
-        public final class \(screen): ChannelViewControllable<\(n)ViewState, \(n)ViewAction>, \(n)ViewContract {
-            public weak var listener: (any \(n)PresentableListener)? {
-                didSet { setActive(listener != nil) }
-            }
-
-            override public func handle(_ action: \(n)ViewAction) { listener?.handle(action) }
         }
 
         """
