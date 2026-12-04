@@ -82,12 +82,14 @@ jobs:
       - name: 샘플 모듈 경계
         run: scripts/check-sample-boundaries.sh
       # ADR-0004·ADR-0037: Sources/RIBs·Sources/RIBsChannel은 표준 라이브러리와 _Concurrency만 쓴다(AGENTS.md).
+      # RIBsChannel은 채널 화면 기반 클래스 때문에 RIBs도 import한다(ADR-0047).
       - name: RIBs 코어 import 제한
         run: |
           violations=$(grep -rnE '^\s*(@[A-Za-z_]+(\([^)]*\))?\s+)*import\s+((struct|class|enum|protocol|func|var|let|typealias)\s+)?[A-Za-z_]' Sources/RIBs Sources/RIBsChannel \
-            | grep -vE 'import\s+((struct|class|enum|protocol|func|var|let|typealias)\s+)?(Swift|_Concurrency)(\.|\s|$)' || true)
+            | grep -vE 'import\s+((struct|class|enum|protocol|func|var|let|typealias)\s+)?(Swift|_Concurrency)(\.|\s|$)' \
+            | grep -vE '^Sources/RIBsChannel/[^:]+:[0-9]+:\s*import\s+RIBs(\s|$)' || true)
           if [ -n "$violations" ]; then
-            echo "Sources/RIBs·Sources/RIBsChannel은 Swift 표준 라이브러리와 _Concurrency만 import한다(ADR-0004, ADR-0037):"
+            echo "Sources/RIBs·Sources/RIBsChannel은 Swift 표준 라이브러리와 _Concurrency만 import한다. RIBsChannel은 RIBs도 쓴다(ADR-0004, ADR-0037, ADR-0047):"
             echo "$violations"
             exit 1
           fi
