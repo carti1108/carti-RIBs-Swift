@@ -9,7 +9,7 @@ React·Vite·TypeScript는 이 디렉터리의 npm 의존성에만 있습니다.
 | 위치 | 내용 |
 |---|---|
 | `Sources/FeatureXxxWeb` | 피처의 웹 화면(뷰 계약 구현)과 뷰 팩토리. 자기 Interface만 압니다 |
-| `Sources/TodoWebSupport` | 채널 화면 기반 클래스(`ChannelWebScreen`), 루트 화면 |
+| `Sources/TodoWebSupport` | 루트 화면, DOM 도우미. 피처 화면은 `RIBsChannel`의 `ChannelViewControllable`을 상속합니다(ADR-0047) |
 | `Sources/TodoModularWeb` | `@JS` 브리지, 전체 앱과 피처별 데모 조립 |
 | `features/<피처>/view.tsx` | 순수 뷰. props로 받은 값과 콜백만으로 그립니다. Swift 브리지 타입을 모릅니다(ADR-0027) |
 | `features/<피처>/adapter.tsx` | 어댑터. `featureView`로 생성 타입의 채널 화면을 받아 값을 순수 뷰에 넘깁니다. 부모 피처는 `ChannelScreenView`로 슬롯의 자식을 그립니다 |

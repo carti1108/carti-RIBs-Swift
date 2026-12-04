@@ -64,13 +64,13 @@ swift package --allow-writing-to-package-directory new-rib \
 
 # 플랫폼 화면만(Android·Web 패키지에서 실행)
 swift package --allow-writing-to-package-directory new-rib \
-  --connect Profile --web Sources --web-support TodoWebSupport
+  --connect Profile --web Sources
 ```
 
 - 뷰 계약은 `render(_ state:)`와 `handle(_ action:)` 모양으로 만듭니다(`XxxViewState`, `XxxViewAction`). 라이브러리가 이 모양을 요구하지는 않습니다.
 - `--swiftui`를 주면 순수 뷰(`XxxView`, SwiftUI만 import)와 어댑터(`XxxScreen`)를 따로 만듭니다. 피처 모드에서는 `UI/`와 `Adapter/` 아래에 둡니다.
-- `--android <소스 디렉터리> --android-support <모듈>`과 `--web <소스 디렉터리> --web-support <모듈>`은 앱 채널 위의 Swift 화면(`XxxAndroidScreen`, `XxxWebScreen`)과 뷰 팩토리를 만듭니다(ADR-0045). `--feature`에 함께 주거나, 공유 코드와 플랫폼 코드가 다른 패키지면 `--connect`로 따로 만듭니다.
-  - TodoModular 샘플의 구조를 전제로 합니다. support 모듈에 `ChannelBridgedScreen`(Android)·`ChannelWebScreen`(Web)이 있어야 합니다.
+- `--android <소스 디렉터리>`와 `--web <소스 디렉터리>`는 앱 채널 위의 Swift 화면(`XxxAndroidScreen`, `XxxWebScreen`)과 뷰 팩토리를 만듭니다(ADR-0045). `--feature`에 함께 주거나, 공유 코드와 플랫폼 코드가 다른 패키지면 `--connect`로 따로 만듭니다.
+  - 화면은 `RIBsChannel`의 `ChannelViewControllable`을 상속하므로 `RIBs`·`RIBsChannel`만 있으면 빌드됩니다(ADR-0047). 조립 쪽 안내는 TodoModular 샘플의 이름으로 출력합니다.
   - 상태·액션 코덱은 bridge-gen이 만들므로 `XxxViewState`·`XxxViewAction`을 바꿔도 이 파일은 고치지 않습니다. 조립 쪽 등록(채널 화면 함수)은 넣을 줄을 출력하고, Compose·JS 뷰는 만들지 않습니다.
   - 자식 화면을 두는 화면은 만든 뒤 슬롯에 놓는 `show…`/`hide…`를 더합니다.
 - 피처 모드는 `Package.swift`를 고치지 않고 넣을 줄을 출력합니다.

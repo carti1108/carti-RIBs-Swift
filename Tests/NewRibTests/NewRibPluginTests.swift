@@ -172,7 +172,7 @@ private final class FixturePackage {
         #expect(again.output.contains("Refusing to overwrite"), "\(again.output)")
     }
 
-    /// 플랫폼 화면(`--android`, `--web`)용 매니페스트. 두 플랫폼의 기반 클래스가 표준 라이브러리와 RIBs만 쓰므로 둘 다 호스트에서 컴파일한다.
+    /// 플랫폼 화면(`--android`, `--web`)용 매니페스트. 기반 클래스가 `RIBsChannel`에 있어(ADR-0047) support 모듈 없이 둘 다 호스트에서 컴파일한다.
     private static var platformManifest: String {
         """
         // swift-tools-version: 6.0
@@ -187,16 +187,14 @@ private final class FixturePackage {
             dependencies: [.package(name: "RIBs", path: "\(repositoryRoot)")],
             targets: [
                 .target(name: "FeatureProfileInterface", dependencies: [ribs], path: "Features/Profile/Interface"),
-                .target(name: "AndroidSupport", dependencies: [ribs, ribsChannel], path: "Android/Sources/AndroidSupport"),
                 .target(
                     name: "FeatureProfileAndroid",
-                    dependencies: ["FeatureProfileInterface", "AndroidSupport", ribs, ribsChannel],
+                    dependencies: ["FeatureProfileInterface", ribs, ribsChannel],
                     path: "Android/Sources/FeatureProfileAndroid"
                 ),
-                .target(name: "WebSupport", dependencies: [ribs, ribsChannel], path: "Web/Sources/WebSupport"),
                 .target(
                     name: "FeatureProfileWeb",
-                    dependencies: ["FeatureProfileInterface", "WebSupport", ribs, ribsChannel],
+                    dependencies: ["FeatureProfileInterface", ribs, ribsChannel],
                     path: "Web/Sources/FeatureProfileWeb"
                 ),
             ],
@@ -207,8 +205,8 @@ private final class FixturePackage {
 
     private static let platformArguments = [
         "--feature", "Profile", "--root", "Features",
-        "--android", "Android/Sources", "--android-support", "AndroidSupport",
-        "--web", "Web/Sources", "--web-support", "WebSupport",
+        "--android", "Android/Sources",
+        "--web", "Web/Sources",
     ]
 
     private func makePlatformFixture() throws -> FixturePackage {
@@ -217,14 +215,6 @@ private final class FixturePackage {
         try fixture.write("// 자리표시\n", to: "Features/Profile/Interface/Placeholder.swift")
         try fixture.write("// 자리표시\n", to: "Android/Sources/FeatureProfileAndroid/Placeholder.swift")
         try fixture.write("// 자리표시\n", to: "Web/Sources/FeatureProfileWeb/Placeholder.swift")
-        // 화면 기반 클래스는 TodoModular 샘플의 것을 그대로 쓴다.
-        let samples = "\(Self.repositoryRoot)/Samples/TodoModular"
-        for (source, destination) in [
-            ("Android/swift/Sources/TodoAndroidSupport/ChannelBridgedScreen.swift", "Android/Sources/AndroidSupport/ChannelBridgedScreen.swift"),
-            ("Web/Sources/TodoWebSupport/ChannelWebScreen.swift", "Web/Sources/WebSupport/ChannelWebScreen.swift"),
-        ] {
-            try fixture.write(try String(contentsOfFile: "\(samples)/\(source)", encoding: .utf8), to: destination)
-        }
         return fixture
     }
 
@@ -238,12 +228,12 @@ private final class FixturePackage {
         // then
         #expect(result.status == 0, "\(result.output)")
         let android = try fixture.read("Android/Sources/FeatureProfileAndroid/ProfileAndroidScreen.swift")
-        #expect(android.contains("ChannelBridgedScreen<ProfileViewState, ProfileViewAction>, ProfileViewContract"))
-        #expect(android.contains("didSet { setActive(listener != nil) }"))
-        #expect(android.contains("override public func send(_ action: ProfileViewAction) { listener?.handle(action) }"))
         let web = try fixture.read("Web/Sources/FeatureProfileWeb/ProfileWebScreen.swift")
-        #expect(web.contains("ChannelWebScreen<ProfileViewState, ProfileViewAction>, ProfileViewContract"))
-        #expect(web.contains("override public func handle(_ action: ProfileViewAction) { listener?.handle(action) }"))
+        for screen in [android, web] {
+            #expect(screen.contains("ChannelViewControllable<ProfileViewState, ProfileViewAction>, ProfileViewContract"))
+            #expect(screen.contains("didSet { setActive(listener != nil) }"))
+            #expect(screen.contains("override public func handle(_ action: ProfileViewAction) { listener?.handle(action) }"))
+        }
         #expect(!web.contains("JavaScriptKit"))
         // 핸들·브리지 파일은 만들지 않는다(ADR-0045).
         #expect(!fixture.exists("Android/Sources/AppBridge"))
@@ -260,7 +250,7 @@ private final class FixturePackage {
         let fixture = try makePlatformFixture()
 
         // when
-        let result = try fixture.newRibArguments(["--connect", "Settings", "--web", "Web/Sources", "--web-support", "WebSupport"])
+        let result = try fixture.newRibArguments(["--connect", "Settings", "--web", "Web/Sources"])
 
         // then
         #expect(result.status == 0, "\(result.output)")
@@ -272,30 +262,27 @@ private final class FixturePackage {
         #expect(withoutPlatform.output.contains("--android or --web"), "\(withoutPlatform.output)")
     }
 
-    @Test func 플랫폼옵션을짝없이주면_실패하고아무것도만들지않는지() throws {
+    @Test func 플랫폼소스경로가비어있을때_만들면_실패하고아무것도만들지않는지() throws {
         // given
         let fixture = try makePlatformFixture()
 
         // when
-        let result = try fixture.newRibArguments(["--feature", "Profile", "--root", "Features", "--android", "Android/Sources"])
-        let emptySources = try fixture.newRibArguments(["--connect", "Profile", "--web", "", "--web-support", "WebSupport"])
+        let result = try fixture.newRibArguments(["--connect", "Profile", "--web", ""])
 
         // then
         #expect(result.status != 0)
-        #expect(result.output.contains("--android-support"), "\(result.output)")
-        #expect(!fixture.exists("Features/Profile/Interface/ProfileInterface.swift"))
-        #expect(emptySources.status != 0)
+        #expect(result.output.contains("--web must not be empty"), "\(result.output)")
         #expect(!fixture.exists("Web/Sources/FeatureProfileWeb/ProfileWebScreen.swift"))
     }
 
-    @Test(arguments: ["--android-bridge", "--web-bridge"])
-    func 없어진브리지옵션을주면_이유를알리며실패하는지(option: String) throws {
+    @Test(arguments: ["--android-bridge", "--web-bridge", "--android-support", "--web-support"])
+    func 없어진옵션을주면_이유를알리며실패하는지(option: String) throws {
         // given
         let fixture = try makePlatformFixture()
 
         // when
         let result = try fixture.newRibArguments([
-            "--connect", "Profile", "--web", "Web/Sources", "--web-support", "WebSupport", option, "Bridge",
+            "--connect", "Profile", "--web", "Web/Sources", option, "Value",
         ])
 
         // then

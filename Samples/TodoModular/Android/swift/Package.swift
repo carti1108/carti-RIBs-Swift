@@ -3,7 +3,7 @@ import PackageDescription
 
 // TodoModular Android 앱에 넣을 Swift 라이브러리(libTodoModularBridge.so) 하나(ADR-0024).
 // 피처별 Android 화면 모듈은 SwiftPM 타깃으로만 나누고, 링크는 한 .so로 한다. Swift 런타임은 SDK의 .so로 함께 싣는다.
-//   TodoAndroidSupport      채널 화면 기반 클래스, 루트 화면
+//   TodoAndroidSupport      루트 화면(채널 화면 기반 클래스는 RIBsChannel, ADR-0047)
 //   FeatureXxxAndroid       피처의 Android 화면(뷰 계약 구현)과 뷰 팩토리. 자기 Interface만 안다. (iOS의 FeatureXxxUI)
 //   TodoModularAndroid      전체 앱과 피처별 단독 실행(demo) 조립. 호스트에서 테스트한다.
 //   TodoModularBridge       손으로 쓴 JNI 진입점(`@_cdecl`)과 앱 채널(ADR-0037, ADR-0043)
@@ -18,7 +18,7 @@ func shared(_ name: String) -> Target.Dependency { .product(name: name, package:
 let featureTargets: [Target] = features.map { name in
     .target(
         name: "Feature\(name)Android",
-        dependencies: [ribs, ribsAndroid, ribsChannel, "TodoAndroidSupport", shared("TodoCore"), shared("Feature\(name)Interface")]
+        dependencies: [ribs, ribsAndroid, ribsChannel, shared("TodoCore"), shared("Feature\(name)Interface")]
     )
 }
 

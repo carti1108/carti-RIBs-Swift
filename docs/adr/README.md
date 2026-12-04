@@ -46,5 +46,6 @@
 | [0042](ADR-0042-per-repo-wire-spec-and-versions.md) | wire 명세와 픽스처는 레포마다 따로 두고, 버전 번호가 같을 때만 호환을 약속한다 | 채택 |
 | [0043](ADR-0043-shell-capabilities-over-channel.md) | 셸 기능은 채널의 request·response로 부르고, 프록시와 셸 처리 인터페이스를 생성한다 | 채택 |
 | [0044](ADR-0044-generated-shell-recorders.md) | 셸 기능 기록기를 프로토콜마다 생성해 코어 테스트에서 요청을 확인하고 응답을 넣는다 | 채택 |
-| [0045](ADR-0045-new-rib-channel-screen-templates.md) | `new-rib`의 플랫폼 템플릿은 채널 화면과 뷰 팩토리만 만든다 | 채택 |
+| [0045](ADR-0045-new-rib-channel-screen-templates.md) | `new-rib`의 플랫폼 템플릿은 채널 화면과 뷰 팩토리만 만든다 | 채택 (결정 1의 기반 클래스와 결정 2의 support 옵션은 ADR-0047로 대체됨) |
 | [0046](ADR-0046-remove-per-screen-bridge-samples.md) | Web·Android Login 샘플과 화면별 브리지 코드를 지우고, Login 샘플은 iOS 직접 호출 예시로만 남긴다 | 채택 |
+| [0047](ADR-0047-channel-view-controllable-in-ribschannel.md) | 채널 화면의 기반 클래스와 `ChannelPlacedScreen`을 `RIBsChannel`로 옮긴다 | 채택 |

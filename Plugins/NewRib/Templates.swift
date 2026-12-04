@@ -403,19 +403,15 @@ enum Templates {
 
         var name: String { self == .android ? "Android" : "Web" }
         var label: String { self == .android ? "Android" : "웹" }
-        var baseClass: String { self == .android ? "ChannelBridgedScreen" : "ChannelWebScreen" }
-        /// 기반 클래스가 채널에서 온 액션을 넘기는 메서드.
-        var actionMethod: String { self == .android ? "send" : "handle" }
     }
 
-    /// 앱 채널 위의 플랫폼 화면과 그 뷰 팩토리(ADR-0045). 상태·액션 코덱은 bridge-gen이 만든다.
-    static func channelScreen(_ n: String, module: String, support: String, platform: Platform) -> String {
+    /// 앱 채널 위의 플랫폼 화면과 그 뷰 팩토리(ADR-0045, ADR-0047). 상태·액션 코덱은 bridge-gen이 만든다.
+    static func channelScreen(_ n: String, module: String, platform: Platform) -> String {
         let screen = "\(n)\(platform.name)Screen"
         return """
         import \(module)Interface
         import RIBs
         import RIBsChannel
-        import \(support)
 
         /// \(n) 피처의 \(platform.label) 화면을 만든다. 채널 화면의 코덱(bridge-gen 생성물)은 조립 쪽이 `makeChannelScreen`으로 준다.
         @MainActor
@@ -435,12 +431,12 @@ enum Templates {
 
         /// 상태와 액션은 앱 채널로 오간다(ADR-0037). 자식 화면을 두려면 슬롯에 놓는 `show…`/`hide…`를 더한다(ADR-0041).
         @MainActor
-        public final class \(screen): \(platform.baseClass)<\(n)ViewState, \(n)ViewAction>, \(n)ViewContract {
+        public final class \(screen): ChannelViewControllable<\(n)ViewState, \(n)ViewAction>, \(n)ViewContract {
             public weak var listener: (any \(n)PresentableListener)? {
                 didSet { setActive(listener != nil) }
             }
 
-            override public func \(platform.actionMethod)(_ action: \(n)ViewAction) { listener?.handle(action) }
+            override public func handle(_ action: \(n)ViewAction) { listener?.handle(action) }
         }
 
         """

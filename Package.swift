@@ -39,7 +39,8 @@ let package = Package(
         ),
         .target(name: "RIBsAndroid", dependencies: ["RIBs", "CRIBsAndroid"]),
         // Web·Android 호스트와 코어를 잇는 단일 JSON 채널(ADR-0037). 표준 라이브러리만 쓴다.
-        .target(name: "RIBsChannel"),
+        // 채널 화면의 기반 클래스가 `ViewControllable`을 따르므로 RIBs에 의존한다(ADR-0047).
+        .target(name: "RIBsChannel", dependencies: ["RIBs"]),
         .target(name: "LoginShared", dependencies: ["RIBs"], path: "Samples/LoginShared/Sources"),
         .target(
             name: "BridgeGenCore",
@@ -73,7 +74,7 @@ let package = Package(
         .testTarget(name: "RIBsSwiftUITests", dependencies: ["RIBsSwiftUI"]),
         .testTarget(name: "RIBsUIKitTests", dependencies: ["RIBsUIKit"]),
         .testTarget(name: "RIBsAndroidTests", dependencies: ["RIBsAndroid"]),
-        .testTarget(name: "RIBsChannelTests", dependencies: ["RIBsChannel"]),
+        .testTarget(name: "RIBsChannelTests", dependencies: ["RIBs", "RIBsChannel"]),
         .testTarget(name: "BridgeGenTests", dependencies: ["BridgeGenCore"]),
         // new-rib이 만든 뼈대를 임시 패키지에서 실제로 빌드·테스트한다.
         .testTarget(name: "NewRibTests"),

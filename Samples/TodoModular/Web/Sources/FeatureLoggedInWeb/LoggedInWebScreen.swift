@@ -2,7 +2,6 @@ import FeatureLoggedInInterface
 import JavaScriptKit
 import RIBs
 import RIBsChannel
-import TodoWebSupport
 
 /// 로그인 피처의 웹 화면을 만든다. 자식 화면은 `LoggedInSlot` 자리에만 두어 자식 피처를 모른다.
 /// 상태와 액션은 앱 채널로 오간다(ADR-0037). 채널 화면의 코덱은 조립 쪽이 `makeChannelScreen`으로 준다.
@@ -27,7 +26,7 @@ public final class LoggedInWebViewFactory: LoggedInViewFactory {
 /// 기록은 이 화면보다 오래 남는다(새로고침, 로그아웃 뒤 재로그인, 앞으로 가기). 그래서 "지금 상세의 항목인가"는
 /// `history.state`가 이 상세에 준 토큰과 같은지로만 판단한다. `history.back()`은 부르지 않는다. 비동기라 그 사이 열린 상세와 엇갈린다.
 @MainActor
-public final class LoggedInWebScreen: ChannelWebScreen<LoggedInViewState, LoggedInViewAction>, LoggedInViewContract {
+public final class LoggedInWebScreen: ChannelViewControllable<LoggedInViewState, LoggedInViewAction>, LoggedInViewContract {
     private static let tokenPrefix = "ribsDetail:"
 
     public weak var listener: (any LoggedInPresentableListener)? {
