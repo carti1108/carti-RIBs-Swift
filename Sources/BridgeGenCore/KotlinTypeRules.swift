@@ -1,37 +1,37 @@
 /// Swift 타입 하나를 Kotlin 타입과 `org.json` 변환 식으로 바꾸는 규칙(wire v1, `docs/wire-format.md`).
 extension KotlinGenerator {
     /// JSON 값(`Any?`) 식 `expr`을 Kotlin 값으로 바꾸는 식. 중첩 람다 변수는 `depth`로 이름을 나눈다.
-    static func decodeExpr(_ expr: String, type: BridgeType, schema: BridgeSchema, depth: Int) -> String {
+    static func decodeExpr(_ expr: String, type: BridgeType, schema: BridgeSchema, depth: Int, scope: KotlinNameScope = .topLevel) -> String {
         let next = depth + 1
         switch type {
         case .primitive(let p):
             return decodePrimitive(expr, p)
         case .optional(let inner):
             let v = "v\(depth)"
-            return "\(expr).let { \(v) -> if (bridgeIsNull(\(v))) null else \(decodeExpr(v, type: inner, schema: schema, depth: next)) }"
+            return "\(expr).let { \(v) -> if (bridgeIsNull(\(v))) null else \(decodeExpr(v, type: inner, schema: schema, depth: next, scope: scope)) }"
         case .array(let inner), .set(let inner):
             let a = "a\(depth)", i = "i\(depth)"
-            let element = decodeExpr("\(a).get(\(i))", type: inner, schema: schema, depth: next)
+            let element = decodeExpr("\(a).get(\(i))", type: inner, schema: schema, depth: next, scope: scope)
             let list = "(\(expr) as JSONArray).let { \(a) -> List(\(a).length()) { \(i) -> \(element) } }"
             if case .set = type { return "\(list).toSet()" }
             return list
         case .dictionary(let key, let value):
             let o = "o\(depth)", k = "k\(depth)"
-            let decodeValue = decodeExpr("\(o).get(\(k))", type: value, schema: schema, depth: next)
+            let decodeValue = decodeExpr("\(o).get(\(k))", type: value, schema: schema, depth: next, scope: scope)
             switch schema.dictionaryShape(key: key) {
             case .object:
                 return "(\(expr) as JSONObject).let { \(o) -> \(o).keys().asSequence().associateWith { \(k) -> \(decodeValue) } }"
             case .stringEnumObject:
-                let decodeKey = decodeExpr(k, type: key, schema: schema, depth: next)
+                let decodeKey = decodeExpr(k, type: key, schema: schema, depth: next, scope: scope)
                 return "(\(expr) as JSONObject).let { \(o) -> bridgeUniqueMap(\(o).keys().asSequence().map { \(k) -> \(decodeKey) to \(decodeValue) }.toList()) }"
             case .entries:
                 let a = "a\(depth)", i = "i\(depth)", e = "e\(depth)"
-                let decodeKey = decodeExpr("\(e).get(\"key\")", type: key, schema: schema, depth: next)
-                let decodeEntryValue = decodeExpr("\(e).get(\"value\")", type: value, schema: schema, depth: next)
+                let decodeKey = decodeExpr("\(e).get(\"key\")", type: key, schema: schema, depth: next, scope: scope)
+                let decodeEntryValue = decodeExpr("\(e).get(\"value\")", type: value, schema: schema, depth: next, scope: scope)
                 return "(\(expr) as JSONArray).let { \(a) -> bridgeUniqueMap(List(\(a).length()) { \(i) -> (\(a).get(\(i)) as JSONObject).let { \(e) -> \(decodeKey) to \(decodeEntryValue) } }) }"
             }
         case .named(let fullName):
-            let ktName = ktTypeName(for: fullName)
+            let ktName = scope.name(ktTypeName(for: fullName))
             if case .enum(let e) = schema.namedTypes[fullName], e.isSimple {
                 let raw = e.rawType == .int
                     ? "bridgeInteger(\(expr), Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt()"
@@ -115,14 +115,14 @@ extension KotlinGenerator {
         }
     }
 
-    static func ktType(_ type: BridgeType, schema: BridgeSchema) -> String {
+    static func ktType(_ type: BridgeType, schema: BridgeSchema, scope: KotlinNameScope = .topLevel) -> String {
         switch type {
         case .primitive(let p): ktPrimitive(p)
-        case .optional(let inner): "\(ktType(inner, schema: schema))?"
-        case .array(let inner): "List<\(ktType(inner, schema: schema))>"
-        case .set(let inner): "Set<\(ktType(inner, schema: schema))>"
-        case .dictionary(let key, let value): "Map<\(ktType(key, schema: schema)), \(ktType(value, schema: schema))>"
-        case .named(let fullName): ktTypeName(for: fullName)
+        case .optional(let inner): "\(ktType(inner, schema: schema, scope: scope))?"
+        case .array(let inner): "List<\(ktType(inner, schema: schema, scope: scope))>"
+        case .set(let inner): "Set<\(ktType(inner, schema: schema, scope: scope))>"
+        case .dictionary(let key, let value): "Map<\(ktType(key, schema: schema, scope: scope)), \(ktType(value, schema: schema, scope: scope))>"
+        case .named(let fullName): scope.name(ktTypeName(for: fullName))
         case .mapped(let name): mappedKotlinType(schema.typeMappings[name]!)
         }
     }
@@ -164,5 +164,18 @@ extension KotlinGenerator {
     static func pascalCase(_ name: String) -> String {
         guard let first = name.first else { return name }
         return first.uppercased() + name.dropFirst()
+    }
+}
+
+/// 계약 타입 이름을 쓰는 자리. sealed interface 안에서는 같은 이름의 case 클래스가 바깥 타입을 가리므로
+/// 겹치는 이름만 패키지 이름을 붙여 가리킨다.
+struct KotlinNameScope {
+    static let topLevel = KotlinNameScope(packageName: "", shadowed: [])
+
+    let packageName: String
+    let shadowed: Set<String>
+
+    func name(_ typeName: String) -> String {
+        shadowed.contains(typeName) ? "\(packageName).\(typeName)" : typeName
     }
 }
