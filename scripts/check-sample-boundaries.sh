@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# 샘플의 모듈 경계를 import 문으로 검사한다(ADR-0024, ADR-0027, ADR-0028, ADR-0032).
+# 샘플의 모듈 경계를 import 문으로 검사한다(ADR-0024, ADR-0027, ADR-0028, ADR-0048).
 #   µFeature: 피처 Impl은 자기 Interface와 Package.swift에 선언한 자식 Interface만 import한다.
-#   데이터 계층: Foundation은 TodoData만 import하고, 피처는 TodoData를 import하지 않는다.
+#   Core 계층: Foundation은 Infrastructure만 import한다. 화면은 Data·Infrastructure를 import하지 않는다.
+#              Domain은 다른 Domain만, Data는 자기 영역 Domain만 import한다.
 #   순수 뷰: UI 프레임워크만 import하고 공유 코드·브리지 타입을 import하지 않는다.
 # 빌드가 필요 없어 어느 호스트에서나 돈다. 위반이 있으면 목록을 출력하고 1로 끝난다.
 set -euo pipefail
@@ -58,6 +59,8 @@ any_module='[A-Za-z0-9_]+'
 for feature_dir in "$modular"/Shared/Features/*/; do
     feature_dir="${feature_dir%/}"
     feature="$(basename "$feature_dir")"
+    # Common은 화면이 아니라 화면들이 함께 쓰는 표현 계층 도구다(ADR-0048).
+    [ "$feature" = Common ] && continue
     own="Feature${feature}Interface"
     children=()
     while IFS= read -r child; do
@@ -77,11 +80,31 @@ for feature_dir in "$modular"/Shared/Features/*/; do
     allow_swift_imports "$modular/iOS/Features/$feature/UI" "$any_module" SwiftUI
 done
 
-# 데이터 계층 (ADR-0032): Foundation은 TodoData만 쓰고, 피처는 TodoData를 모른다.
-for shared_dir in Core Features App; do
-    forbid_pattern "$modular/Shared/$shared_dir" '*.swift' '^[[:space:]]*import[[:space:]]+Foundation' 'TodoData 밖에서 Foundation을 import'
+# Core 계층 (ADR-0048): Foundation은 Infrastructure만 쓴다. 화면은 Data·Infrastructure를 모른다.
+for shared_dir in Core/Domain Core/Data Core/Testing Features App; do
+    forbid_pattern "$modular/Shared/$shared_dir" '*.swift' '^[[:space:]]*import[[:space:]]+Foundation' 'Infrastructure 밖에서 Foundation을 import'
 done
-forbid_pattern "$modular/Shared/Features" '*.swift' '^[[:space:]]*(@testable[[:space:]]+)?import[[:space:]]+TodoData([[:space:]]|$)' '피처가 데이터 계층 구현을 import'
+forbid_pattern "$modular/Shared/Features" '*.swift' \
+    '^[[:space:]]*(@testable[[:space:]]+)?import[[:space:]]+[A-Za-z0-9_]*(Data|Infrastructure)([[:space:]]|$)' \
+    '화면이 Data·Infrastructure를 import'
+
+# Domain은 다른 영역의 Domain만, Data는 자기 영역의 Domain만 import한다(ADR-0048).
+domains=()
+for area_dir in "$modular"/Shared/Core/Domain/*/; do
+    domains+=("$(basename "$area_dir")Domain")
+done
+for area_dir in "$modular"/Shared/Core/Domain/*/; do
+    area="$(basename "$area_dir")"
+    others=()
+    for domain in "${domains[@]}"; do
+        [ "$domain" = "${area}Domain" ] || others+=("$domain")
+    done
+    allow_swift_imports "$area_dir/Sources" "$any_module" ${others[@]+"${others[@]}"}
+done
+for area_dir in "$modular"/Shared/Core/Data/*/; do
+    area="$(basename "$area_dir")"
+    allow_swift_imports "$area_dir/Sources" "$any_module" "${area}Domain"
+done
 
 allow_swift_imports "$samples/iOSLogin/Sources/Views" "$any_module" SwiftUI
 for gradle in "$modular"/Android/feature/*/ui/build.gradle.kts; do

@@ -1,10 +1,10 @@
 # TodoModular (µFeature 샘플)
 
-로그인 → 할 일 목록 → 상세 흐름을 피처마다 Interface·Impl·Testing 모듈로 나눈 샘플입니다(ADR-0024). RIB 트리와 데이터 계층은 공유 패키지 하나에 두고, iOS·웹·Android가 화면만 따로 그립니다.
+로그인 → 할 일 목록 → 상세 흐름을 피처마다 Interface·Impl·Testing 모듈로 나눈 샘플입니다(ADR-0024). RIB 트리와 Core 계층(Domain·Data·Infrastructure)은 공유 패키지 하나에 두고, iOS·웹·Android가 화면만 따로 그립니다(ADR-0048).
 
 | 위치 | 내용 |
 |---|---|
-| [Shared](Shared/Package.swift) | 공유 Swift 패키지. 피처 RIB, 루트(`TodoAppRoot`), 도메인(`TodoCore`), HTTP 데이터 계층(`TodoData`) |
+| [Shared](Shared/Package.swift) | 공유 Swift 패키지. 화면 피처(`Features/`), Core 계층(`Core/{Domain,Data,Infrastructure,Testing}/<영역>`), 루트(`TodoAppRoot`) |
 | [iOS](iOS/README.md) | SwiftUI 앱(Tuist), 피처별 Example 앱, `URLSession` 전송 |
 | [Web](Web/README.md) | Wasm + React 앱, 피처별 데모 페이지, `fetch` 전송 |
 | [Android](Android/README.md) | Compose 앱, 피처별 데모 앱, `HttpURLConnection` 전송 |
@@ -16,9 +16,15 @@
 | `FeatureXxxInterface` | 부모가 아는 것: 빌더 프로토콜, 리스너, 뷰 계약(상태·액션) |
 | `FeatureXxx` | RIB 구현(Interactor·Router·Builder) |
 | `FeatureXxxTesting` | 다른 피처 테스트가 쓰는 가짜 빌더와 뷰 |
-| `TodoCore` | `Todo`, `TodoRepository`, `AuthService` 같은 도메인 타입. Foundation 없음 |
-| `TodoData` | `HTTPTransport`, `TodoAPIClient`, `RemoteTodoRepository`, `BearerTokenTransport`. `FoundationEssentials`와 `RIBsChannel`(셸 기능 표시)만 씀(ADR-0032, ADR-0043) |
-| `TodoAppRoot` | 피처를 조립하는 루트 RIB과 `TodoApp` |
+| `PresentationCommon`(`Testing`) | 화면 피처가 함께 쓰는 표현 계층 도구와 테스트 대역 |
+| `<영역>Domain` | 엔티티, 저장소 프로토콜, UseCase(`Todo`, `TodoRepository`, `SignInUseCase` 등). Foundation 없음 |
+| `<영역>Data` | 저장소 구현, DataSource 프로토콜, DTO(`TodoRepositoryImpl`, `TodoDTO`). 자기 영역 Domain만 앎 |
+| `<영역>Infrastructure` | DataSource 구현(`TodoRemoteDataSourceImpl`, `DelayedAuthRemoteDataSource`). Foundation은 여기서만 씀 |
+| `NetworkInfrastructure`, `TimeInfrastructure` | 영역 없는 기술 부품. `HTTPTransport`, `BearerTokenTransport`, `SleepClock`. `RIBsChannel`(셸 기능 표시)을 씀(ADR-0043) |
+| `<영역>Testing` | 영역의 가짜(`FakeTodoRepository`, `FakeAuthRemoteDataSource`, `ManualClock`) |
+| `TodoAppRoot` | 피처와 Core 구현을 조립하는 루트 RIB과 `TodoApp` |
+
+영역은 `Auth`, `Todo`입니다.
 
 ```sh
 cd Samples/TodoModular/Shared
@@ -27,7 +33,7 @@ swift build && swift test
 
 ## 할 일 API
 
-`TodoData`는 `HTTPTransport` 프로토콜 하나로 요청을 보냅니다. 플랫폼마다 구현이 다릅니다(ADR-0033). 이 프로토콜은 셸 기능(`ShellProvided`)이라 웹·Android에서는 bridge-gen이 만든 `HTTPTransportChannelProxy`가 앱 채널로 셸의 처리를 부릅니다(ADR-0043).
+`TodoInfrastructure`는 `NetworkInfrastructure`의 `HTTPTransport` 프로토콜 하나로 요청을 보냅니다. 플랫폼마다 구현이 다릅니다(ADR-0033). 이 프로토콜은 셸 기능(`ShellProvided`)이라 웹·Android에서는 bridge-gen이 만든 `HTTPTransportChannelProxy`가 앱 채널로 셸의 처리를 부릅니다(ADR-0043).
 
 | 플랫폼 | 전송 | 서버를 주지 않으면 |
 |---|---|---|

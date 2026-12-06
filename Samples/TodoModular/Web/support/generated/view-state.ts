@@ -3,7 +3,7 @@
 /** wire에서 10진 문자열인 Int64. 계산할 때는 `BigInt(value)`로 바꾼다. */
 export type Int64 = string & { readonly __brand: "Int64" };
 
-export type Todo = {
+export type TodoRowViewState = {
   id: Int64;
   title: string;
   isDone: boolean;
@@ -54,7 +54,7 @@ export type TodoDetailViewAction =
   | { kind: "titleCopied"; succeeded: boolean };
 
 export type TodoListViewState = {
-  todos: Todo[];
+  todos: TodoRowViewState[];
   isLoading: boolean;
   errorMessage: string | null;
   notice: string | null;

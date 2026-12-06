@@ -18,7 +18,7 @@ func shared(_ name: String) -> Target.Dependency { .product(name: name, package:
 let featureTargets: [Target] = features.map { name in
     .target(
         name: "Feature\(name)Web",
-        dependencies: [ribs, ribsChannel, javaScriptKit, shared("TodoCore"), shared("Feature\(name)Interface")]
+        dependencies: [ribs, ribsChannel, javaScriptKit, shared("Feature\(name)Interface")]
     )
 }
 
@@ -37,7 +37,9 @@ let package = Package(
             dependencies: [
                 ribs, ribsChannel, javaScriptKit, "TodoWebSupport",
                 .product(name: "JavaScriptEventLoop", package: "JavaScriptKit"),
-                shared("TodoCore"), shared("TodoCoreTesting"), shared("TodoData"), shared("TodoAppRoot"),
+                shared("AuthDomain"), shared("AuthData"), shared("AuthInfrastructure"), shared("NetworkInfrastructure"),
+                shared("TodoDomain"), shared("TodoInfrastructure"), shared("TodoTesting"), shared("PresentationCommonTesting"),
+                shared("TodoAppRoot"),
             ] + features.flatMap { name -> [Target.Dependency] in
                 [
                     .target(name: "Feature\(name)Web"),

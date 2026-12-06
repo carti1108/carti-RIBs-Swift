@@ -36,7 +36,6 @@ func adapterTarget(_ name: String) -> Target {
             .target(name: "Feature\(name)UI"),
             .package(product: "RIBs"),
             .package(product: "RIBsSwiftUI"),
-            .package(product: "TodoCore"),
             .package(product: "Feature\(name)Interface"),
         ],
         settings: swiftSettings
@@ -44,7 +43,8 @@ func adapterTarget(_ name: String) -> Target {
 }
 
 /// `childInterfaces`: 자리표시 자식을 만들 때 필요한 자식 피처 Interface.
-func exampleTarget(_ name: String, childInterfaces: [String] = []) -> Target {
+/// `core`: 예제가 직접 만드는 Core 모듈(예: 로그인 지연을 흉내 내는 `AuthInfrastructure`).
+func exampleTarget(_ name: String, childInterfaces: [String] = [], core: [String] = []) -> Target {
     .target(
         name: "Feature\(name)Example",
         destinations: .iOS,
@@ -57,12 +57,11 @@ func exampleTarget(_ name: String, childInterfaces: [String] = []) -> Target {
             .target(name: "Feature\(name)Adapter"),
             .package(product: "RIBs"),
             .package(product: "RIBsSwiftUI"),
-            .package(product: "TodoCore"),
-            .package(product: "TodoCoreTesting"),
+            .package(product: "PresentationCommonTesting"),
             .package(product: "Feature\(name)Interface"),
             .package(product: "Feature\(name)"),
             .package(product: "Feature\(name)Testing"),
-        ] + childInterfaces.map { .package(product: "Feature\($0)Interface") },
+        ] + childInterfaces.map { .package(product: "Feature\($0)Interface") } + core.map { .package(product: $0) },
         settings: swiftSettings
     )
 }
@@ -74,8 +73,8 @@ let project = Project(
         .local(path: "../Shared"),
     ],
     targets: features.map(uiTarget) + features.map(adapterTarget) + [
-        exampleTarget("LoggedOut"),
-        exampleTarget("LoggedIn", childInterfaces: ["TodoList", "TodoDetail"]),
+        exampleTarget("LoggedOut", core: ["AuthDomain", "AuthData", "AuthInfrastructure"]),
+        exampleTarget("LoggedIn", childInterfaces: ["TodoList", "TodoDetail"], core: ["AuthDomain", "AuthInfrastructure"]),
         exampleTarget("TodoList"),
         exampleTarget("TodoDetail"),
     ] + [
@@ -90,14 +89,15 @@ let project = Project(
             dependencies: features.map { .target(name: "Feature\($0)Adapter") } + [
                 .package(product: "RIBs"),
                 .package(product: "RIBsSwiftUI"),
-                .package(product: "TodoCore"),
                 .target(name: "TodoTransport"),
-                .package(product: "TodoData"),
+                .package(product: "AuthInfrastructure"),
+                .package(product: "NetworkInfrastructure"),
+                .package(product: "TodoInfrastructure"),
                 .package(product: "TodoAppRoot"),
             ] + features.map { .package(product: "Feature\($0)Interface") },
             settings: swiftSettings
         ),
-        // `HTTPTransport`의 `URLSession` 구현(ADR-0033). 이 플랫폼이 데이터 계층에 대해 구현하는 것은 이것 하나다.
+        // `HTTPTransport`의 `URLSession` 구현(ADR-0033). 이 플랫폼이 공유 코어에 대해 구현하는 것은 이것 하나다.
         .target(
             name: "TodoTransport",
             destinations: .iOS,
@@ -105,7 +105,7 @@ let project = Project(
             bundleId: "\(bundlePrefix).transport",
             deploymentTargets: deploymentTargets,
             sources: ["Transport/Sources/**"],
-            dependencies: [.package(product: "TodoData")],
+            dependencies: [.package(product: "NetworkInfrastructure")],
             settings: swiftSettings
         ),
         .target(
@@ -115,7 +115,11 @@ let project = Project(
             bundleId: "\(bundlePrefix).transport.tests",
             deploymentTargets: deploymentTargets,
             sources: ["Transport/Tests/**"],
-            dependencies: [.target(name: "TodoTransport"), .package(product: "TodoData")],
+            dependencies: [
+                .target(name: "TodoTransport"),
+                .package(product: "NetworkInfrastructure"),
+                .package(product: "TodoInfrastructure"),
+            ],
             settings: swiftSettings
         ),
     ]

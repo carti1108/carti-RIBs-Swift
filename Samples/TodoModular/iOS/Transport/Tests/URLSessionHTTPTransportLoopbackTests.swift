@@ -1,7 +1,8 @@
 import Foundation
 import Network
+import NetworkInfrastructure
 import Testing
-import TodoData
+import TodoInfrastructure
 import TodoTransport
 
 /// 테스트 프로세스 안에서 도는 HTTP 서버. 요청 줄·헤더·본문(`Content-Length`만큼)을 기록하고 정한 상태와 본문으로 답한다.

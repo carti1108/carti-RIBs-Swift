@@ -3,6 +3,7 @@ import enum RIBsChannel.JSONValue
 import protocol RIBsChannel.ChannelFeature
 import enum RIBsChannel.ShellCallResult
 import protocol RIBsChannel.ShellCallError
+import AuthDomain
 import FeatureLoggedInAndroid
 import FeatureLoggedInInterface
 import FeatureLoggedOutAndroid
@@ -11,8 +12,8 @@ import FeatureTodoDetailAndroid
 import FeatureTodoDetailInterface
 import FeatureTodoListAndroid
 import FeatureTodoListInterface
-import TodoCore
-import TodoData
+import NetworkInfrastructure
+import TodoDomain
 
 enum BridgeJSONError: Error, Equatable {
     case typeMismatch(expected: String)
@@ -130,7 +131,7 @@ fileprivate func bridgeEncodeEntries<K, V>(
     .array(pairs.map { .object(["key": key($0.key), "value": value($0.value)]) })
 }
 
-private func encodeTodo(_ value: Todo) -> JSONValue {
+private func encodeTodoRowViewState(_ value: TodoRowViewState) -> JSONValue {
     .object([
         "id": .string(String(value.id)),
         "title": .string(value.title),
@@ -138,9 +139,9 @@ private func encodeTodo(_ value: Todo) -> JSONValue {
     ])
 }
 
-private func decodeTodo(_ json: JSONValue) throws -> Todo {
-    let map = try json.bridgeObject("Todo")
-    return Todo(
+private func decodeTodoRowViewState(_ json: JSONValue) throws -> TodoRowViewState {
+    let map = try json.bridgeObject("TodoRowViewState")
+    return TodoRowViewState(
         id: try (try bridgeField(map, "id")).bridgeIntegerString(Int64.self),
         title: try (try bridgeField(map, "title")).bridgeString(),
         isDone: try (try bridgeField(map, "isDone")).bridgeBool()
@@ -369,7 +370,7 @@ enum TodoDetailChannelFeature: ChannelFeature {
 
 func encodeTodoListViewState(_ value: TodoListViewState) -> JSONValue {
     .object([
-        "todos": .array(value.todos.map { item in encodeTodo(item) }),
+        "todos": .array(value.todos.map { item in encodeTodoRowViewState(item) }),
         "isLoading": .bool(value.isLoading),
         "errorMessage": (value.errorMessage).map { item in .string(item) } ?? .null,
         "notice": (value.notice).map { item in .string(item) } ?? .null,
@@ -379,7 +380,7 @@ func encodeTodoListViewState(_ value: TodoListViewState) -> JSONValue {
 func decodeTodoListViewState(_ json: JSONValue) throws -> TodoListViewState {
     let map = try json.bridgeObject("TodoListViewState")
     return TodoListViewState(
-        todos: try (try bridgeField(map, "todos")).bridgeArray().map { item in try decodeTodo(item) },
+        todos: try (try bridgeField(map, "todos")).bridgeArray().map { item in try decodeTodoRowViewState(item) },
         isLoading: try (try bridgeField(map, "isLoading")).bridgeBool(),
         errorMessage: try (map["errorMessage"] ?? .null).bridgeNonNull.map { item in try item.bridgeString() },
         notice: try (map["notice"] ?? .null).bridgeNonNull.map { item in try item.bridgeString() }

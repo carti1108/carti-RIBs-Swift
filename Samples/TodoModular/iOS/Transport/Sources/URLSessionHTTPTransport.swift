@@ -1,5 +1,5 @@
 import Foundation
-import TodoData
+import NetworkInfrastructure
 
 /// `URLSession`으로 보내는 전송 계층(ADR-0033). 요청을 보내고 상태 코드와 본문을 그대로 돌려준다.
 @MainActor

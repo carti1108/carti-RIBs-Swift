@@ -18,7 +18,7 @@ func shared(_ name: String) -> Target.Dependency { .product(name: name, package:
 let featureTargets: [Target] = features.map { name in
     .target(
         name: "Feature\(name)Android",
-        dependencies: [ribs, ribsAndroid, ribsChannel, shared("TodoCore"), shared("Feature\(name)Interface")]
+        dependencies: [ribs, ribsAndroid, ribsChannel, shared("Feature\(name)Interface")]
     )
 }
 
@@ -38,7 +38,8 @@ let package = Package(
             name: "TodoModularAndroid",
             dependencies: [
                 ribs, ribsAndroid, ribsChannel, "TodoAndroidSupport",
-                shared("TodoCore"), shared("TodoCoreTesting"), shared("TodoData"), shared("TodoAppRoot"),
+                shared("AuthDomain"), shared("AuthData"), shared("AuthInfrastructure"), shared("TimeInfrastructure"),
+                shared("TodoData"), shared("TodoTesting"), shared("PresentationCommonTesting"), shared("TodoAppRoot"),
             ]
                 + features.flatMap { name -> [Target.Dependency] in
                     [
@@ -50,12 +51,14 @@ let package = Package(
         .target(
             name: "TodoModularBridge",
             dependencies: [
-                "TodoModularAndroid", "TodoAndroidSupport", ribsAndroid, ribsChannel, shared("TodoCore"), shared("TodoData"),
+                "TodoModularAndroid", "TodoAndroidSupport", ribsAndroid, ribsChannel,
+                shared("AuthDomain"), shared("AuthInfrastructure"), shared("NetworkInfrastructure"), shared("TimeInfrastructure"),
+                shared("TodoDomain"), shared("TodoInfrastructure"),
             ] + features.map { .target(name: "Feature\($0)Android") }
         ),
         .testTarget(
             name: "TodoModularAndroidTests",
-            dependencies: ["TodoModularAndroid", "TodoAndroidSupport", ribs, ribsChannel, shared("TodoCore"), shared("TodoCoreTesting"), shared("TodoData")]
+            dependencies: ["TodoModularAndroid", "TodoAndroidSupport", ribs, ribsChannel, shared("AuthTesting"), shared("TimeTesting")]
                 + features.map { .target(name: "Feature\($0)Android") }
         ),
     ] + featureTargets,

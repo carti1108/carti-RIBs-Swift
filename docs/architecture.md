@@ -28,7 +28,7 @@
 | View | shell 화면 | 뷰 | 플랫폼별 |
 | Composition Root | shell 진입점 | 앱 조립 | 플랫폼별 |
 
-- 셸 기능은 Data 계층 가운데 OS API를 부르는 부분뿐이다. 응답 해석, 재시도, 토큰 갱신, 캐시는 공유 코어에 둔다. 샘플의 `HTTPTransport`(셸 기능)와 `TodoAPIClient`·`BearerTokenTransport`·`RemoteTodoRepository`(공유)가 이 경계를 보여 준다(ADR-0032, ADR-0043).
+- 셸 기능은 Data 계층 가운데 OS API를 부르는 부분뿐이다. 응답 해석, 재시도, 토큰 갱신, 캐시는 공유 코어에 둔다. 샘플의 `HTTPTransport`(셸 기능)와 `TodoAPIClient`·`BearerTokenTransport`·`TodoRepositoryImpl`(공유)이 이 경계를 보여 준다(ADR-0032, ADR-0043, ADR-0048).
 - 코어 테스트는 Crux처럼 나간 셸 기능 호출을 모으고 응답을 넣어 확인한다. 기록기는 bridge-gen이 셸 기능마다 생성한다(ADR-0044).
 
 ## 직접 호출과 채널

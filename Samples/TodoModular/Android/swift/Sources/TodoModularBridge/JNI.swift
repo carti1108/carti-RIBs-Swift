@@ -1,10 +1,12 @@
 #if os(Android)
 import Android
-import TodoModularAndroid
-import TodoCore
-import TodoData
+import AuthInfrastructure
+import NetworkInfrastructure
 import RIBsAndroid
 import RIBsChannel
+import TimeInfrastructure
+import TodoInfrastructure
+import TodoModularAndroid
 
 // Kotlin `com.carti.ribs.samples.todomodular.core.SwiftBridge`(`:bridge` 모듈)와 짝을 이루는 손으로 쓴 JNI 표면(ADR-0010).
 // 피처 화면의 상태와 입력, HTTP 요청·응답은 모두 앱 채널(`nativeChannelReceive`/`onChannelMessage`, ADR-0037, ADR-0043)로 오간다.
@@ -49,8 +51,8 @@ public func nativeStart(env: Env, thiz: jobject, savedState: jbyteArray?, loginD
     let saved = savedState.map { string(env, from: $0) }
     return start(env, savedState: saved) { clock, channel in
         TodoAppController(
-            authService: DelayedAuthService(delay: .milliseconds(loginDelayMillis), clock: clock),
-            todoRepository: remoteTodos != 0 ? RemoteTodoRepository(client: TodoAPIClient(transport: httpTransport(channel))) : nil,
+            authRemoteDataSource: DelayedAuthRemoteDataSource(delay: .milliseconds(loginDelayMillis), clock: clock),
+            todoRemoteDataSource: remoteTodos != 0 ? TodoRemoteDataSourceImpl(transport: httpTransport(channel)) : nil,
             clock: clock,
             channelScreens: AppChannelScreens.make(channel),
             sink: sendToKotlin
@@ -71,7 +73,7 @@ public func nativeStartDemo(env: Env, thiz: jobject, feature: jbyteArray, loginD
     return start(env, savedState: nil) { clock, channel in
         FeatureDemoController(
             feature: demo,
-            authService: DelayedAuthService(delay: .milliseconds(loginDelayMillis), clock: clock),
+            authRemoteDataSource: DelayedAuthRemoteDataSource(delay: .milliseconds(loginDelayMillis), clock: clock),
             clock: clock,
             channelScreens: AppChannelScreens.make(channel),
             sink: sendToKotlin
@@ -82,7 +84,7 @@ public func nativeStartDemo(env: Env, thiz: jobject, feature: jbyteArray, loginD
 private func start(
     _ env: Env,
     savedState: String?,
-    makeController: @MainActor (any TodoClock, Channel) -> any RibController
+    makeController: @MainActor (any SleepClock, Channel) -> any RibController
 ) -> jboolean {
     let target = makeRenderTarget(env)
     let restored = MainActor.assumeIsolated { () -> Bool in

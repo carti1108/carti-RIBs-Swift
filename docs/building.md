@@ -69,7 +69,7 @@ swift package --disable-sandbox preview-documentation --target RIBs   # 로컬 �
 | `TodoModularWeb.wasm` | 릴리스 + `wasm-opt` | 8.5MB | 3.0MB | 2.2MB |
 
 - 웹 서버는 `.wasm`을 brotli나 gzip으로 압축해 보내야 합니다. 압축하지 않으면 릴리스도 8.5MB를 받습니다.
-- TodoModular는 데이터 계층(`TodoData`)이 `FoundationEssentials`를 씁니다(ADR-0032). 같은 날 잰 WebLogin(Foundation 없음, 2026-12-03에 지움)은 릴리스 + `wasm-opt`로 4.1MB였습니다. 그 차이 중 얼마가 `FoundationEssentials`인지는 나눠 재지 않았습니다.
+- TodoModular는 Infrastructure 모듈(잴 때는 `TodoData`, 지금은 `NetworkInfrastructure`·`TodoInfrastructure`, ADR-0048)이 `FoundationEssentials`를 씁니다(ADR-0032). 같은 날 잰 WebLogin(Foundation 없음, 2026-12-03에 지움)은 릴리스 + `wasm-opt`로 4.1MB였습니다. 그 차이 중 얼마가 `FoundationEssentials`인지는 나눠 재지 않았습니다.
 
 ```sh
 TC=~/Library/Developer/Toolchains/swift-6.4.2-RELEASE.xctoolchain/usr/bin

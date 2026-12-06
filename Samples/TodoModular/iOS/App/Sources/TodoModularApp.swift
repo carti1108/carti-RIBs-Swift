@@ -1,18 +1,19 @@
-import FeatureLoggedInInterface
+import AuthInfrastructure
 import FeatureLoggedInAdapter
-import FeatureLoggedOutInterface
+import FeatureLoggedInInterface
 import FeatureLoggedOutAdapter
-import FeatureTodoDetailInterface
+import FeatureLoggedOutInterface
 import FeatureTodoDetailAdapter
-import FeatureTodoListInterface
+import FeatureTodoDetailInterface
 import FeatureTodoListAdapter
+import FeatureTodoListInterface
 import Foundation
+import NetworkInfrastructure
 import RIBs
 import RIBsSwiftUI
 import SwiftUI
 import TodoAppRoot
-import TodoCore
-import TodoData
+import TodoInfrastructure
 import TodoTransport
 
 @main
@@ -77,8 +78,8 @@ final class AppLauncher {
     let host = SwiftUIViewHost<RootScreen>()
     private let app = TodoApp(
         viewFactory: AppViewFactory(),
-        authService: DelayedAuthService(delay: AppLauncher.loginDelay),
-        todoRepository: RemoteTodoRepository(client: TodoAPIClient(transport: AppLauncher.transport))
+        authRemoteDataSource: DelayedAuthRemoteDataSource(delay: AppLauncher.loginDelay),
+        todoRemoteDataSource: TodoRemoteDataSourceImpl(transport: AppLauncher.transport)
     )
     private var isStarted = false
 

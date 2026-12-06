@@ -1,3 +1,6 @@
+import AuthData
+import AuthDomain
+import AuthInfrastructure
 import FeatureLoggedIn
 import FeatureLoggedInInterface
 import FeatureLoggedInTesting
@@ -13,9 +16,9 @@ import FeatureTodoList
 import FeatureTodoListInterface
 import FeatureTodoListTesting
 import FeatureTodoListWeb
+import PresentationCommonTesting
 import RIBs
-import TodoCore
-import TodoCoreTesting
+import TodoTesting
 import TodoWebSupport
 
 /// 피처 하나만 띄운다(iOS `FeatureXxxExample`, Android `feature/<f>/demo`와 같은 역할).
@@ -25,7 +28,9 @@ import TodoWebSupport
 final class FeatureDemo: LoggedOutDependency {
     private static var current: FeatureDemo?
 
-    let authService: any AuthService = DelayedAuthService(delay: Page.loginDelay())
+    let signInUseCase: any SignInUseCase = SignInUseCaseImpl(
+        repository: AuthRepositoryImpl(remote: DelayedAuthRemoteDataSource(delay: Page.loginDelay()))
+    )
     private let root = HostRootScreen()
     private let parent = TestParentRouter()
     private lazy var todoListDependency = FakeTodoListDependency()
@@ -50,11 +55,12 @@ final class FeatureDemo: LoggedOutDependency {
         todoList: TodoListWebViewFactory,
         todoDetail: TodoDetailWebViewFactory
     ) -> any ViewableRouting {
-        let todoStore = TodoStore()
+        let repository = FakeTodoRepository()
         let dependency = FakeLoggedInDependency(
-            clock: TaskSleepClock(),
-            listBuilder: TodoListBuilder(dependency: FakeTodoListDependency(todoStore: todoStore), viewFactory: todoList),
-            detailBuilder: TodoDetailBuilder(dependency: FakeTodoDetailDependency(todoStore: todoStore), viewFactory: todoDetail)
+            observeSessionTimeUseCase: ObserveSessionTimeUseCaseImpl(clock: SessionClockImpl()),
+            listBuilder: TodoListBuilder(dependency: FakeTodoListDependency(repository: repository), viewFactory: todoList),
+            detailBuilder: TodoDetailBuilder(dependency: FakeTodoDetailDependency(repository: repository), viewFactory: todoDetail),
+            todoRepository: repository
         )
         return LoggedInBuilder(dependency: dependency, viewFactory: viewFactory).build(listener: self, userName: "demo")
     }
@@ -65,7 +71,7 @@ final class FeatureDemo: LoggedOutDependency {
 
     func todoDetail(_ viewFactory: TodoDetailWebViewFactory) -> any ViewableRouting {
         let dependency = FakeTodoDetailDependency()
-        guard let firstID = dependency.todoStore.todos.first?.id,
+        guard let firstID = dependency.repository.todos?.first?.id,
               let child = TodoDetailBuilder(dependency: dependency, viewFactory: viewFactory)
                   .build(listener: self, todoID: firstID)
         else { preconditionFailure("sample store should contain at least one todo") }
@@ -80,7 +86,7 @@ extension FeatureDemo: LoggedOutListener, LoggedInListener, TodoListListener, To
     /// 선택한 항목을 토글해 목록 갱신까지 보여 준다.
     func didSelectTodo(id: Int64) {
         root.showEvent("didSelectTodo(id: \(id))")
-        todoListDependency.todoStore.toggle(id)
+        _ = todoListDependency.repository.toggleTodo(id: id)
     }
 
     func didRequireSignIn() { root.showEvent("didRequireSignIn()") }

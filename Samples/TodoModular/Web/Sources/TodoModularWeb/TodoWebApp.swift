@@ -6,10 +6,11 @@ import FeatureTodoDetailInterface
 import FeatureTodoDetailWeb
 import FeatureTodoListInterface
 import FeatureTodoListWeb
+import AuthInfrastructure
 import JavaScriptKit
+import NetworkInfrastructure
 import TodoAppRoot
-import TodoCore
-import TodoData
+import TodoInfrastructure
 import TodoWebSupport
 
 extension HostRootScreen: RootViewControllable {}
@@ -52,9 +53,9 @@ enum TodoWebApp {
         let host = HostRootViewHost()
         let app = TodoApp(
             viewFactory: viewFactory,
-            authService: DelayedAuthService(delay: Page.loginDelay()),
+            authRemoteDataSource: DelayedAuthRemoteDataSource(delay: Page.loginDelay()),
             // 개발 서버와 빌드 결과에는 정적 JSON(`public/api/todos`)이 있다(ADR-0033).
-            todoRepository: RemoteTodoRepository(client: TodoAPIClient(transport: transport))
+            todoRemoteDataSource: TodoRemoteDataSourceImpl(transport: transport)
         )
         do {
             try app.start(host: host, savedState: SavedStateStore.load())

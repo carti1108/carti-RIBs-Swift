@@ -1,3 +1,4 @@
+import AuthData
 import FeatureLoggedInAndroid
 import FeatureLoggedInInterface
 import FeatureLoggedOutAndroid
@@ -9,8 +10,9 @@ import FeatureTodoListInterface
 import RIBs
 import RIBsAndroid
 import TodoAndroidSupport
+import TimeInfrastructure
 import TodoAppRoot
-import TodoCore
+import TodoData
 
 extension HostRootScreen: RootViewControllable {}
 
@@ -44,20 +46,20 @@ public final class TodoAppController: RibController {
     private let stack: RenderStack
     private let app: TodoApp<AndroidAppViewFactory>
 
-    /// `todoRepository`를 주지 않으면 앱 안의 샘플 서버를 쓴다(ADR-0032).
+    /// `todoRemoteDataSource`를 주지 않으면 앱 안의 샘플 서버를 쓴다(ADR-0032).
     /// 피처 화면은 앱 채널(ADR-0037)로 그린다. 채널 화면은 코덱을 가진 브리지 층이 `channelScreens`로 만든다.
     public init(
-        authService: any AuthService,
-        todoRepository: (any TodoRepository)? = nil,
-        clock: any TodoClock = TaskSleepClock(),
+        authRemoteDataSource: any AuthRemoteDataSource,
+        todoRemoteDataSource: (any TodoRemoteDataSource)? = nil,
+        clock: any SleepClock = TaskSleepClock(),
         channelScreens: AndroidChannelScreens,
         sink: @escaping (String) -> Void
     ) {
         stack = RenderStack(sink: sink)
         app = TodoApp(
             viewFactory: AndroidAppViewFactory(renderer: stack.renderer, channelScreens: channelScreens),
-            authService: authService,
-            todoRepository: todoRepository,
+            authRemoteDataSource: authRemoteDataSource,
+            todoRemoteDataSource: todoRemoteDataSource,
             clock: clock
         )
     }

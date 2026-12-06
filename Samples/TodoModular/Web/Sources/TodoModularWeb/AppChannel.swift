@@ -1,6 +1,6 @@
 import JavaScriptKit
+import NetworkInfrastructure
 import RIBsChannel
-import TodoData
 
 /// 앱 채널의 JS 쪽 끝(ADR-0037). JS가 `send(message:)`를 구현하고 `receiveChannelMessage`로 돌려준다.
 @JS protocol ChannelHostBridge {
