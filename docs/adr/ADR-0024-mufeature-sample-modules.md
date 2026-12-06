@@ -1,5 +1,5 @@
 ### ADR-0024 µFeature 샘플은 피처마다 Interface·Impl·Testing·Tests를 나누고, Impl은 조립 모듈만 import한다
-- 상태: 채택
+- 상태: 채택 (공통 모듈 `TodoCore`, Impl의 import 범위, `FeatureXxxTesting`의 자식 Buildable 대역은 ADR-0048로 대체됨)
 - 날짜: 2026-11-23
 - 배경: `LoginShared`(ADR-0008)는 RIB 5개가 한 모듈에 있다. 실제 앱은 피처를 모듈로 나눠 경계를 컴파일러로 지키고, 고친 피처만 다시 빌드하고, 피처별 Example 앱을 띄운다(Tuist µFeature). 같은 구조가 iOS·Android·Web 공유 코드에서도 되는지 보여 줄 샘플이 필요하다. 동작은 `LoginShared`와 같다.
 - 결정:
