@@ -1,6 +1,6 @@
 import FeatureLoggedOutInterface
+import PresentationCommonTesting
 import RIBs
-import TodoCoreTesting
 
 @MainActor
 public final class FakeLoggedOutView: LoggedOutViewContract {

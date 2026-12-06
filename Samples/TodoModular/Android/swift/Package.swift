@@ -30,7 +30,9 @@ let package = Package(
             name: "TodoModularAndroid",
             dependencies: [
                 ribs, ribsAndroid, ribsChannel, "TodoAndroidSupport",
-                shared("TodoCore"), shared("TodoCoreTesting"), shared("TodoData"), shared("TodoAppRoot"), shared("TodoChannelViews"),
+                shared("AuthDomain"), shared("AuthData"), shared("AuthInfrastructure"), shared("TimeInfrastructure"),
+                shared("TodoData"), shared("TodoTesting"), shared("PresentationCommonTesting"), shared("TodoAppRoot"),
+                shared("TodoChannelViews"),
             ]
                 + features.flatMap { name -> [Target.Dependency] in
                     [shared("Feature\(name)Interface"), shared("Feature\(name)"), shared("Feature\(name)Testing")]
@@ -39,14 +41,17 @@ let package = Package(
         .target(
             name: "TodoModularBridge",
             dependencies: [
-                "TodoModularAndroid", "TodoAndroidSupport", ribsAndroid, ribsChannel, shared("TodoCore"), shared("TodoData"),
-                shared("TodoChannelViews"),
+                "TodoModularAndroid", "TodoAndroidSupport", ribsAndroid, ribsChannel,
+                shared("AuthDomain"), shared("AuthInfrastructure"), shared("NetworkInfrastructure"), shared("TimeInfrastructure"),
+                shared("TodoDomain"), shared("TodoInfrastructure"), shared("TodoChannelViews"),
             ] + features.map { shared("Feature\($0)Interface") }
         ),
         .testTarget(
             name: "TodoModularAndroidTests",
-            dependencies: ["TodoModularAndroid", "TodoAndroidSupport", ribs, ribsChannel, shared("TodoCore"), shared("TodoCoreTesting"), shared("TodoData"), shared("TodoChannelViews")]
-                + features.map { shared("Feature\($0)Interface") }
+            dependencies: [
+                "TodoModularAndroid", "TodoAndroidSupport", ribs, ribsChannel,
+                shared("AuthTesting"), shared("TimeTesting"), shared("TodoChannelViews"),
+            ] + features.map { shared("Feature\($0)Interface") }
         ),
     ],
     swiftLanguageModes: [.v6]

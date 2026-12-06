@@ -1,8 +1,21 @@
 import RIBs
-import TodoCore
+import TodoDomain
+
+/// 목록 한 줄. 엔티티 `Todo`를 뷰에 내보내지 않으려고 따로 둔다(ADR-0049).
+public struct TodoRowViewState: Identifiable, Equatable, Sendable {
+    public let id: Int64
+    public let title: String
+    public let isDone: Bool
+
+    public init(id: Int64, title: String, isDone: Bool) {
+        self.id = id
+        self.title = title
+        self.isDone = isDone
+    }
+}
 
 public struct TodoListViewState: Equatable, Sendable {
-    public var todos: [Todo]
+    public var todos: [TodoRowViewState]
     /// 목록을 불러오는 중이다.
     public var isLoading: Bool
     /// 불러오지 못했을 때 보여 줄 문구. 있으면 뷰는 다시 시도 버튼을 함께 보여 준다.
@@ -10,7 +23,7 @@ public struct TodoListViewState: Equatable, Sendable {
     /// 방금 한 일의 결과 문구(예: 파일에서 할 일 추가). 없으면 뷰는 아무것도 보여 주지 않는다.
     public var notice: String?
 
-    public init(todos: [Todo] = [], isLoading: Bool = false, errorMessage: String? = nil, notice: String? = nil) {
+    public init(todos: [TodoRowViewState] = [], isLoading: Bool = false, errorMessage: String? = nil, notice: String? = nil) {
         self.todos = todos
         self.isLoading = isLoading
         self.errorMessage = errorMessage
@@ -36,8 +49,10 @@ public protocol TodoListViewFactory: AnyObject {
 
 @MainActor
 public protocol TodoListDependency: Dependency {
-    var todoStore: TodoStore { get }
-    var todoRepository: any TodoRepository { get }
+    var loadTodosUseCase: any LoadTodosUseCase { get }
+    var getTodosUseCase: any GetTodosUseCase { get }
+    var observeTodosUseCase: any ObserveTodosUseCase { get }
+    var addTodosUseCase: any AddTodosUseCase { get }
 }
 
 @MainActor

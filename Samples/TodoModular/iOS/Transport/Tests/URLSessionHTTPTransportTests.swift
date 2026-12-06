@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-import TodoData
+import NetworkInfrastructure
 import TodoTransport
 
 /// 네트워크 대신 응답을 돌려주는 `URLProtocol`. 핸들러가 전역이라 이 스위트는 차례로 돈다.

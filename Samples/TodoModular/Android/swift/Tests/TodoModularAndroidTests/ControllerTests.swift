@@ -1,3 +1,4 @@
+import AuthTesting
 import FeatureLoggedInInterface
 import FeatureLoggedOutInterface
 import FeatureTodoDetailInterface
@@ -5,10 +6,9 @@ import FeatureTodoListInterface
 import RIBs
 import RIBsChannel
 import Testing
+import TimeTesting
 import TodoAndroidSupport
 import TodoChannelViews
-import TodoCore
-import TodoCoreTesting
 import TodoModularAndroid
 
 /// 루트 화면의 화면 트리(JSON). 채널 화면은 싣지 않고 데모 이벤트만 싣는다.
@@ -111,12 +111,12 @@ private typealias TodoListChannel = ChannelScreen<TodoListViewState, TodoListVie
 
 @MainActor
 struct TodoAppControllerTests {
-    private let auth = FakeAuthService()
+    private let auth = FakeAuthRemoteDataSource()
     private let recorder = RecordingChannel()
     private let controller: TodoAppController
 
     init() {
-        controller = TodoAppController(authService: auth, clock: ManualClock(), features: recorder.screenMakers, sink: { _ in })
+        controller = TodoAppController(authRemoteDataSource: auth, clock: ManualClock(), features: recorder.screenMakers, sink: { _ in })
     }
 
     private func logIn() async {
@@ -189,7 +189,7 @@ struct TodoAppControllerTests {
         let saved = try #require(controller.saveState())
         controller.stop()
         let restoredRecorder = RecordingChannel()
-        let restored = TodoAppController(authService: FakeAuthService(), clock: ManualClock(), features: restoredRecorder.screenMakers, sink: { _ in })
+        let restored = TodoAppController(authRemoteDataSource: FakeAuthRemoteDataSource(), clock: ManualClock(), features: restoredRecorder.screenMakers, sink: { _ in })
 
         // when
         let didRestore = restored.start(savedState: saved)
@@ -210,7 +210,7 @@ struct FeatureDemoControllerTests {
     private let recorder = RecordingChannel()
 
     private func makeDemo(_ feature: DemoFeature) -> FeatureDemoController {
-        FeatureDemoController(feature: feature, authService: FakeAuthService(), clock: ManualClock(), features: recorder.screenMakers, sink: { _ in })
+        FeatureDemoController(feature: feature, authRemoteDataSource: FakeAuthRemoteDataSource(), clock: ManualClock(), features: recorder.screenMakers, sink: { _ in })
     }
 
     @Test(arguments: [

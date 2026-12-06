@@ -1,6 +1,7 @@
+import AuthDomain
 import FeatureLoggedOutInterface
+import PresentationCommon
 import RIBs
-import TodoCore
 
 public final class LoggedOutBuilder: Builder<any LoggedOutDependency>, LoggedOutBuildable {
     private let viewFactory: any LoggedOutViewFactory
@@ -12,7 +13,7 @@ public final class LoggedOutBuilder: Builder<any LoggedOutDependency>, LoggedOut
 
     public func build(listener: any LoggedOutListener) -> any ViewableRouting {
         let view = viewFactory.makeLoggedOutView()
-        let interactor = LoggedOutInteractor(presenter: view, authService: dependency.authService, listener: listener)
+        let interactor = LoggedOutInteractor(presenter: view, signIn: dependency.signInUseCase, listener: listener)
         return LoggedOutRouter(interactor: interactor, viewController: view)
     }
 }
@@ -21,13 +22,13 @@ public final class LoggedOutBuilder: Builder<any LoggedOutDependency>, LoggedOut
 final class LoggedOutInteractor: PresentableInteractor<any LoggedOutViewContract> {
     static let emptyNameError = "이름을 입력하세요"
 
-    private let authService: any AuthService
+    private let signIn: any SignInUseCase
     private weak var listener: (any LoggedOutListener)?
     private var isLoggingIn = false
     private var viewState = LoggedOutViewState()
 
-    init(presenter: any LoggedOutViewContract, authService: any AuthService, listener: any LoggedOutListener) {
-        self.authService = authService
+    init(presenter: any LoggedOutViewContract, signIn: any SignInUseCase, listener: any LoggedOutListener) {
+        self.signIn = signIn
         self.listener = listener
         super.init(presenter: presenter)
     }
@@ -74,7 +75,7 @@ final class LoggedOutInteractor: PresentableInteractor<any LoggedOutViewContract
             update(LoggedOutViewState(isLoading: true))
             let result: AuthResult
             do {
-                result = try await authService.signIn(userName: userName)
+                result = try await signIn.execute(userName: userName)
             } catch {
                 return  // 비활성화로 취소됐다. 뷰는 이미 떨어졌다.
             }

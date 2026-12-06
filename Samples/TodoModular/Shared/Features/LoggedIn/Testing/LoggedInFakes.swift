@@ -1,9 +1,11 @@
+import AuthDomain
+import AuthTesting
 import FeatureLoggedInInterface
 import FeatureTodoDetailInterface
 import FeatureTodoListInterface
 import RIBs
-import TodoCore
-import TodoCoreTesting
+import TodoDomain
+import TodoTesting
 
 @MainActor
 public final class FakeLoggedInView: LoggedInViewContract {
@@ -66,26 +68,32 @@ public final class FakeLoggedInListener: LoggedInListener {
     public func didRequestLogout() { logoutRequests += 1 }
 }
 
-/// 자식 Builder를 테스트가 넣은 것으로 돌려주는 Dependency. 자식이 받은 Dependency도 기록한다.
+/// 자식 Builder와 저장소를 테스트가 넣은 것으로 돌려주는 Dependency. 자식이 받은 Dependency와 저장소를 만든 횟수도 기록한다.
 @MainActor
 public final class FakeLoggedInDependency: LoggedInDependency {
-    public let clock: any TodoClock
-    public let todoRepository: any TodoRepository
+    public let observeSessionTimeUseCase: any ObserveSessionTimeUseCase
+    public let todoRepository: FakeTodoRepository
+    public private(set) var todoRepositoryMakes = 0
     private let listBuilder: any TodoListBuildable
     private let detailBuilder: any TodoDetailBuildable
     public private(set) var listDependencies: [any TodoListDependency] = []
     public private(set) var detailDependencies: [any TodoDetailDependency] = []
 
     public init(
-        clock: any TodoClock,
+        observeSessionTimeUseCase: any ObserveSessionTimeUseCase = FakeObserveSessionTimeUseCase(),
         listBuilder: any TodoListBuildable,
         detailBuilder: any TodoDetailBuildable,
-        todoRepository: any TodoRepository = FakeTodoRepository()
+        todoRepository: FakeTodoRepository = FakeTodoRepository()
     ) {
-        self.clock = clock
+        self.observeSessionTimeUseCase = observeSessionTimeUseCase
         self.todoRepository = todoRepository
         self.listBuilder = listBuilder
         self.detailBuilder = detailBuilder
+    }
+
+    public func makeTodoRepository() -> any TodoRepository {
+        todoRepositoryMakes += 1
+        return todoRepository
     }
 
     public func makeTodoListBuilder(dependency: any TodoListDependency) -> any TodoListBuildable {

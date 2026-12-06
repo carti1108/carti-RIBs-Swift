@@ -1,5 +1,5 @@
+import AuthDomain
 import RIBs
-import TodoCore
 
 /// 화면에 그릴 값 전체. 플랫폼은 이 값만 보고 그린다(ADR-0025).
 public struct LoggedOutViewState: Equatable, Sendable {
@@ -28,7 +28,7 @@ public protocol LoggedOutViewFactory: AnyObject {
 
 @MainActor
 public protocol LoggedOutDependency: Dependency {
-    var authService: any AuthService { get }
+    var signInUseCase: any SignInUseCase { get }
 }
 
 /// 자식 → 부모: 로그인 성공. 라우팅은 부모가 정한다.

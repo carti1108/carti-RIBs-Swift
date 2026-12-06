@@ -1,3 +1,4 @@
+import AuthTesting
 import FeatureLoggedInInterface
 import FeatureLoggedInTesting
 import FeatureLoggedOutInterface
@@ -9,10 +10,12 @@ import FeatureTodoListTesting
 import RIBs
 import Testing
 import TodoAppRoot
-import TodoCore
-import TodoCoreTesting
-import TodoData
+import NetworkInfrastructure
+import TimeTesting
+import TodoDomain
+import TodoInfrastructure
 import TodoShellTesting
+import TodoTesting
 
 @MainActor
 final class FakeRootView: RootViewControllable {
@@ -50,12 +53,12 @@ final class FakeHost: ViewHost {
 final class TodoAppTests {
     private let factory = FakeAppViewFactory()
     private let host = FakeHost()
-    private let auth = FakeAuthService()
+    private let auth = FakeAuthRemoteDataSource()
     private let clock = ManualClock()
     private let app: TodoApp<FakeAppViewFactory>
 
     init() {
-        app = TodoApp(viewFactory: factory, authService: auth, clock: clock)
+        app = TodoApp(viewFactory: factory, authRemoteDataSource: auth, clock: clock)
     }
 
     isolated deinit {
@@ -72,16 +75,16 @@ final class TodoAppTests {
         await runCurrent()
     }
 
-    /// 셸 기능 기록기로 나간 요청을 확인하고 응답을 넣는다(ADR-0044). 피처 테스트는 TodoData를 모르므로 앱 루트에서 보인다.
+    /// 셸 기능 기록기로 나간 요청을 확인하고 응답을 넣는다(ADR-0044). 화면 테스트는 Data·Infrastructure를 모르므로 앱 루트에서 보인다.
     @Test func 로그인해목록요청이나갔을때_응답을넣으면_받은할일을보여주는지() async throws {
         // given
         let transport = HTTPTransportRecorder()
         let remoteFactory = FakeAppViewFactory()
-        let remoteAuth = FakeAuthService()
+        let remoteAuth = FakeAuthRemoteDataSource()
         let remote = TodoApp(
             viewFactory: remoteFactory,
-            authService: remoteAuth,
-            todoRepository: RemoteTodoRepository(client: TodoAPIClient(transport: transport)),
+            authRemoteDataSource: remoteAuth,
+            todoRemoteDataSource: TodoRemoteDataSourceImpl(transport: transport),
             clock: ManualClock()
         )
         defer { remote.stop() }
@@ -99,7 +102,7 @@ final class TodoAppTests {
         await runCurrent()
 
         // then
-        #expect(remoteFactory.todoList.views.last?.state?.todos == [Todo(id: 5, title: "장보기", isDone: true)])
+        #expect(remoteFactory.todoList.views.last?.state?.todos == [TodoRowViewState(id: 5, title: "장보기", isDone: true)])
         #expect(transport.pendingCalls.isEmpty)
     }
 
@@ -110,14 +113,16 @@ final class TodoAppTests {
         #expect(factory.root.screen === loggedOut)
     }
 
-    @Test func loginShowsLoggedInWithList() async throws {
+    @Test func 시작했을때_로그인하면_샘플서버의목록을보여주는지() async throws {
+        // given / when
         try await startLoggedIn()
 
+        // then
         let loggedIn = try #require(factory.loggedIn.views.last)
         #expect(factory.root.screen === loggedIn)
         #expect(loggedIn.state?.userName == "carti")
         #expect(loggedIn.screen === factory.todoList.views.last)
-        #expect(factory.todoList.views.last?.state?.todos == TodoStore.sampleTodos)
+        #expect(factory.todoList.views.last?.state?.todos == Todo.samples.map { TodoRowViewState(id: $0.id, title: $0.title, isDone: $0.isDone) })
     }
 
     @Test func detailToggleReachesListAndBackPopsDetail() async throws {
@@ -156,7 +161,7 @@ final class TodoAppTests {
         app.stop()
 
         let restoredFactory = FakeAppViewFactory()
-        let restored = TodoApp(viewFactory: restoredFactory, authService: FakeAuthService(), clock: ManualClock())
+        let restored = TodoApp(viewFactory: restoredFactory, authRemoteDataSource: FakeAuthRemoteDataSource(), clock: ManualClock())
         try restored.start(host: FakeHost(), savedState: saved)
         await runCurrent()
 
@@ -168,29 +173,36 @@ final class TodoAppTests {
         restored.stop()
     }
 
-    /// 목록을 불러오는 중에 다시 저장해도 복원하려던 상세와 완료 표시를 잃지 않는다(ADR-0032).
-    @Test func savedStateSurvivesSavingAgainBeforeTodosLoad() async throws {
+    /// 목록을 불러오는 중에 다시 저장해도 복원하려던 상세와 완료 표시를 잃지 않는다(ADR-0016, ADR-0049).
+    @Test func 목록을불러오는중일때_다시저장하면_열려던상세와완료표시를잃지않는지() async throws {
+        // given
         try await startLoggedIn()
         factory.todoList.views.last?.onAction?(.todoTapped(id: 3))
         factory.todoDetail.views.last?.onAction?(.toggleDoneTapped)
         let saved = app.saveState()
         app.stop()
 
-        let repository = FakeTodoRepository()
+        let remote = FakeTodoRemoteDataSource()
         let restoredFactory = FakeAppViewFactory()
         let restored = TodoApp(
-            viewFactory: restoredFactory, authService: FakeAuthService(), todoRepository: repository, clock: ManualClock()
+            viewFactory: restoredFactory, authRemoteDataSource: FakeAuthRemoteDataSource(), todoRemoteDataSource: remote, clock: ManualClock()
         )
+
+        // when
         try restored.start(host: FakeHost(), savedState: saved)
         await runCurrent()
+
+        // then
         #expect(restoredFactory.todoList.views.last?.state?.isLoading == true)
         #expect(restoredFactory.todoDetail.views.isEmpty)
         // 상세 Router는 아직 없지만 열려던 id와 완료 표시는 그대로 저장된다.
         #expect(restored.saveState().contains(#""doneIds":[3],"openDetailId":3"#))
 
-        repository.respond(.success(TodoStore.sampleTodos))
+        // when
+        remote.respond(todos: Todo.samples)
         await runCurrent()
 
+        // then
         #expect(restoredFactory.loggedIn.views.last?.screen === restoredFactory.todoDetail.views.last)
         #expect(restoredFactory.todoDetail.views.last?.state?.title == "운동하기")
         #expect(restoredFactory.todoDetail.views.last?.state?.isDone == true)

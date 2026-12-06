@@ -1,18 +1,20 @@
+import AuthTesting
 import FeatureLoggedInInterface
 import FeatureLoggedInTesting
 import FeatureTodoDetailTesting
 import FeatureTodoListTesting
+import PresentationCommonTesting
 import RIBs
 import Testing
-import TodoCore
-import TodoCoreTesting
+import TimeTesting
+import TodoDomain
 
 @testable import FeatureLoggedIn
 
 /// LoggedIn 피처 단독 테스트. 자식(TodoList, TodoDetail)은 Testing 모듈의 가짜 Buildable이다.
 @MainActor
 final class LoggedInTests {
-    private let clock = ManualClock()
+    private let sessionTime = FakeObserveSessionTimeUseCase()
     private let listBuilder = FakeTodoListBuildable()
     private let detailBuilder = FakeTodoDetailBuildable()
     private let views = FakeLoggedInViewFactory()
@@ -22,7 +24,7 @@ final class LoggedInTests {
     private let router: any LoggedInRouting
 
     init() async {
-        dependency = FakeLoggedInDependency(clock: clock, listBuilder: listBuilder, detailBuilder: detailBuilder)
+        dependency = FakeLoggedInDependency(observeSessionTimeUseCase: sessionTime, listBuilder: listBuilder, detailBuilder: detailBuilder)
         let builder = LoggedInBuilder(dependency: dependency, viewFactory: views)
         router = builder.build(listener: listener, userName: "carti")
         parent.attach(router)
@@ -40,11 +42,17 @@ final class LoggedInTests {
         #expect(view.screen === listBuilder.views.last)
     }
 
-    @Test func childrenShareOneStore() throws {
+    @Test func 붙었을때_상세에서완료를바꾸면_목록의UseCase가같은저장소를보는지() throws {
+        // given
         let list = try #require(dependency.listDependencies.first)
         let detail = try #require(dependency.detailDependencies.first)
 
-        #expect(list.todoStore === detail.todoStore)
+        // when
+        _ = detail.toggleTodoUseCase.execute(id: 2)
+
+        // then
+        #expect(list.getTodosUseCase.execute()?.filter(\.isDone).map(\.id) == [2])
+        #expect(dependency.todoRepositoryMakes == 1)
     }
 
     @Test func selectingTodoOpensDetailAndBackClosesIt() throws {
@@ -125,20 +133,31 @@ final class LoggedInTests {
         #expect(listener.logoutRequests == 1)
     }
 
-    /// 타이머의 첫 알림(0초)은 이미 그린 값이라 다시 그리지 않는다.
-    @Test func firstTickDoesNotRenderAgain() {
+    /// 세션 시간의 첫 값(0초)은 이미 그린 값이라 다시 그리지 않는다.
+    @Test func 붙었을때_0초를받으면_다시그리지않는지() async {
+        // given / when
+        sessionTime.send(seconds: 0)
+        await runCurrent()
+
+        // then
         #expect(view.states == [LoggedInViewState(userName: "carti", sessionSeconds: 0)])
     }
 
-    @Test func sessionTimerTicksUntilDetached() async {
+    @Test func 붙어있을때_세션시간을받다가떼면_받기를멈추는지() async {
+        // given
         #expect(view.state == LoggedInViewState(userName: "carti", sessionSeconds: 0))
-
-        await clock.advance(by: .milliseconds(2_500))
+        sessionTime.send(seconds: 2)
+        await runCurrent()
         #expect(view.state?.sessionSeconds == 2)
 
+        // when
         parent.detach(router)
         await runCurrent()
-        await clock.advance(by: .seconds(5))
+        sessionTime.send(seconds: 7)
+        await runCurrent()
+
+        // then
+        #expect(sessionTime.activeStreams == 0)
         #expect(view.state?.sessionSeconds == 2)
         parent.attach(router)  // deinit의 detach와 짝을 맞춘다.
     }

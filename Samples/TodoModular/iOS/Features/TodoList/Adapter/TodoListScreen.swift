@@ -4,7 +4,6 @@ import Observation
 import RIBs
 import RIBsSwiftUI
 import SwiftUI
-import TodoCore
 
 /// 할 일 목록 피처의 어댑터(ADR-0027)를 만든다.
 @MainActor

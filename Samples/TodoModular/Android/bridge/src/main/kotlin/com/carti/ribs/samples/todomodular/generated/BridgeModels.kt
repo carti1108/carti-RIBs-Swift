@@ -4,7 +4,7 @@ package com.carti.ribs.samples.todomodular.generated
 import org.json.JSONArray
 import org.json.JSONObject
 
-data class Todo(
+data class TodoRowViewState(
     val id: Long,
     val title: String,
     val isDone: Boolean
@@ -16,7 +16,7 @@ data class Todo(
     }
 
     companion object {
-        fun fromJson(json: JSONObject): Todo = Todo(
+        fun fromJson(json: JSONObject): TodoRowViewState = TodoRowViewState(
             id = (json.opt("id") as String).toLong(),
             title = (json.opt("title") as String),
             isDone = (json.opt("isDone") as Boolean)
@@ -210,7 +210,7 @@ sealed interface TodoDetailViewAction {
 }
 
 data class TodoListViewState(
-    val todos: List<Todo>,
+    val todos: List<TodoRowViewState>,
     val isLoading: Boolean,
     val errorMessage: String?,
     val notice: String?
@@ -224,7 +224,7 @@ data class TodoListViewState(
 
     companion object {
         fun fromJson(json: JSONObject): TodoListViewState = TodoListViewState(
-            todos = (json.opt("todos") as JSONArray).let { a0 -> List(a0.length()) { i0 -> Todo.fromJson(a0.get(i0) as JSONObject) } },
+            todos = (json.opt("todos") as JSONArray).let { a0 -> List(a0.length()) { i0 -> TodoRowViewState.fromJson(a0.get(i0) as JSONObject) } },
             isLoading = (json.opt("isLoading") as Boolean),
             errorMessage = json.opt("errorMessage").let { v0 -> if (bridgeIsNull(v0)) null else (v0 as String) },
             notice = json.opt("notice").let { v0 -> if (bridgeIsNull(v0)) null else (v0 as String) }

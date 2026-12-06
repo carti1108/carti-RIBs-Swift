@@ -1,12 +1,11 @@
 import FeatureTodoList
+import FeatureTodoListAdapter
 import FeatureTodoListInterface
 import FeatureTodoListTesting
-import FeatureTodoListAdapter
 import Observation
+import PresentationCommonTesting
 import RIBsSwiftUI
 import SwiftUI
-import TodoCore
-import TodoCoreTesting
 
 /// 할 일 목록 피처만 띄운다. 항목을 누르면 부모 대신 받은 선택 이벤트로 그 항목을 토글해 갱신을 보여 준다.
 @main
@@ -41,7 +40,7 @@ final class TodoListExampleHarness: TodoListListener {
 
     func didSelectTodo(id: Int64) {
         lastEvent = "didSelectTodo(id: \(id))"
-        dependency.todoStore.toggle(id)
+        _ = dependency.repository.toggleTodo(id: id)
     }
 
     func didRequireSignIn() { lastEvent = "didRequireSignIn()" }

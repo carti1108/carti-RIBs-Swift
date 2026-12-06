@@ -30,7 +30,9 @@ let package = Package(
             dependencies: [
                 ribs, ribsChannel, javaScriptKit, "TodoWebSupport",
                 .product(name: "JavaScriptEventLoop", package: "JavaScriptKit"),
-                shared("TodoCore"), shared("TodoCoreTesting"), shared("TodoData"), shared("TodoAppRoot"), shared("TodoChannelViews"),
+                shared("AuthDomain"), shared("AuthData"), shared("AuthInfrastructure"), shared("NetworkInfrastructure"),
+                shared("TodoDomain"), shared("TodoInfrastructure"), shared("TodoTesting"), shared("PresentationCommonTesting"),
+                shared("TodoAppRoot"), shared("TodoChannelViews"),
             ] + features.flatMap { name -> [Target.Dependency] in
                 [shared("Feature\(name)Interface"), shared("Feature\(name)"), shared("Feature\(name)Testing")]
             },

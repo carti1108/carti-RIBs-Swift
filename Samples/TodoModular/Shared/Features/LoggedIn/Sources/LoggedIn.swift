@@ -1,13 +1,23 @@
+import AuthDomain
 import FeatureLoggedInInterface
 import FeatureTodoDetailInterface
 import FeatureTodoListInterface
+import PresentationCommon
 import RIBs
-import TodoCore
+import TodoDomain
 
-/// 목록과 상세가 같은 `TodoStore`를 쓰도록 여기서 한 번만 만든다. 비어 있는 채로 시작하고 목록 피처가 채운다(ADR-0032).
+/// 목록과 상세가 같은 저장소를 쓰도록 여기서 한 번만 만든다. 비어 있는 채로 시작하고 목록 피처가 채운다(ADR-0049).
 final class LoggedInComponent: Component<any LoggedInDependency>, TodoListDependency, TodoDetailDependency {
-    var todoStore: TodoStore { shared { TodoStore.unloaded() } }
-    var todoRepository: any TodoRepository { dependency.todoRepository }
+    var todoRepository: any TodoRepository { shared { dependency.makeTodoRepository() } }
+
+    var loadTodosUseCase: any LoadTodosUseCase { LoadTodosUseCaseImpl(repository: todoRepository) }
+    var getTodosUseCase: any GetTodosUseCase { GetTodosUseCaseImpl(repository: todoRepository) }
+    var observeTodosUseCase: any ObserveTodosUseCase { ObserveTodosUseCaseImpl(repository: todoRepository) }
+    var addTodosUseCase: any AddTodosUseCase { AddTodosUseCaseImpl(repository: todoRepository) }
+    var getTodoUseCase: any GetTodoUseCase { GetTodoUseCaseImpl(repository: todoRepository) }
+    var toggleTodoUseCase: any ToggleTodoUseCase { ToggleTodoUseCaseImpl(repository: todoRepository) }
+    var getDoneTodoIDsUseCase: any GetDoneTodoIDsUseCase { GetDoneTodoIDsUseCaseImpl(repository: todoRepository) }
+    var restoreDoneTodosUseCase: any RestoreDoneTodosUseCase { RestoreDoneTodosUseCaseImpl(repository: todoRepository) }
 }
 
 public final class LoggedInBuilder: Builder<any LoggedInDependency>, LoggedInBuildable {
@@ -24,9 +34,12 @@ public final class LoggedInBuilder: Builder<any LoggedInDependency>, LoggedInBui
         let interactor = LoggedInInteractor(
             presenter: view,
             userName: userName,
-            todoStore: component.todoStore,
-            listener: listener,
-            sessionTimer: SessionTimerWorker(clock: dependency.clock)
+            getTodos: component.getTodosUseCase,
+            observeTodos: component.observeTodosUseCase,
+            getDoneTodoIDs: component.getDoneTodoIDsUseCase,
+            restoreDoneTodos: component.restoreDoneTodosUseCase,
+            observeSessionTime: dependency.observeSessionTimeUseCase,
+            listener: listener
         )
         return LoggedInRouter(
             interactor: interactor,
@@ -47,67 +60,75 @@ protocol LoggedInInternalRouting: AnyObject {
 
 /// 목록을 기본 화면으로 두고 상세를 그 위에 보여 준다. 뒤로 가기는 열린 상세를 닫고, 닫을 것이 없으면 false.
 /// 저장 상태: 완료한 할 일과 열려 있던 상세 id.
-final class LoggedInInteractor: PresentableInteractor<any LoggedInViewContract>, TodoListListener, TodoDetailListener, SessionTimerListener
+final class LoggedInInteractor: PresentableInteractor<any LoggedInViewContract>, TodoListListener, TodoDetailListener
 {
     static let doneIDsKey = "doneIds"
     static let openDetailIDKey = "openDetailId"
 
     weak var router: (any LoggedInInternalRouting)?
     private var viewState: LoggedInViewState
-    private let todoStore: TodoStore
+    private let getTodos: any GetTodosUseCase
+    private let observeTodos: any ObserveTodosUseCase
+    private let getDoneTodoIDs: any GetDoneTodoIDsUseCase
+    private let restoreDoneTodos: any RestoreDoneTodosUseCase
+    private let observeSessionTime: any ObserveSessionTimeUseCase
     private weak var listener: (any LoggedInListener)?
-    private let sessionTimer: SessionTimerWorker
     /// 복원할 상세. 목록을 불러온 뒤에야 열 수 있어 그때까지 들고 있는다.
     private var pendingDetailID: Int64?
 
     init(
         presenter: any LoggedInViewContract,
         userName: String,
-        todoStore: TodoStore,
-        listener: any LoggedInListener,
-        sessionTimer: SessionTimerWorker
+        getTodos: any GetTodosUseCase,
+        observeTodos: any ObserveTodosUseCase,
+        getDoneTodoIDs: any GetDoneTodoIDsUseCase,
+        restoreDoneTodos: any RestoreDoneTodosUseCase,
+        observeSessionTime: any ObserveSessionTimeUseCase,
+        listener: any LoggedInListener
     ) {
         self.viewState = LoggedInViewState(userName: userName)
-        self.todoStore = todoStore
+        self.getTodos = getTodos
+        self.observeTodos = observeTodos
+        self.getDoneTodoIDs = getDoneTodoIDs
+        self.restoreDoneTodos = restoreDoneTodos
+        self.observeSessionTime = observeSessionTime
         self.listener = listener
-        self.sessionTimer = sessionTimer
         super.init(presenter: presenter)
-        sessionTimer.listener = self
     }
 
     override func didBecomeActive() {
         presenter.onAction = { [weak self] in self?.handle($0) }
         presenter.render(viewState)
         if let doneIDs = savedInstanceState?[Self.doneIDsKey]?.listValue {
-            todoStore.restoreDone(doneIDs.compactMap(\.intValue))
+            restoreDoneTodos.execute(ids: doneIDs.compactMap(\.intValue))
         }
         router?.routeToList()
         if let openID = savedInstanceState?[Self.openDetailIDKey]?.intValue {
             restoreDetail(todoID: openID)
         }
-        sessionTimer.start(self)
+        observeSessionTimeWhileActive()
     }
 
     override func willResignActive() {
         presenter.onAction = nil
-        sessionTimer.stop()
     }
 
     override func onSaveInstanceState(_ outState: inout [String: RibValue]) {
-        outState[Self.doneIDsKey] = .list(todoStore.doneIDs.map(RibValue.int))
+        outState[Self.doneIDsKey] = .list(getDoneTodoIDs.execute().map(RibValue.int))
         outState[Self.openDetailIDKey] = (router?.openDetailID ?? pendingDetailID).map(RibValue.int) ?? .null
     }
 
     /// 목록이 이미 있으면 바로 열고, 없으면 불러올 때까지 기다렸다 연다. 기다리는 Task는 비활성화되면 취소된다.
     private func restoreDetail(todoID: Int64) {
-        guard !todoStore.isLoaded else {
+        guard getTodos.execute() == nil else {
             router?.routeToDetail(todoID: todoID)
             return
         }
         pendingDetailID = todoID
-        let updates = todoStore.updates
-        startTask { [weak self, todoStore] in
-            for await _ in updates where todoStore.isLoaded {
+        // 저장소는 불러온 뒤에만 보낸다. 첫 값이 오면 목록이 있다.
+        let updates = observeTodos.execute()
+        startTask { [weak self] in
+            for await _ in updates {
                 guard let self, let todoID = self.pendingDetailID else { return }
                 self.pendingDetailID = nil
                 self.router?.routeToDetail(todoID: todoID)
@@ -131,7 +152,17 @@ final class LoggedInInteractor: PresentableInteractor<any LoggedInViewContract>,
         }
     }
 
-    func sessionDidTick(seconds: Int64) {
+    /// 로그인한 동안 세션 시간을 머리말에 그린다. 비활성화되면 Task와 함께 세기도 멈춘다.
+    private func observeSessionTimeWhileActive() {
+        let seconds = observeSessionTime.execute()
+        startTask { [weak self] in
+            for await elapsed in seconds {
+                self?.sessionDidTick(seconds: elapsed)
+            }
+        }
+    }
+
+    private func sessionDidTick(seconds: Int64) {
         guard seconds != viewState.sessionSeconds else { return }
         viewState = LoggedInViewState(userName: viewState.userName, sessionSeconds: seconds)
         presenter.render(viewState)
@@ -190,39 +221,5 @@ final class LoggedInRouter: ViewableRouter<LoggedInInteractor, any LoggedInViewC
         detachChild(child)
         viewController.hide(child.viewControllable)
         detail = nil
-    }
-}
-
-@MainActor
-protocol SessionTimerListener: AnyObject {
-    func sessionDidTick(seconds: Int64)
-}
-
-/// 로그인한 동안 1초마다 세션 시간을 알린다. Interactor가 비활성화되면 함께 멈춘다.
-/// 뷰를 직접 그리지 않는다. 화면 상태는 Interactor 한 곳에서만 만든다.
-final class SessionTimerWorker: Worker {
-    static let tick: Duration = .seconds(1)
-
-    weak var listener: (any SessionTimerListener)?
-    private let clock: any TodoClock
-
-    init(clock: any TodoClock) {
-        self.clock = clock
-        super.init()
-    }
-
-    override func didStart(_ interactorScope: any InteractorScope) {
-        startTask { [weak self, clock] in
-            var seconds: Int64 = 0
-            while true {
-                self?.listener?.sessionDidTick(seconds: seconds)
-                do {
-                    try await clock.sleep(for: Self.tick)
-                } catch {
-                    return
-                }
-                seconds += 1
-            }
-        }
     }
 }

@@ -1,3 +1,6 @@
+import AuthData
+import AuthDomain
+import AuthInfrastructure
 import FeatureLoggedIn
 import FeatureLoggedInInterface
 import FeatureLoggedOut
@@ -6,11 +9,14 @@ import FeatureTodoDetail
 import FeatureTodoDetailInterface
 import FeatureTodoList
 import FeatureTodoListInterface
+import NetworkInfrastructure
 import RIBs
-import TodoCore
+import TimeInfrastructure
 import TodoData
+import TodoDomain
+import TodoInfrastructure
 
-/// 조립 모듈(ADR-0024). 피처 Impl을 아는 곳은 여기 하나다.
+/// 조립 모듈(ADR-0024, ADR-0049). 피처 Impl과 Data·Infrastructure 구현을 아는 곳은 여기 하나다.
 
 /// 루트 뷰 계약. 자식 RIB 화면 하나를 보여 준다. 플랫폼이 구현한다.
 @MainActor
@@ -34,19 +40,20 @@ public protocol TodoAppViewFactory:
 public final class TodoApp<Factory: TodoAppViewFactory> {
     private let router: RootRouter<Factory.RootView>
 
-    /// `todoRepository`를 주지 않으면 샘플 서버(`SampleTodoServer`)에서 가져오는 저장소를 쓴다.
-    /// 실제 앱은 플랫폼의 전송 구현으로 만든 `RemoteTodoRepository`를 넘긴다(ADR-0032).
+    /// `authRemoteDataSource`는 로그인을 처리한다. 샘플 앱은 `DelayedAuthRemoteDataSource`를 넘긴다.
+    /// `todoRemoteDataSource`를 주지 않으면 샘플 서버(`SampleTodoServer`)에서 가져온다.
+    /// 실제 앱은 플랫폼의 전송 구현으로 만든 `TodoRemoteDataSourceImpl`을 넘긴다(ADR-0033, ADR-0049).
     public init(
         viewFactory: Factory,
-        authService: any AuthService,
-        todoRepository: (any TodoRepository)? = nil,
-        clock: any TodoClock = TaskSleepClock()
+        authRemoteDataSource: any AuthRemoteDataSource,
+        todoRemoteDataSource: (any TodoRemoteDataSource)? = nil,
+        clock: any SleepClock = TaskSleepClock()
     ) {
         let component = RootComponent(
             viewFactory: viewFactory,
-            authService: authService,
-            todoRepository: todoRepository ?? RemoteTodoRepository(client: TodoAPIClient(transport: SampleTodoServer())),
-            clock: clock
+            authRepository: AuthRepositoryImpl(remote: authRemoteDataSource),
+            todoRemoteDataSource: todoRemoteDataSource ?? TodoRemoteDataSourceImpl(transport: SampleTodoServer()),
+            sessionClock: SessionClockImpl(clock: clock)
         )
         router = RootRouter(
             interactor: RootInteractor(),
@@ -74,22 +81,31 @@ public final class TodoApp<Factory: TodoAppViewFactory> {
 
 /// 피처 Dependency를 모두 채우고, 자식 Builder를 실제 Impl로 만들어 준다.
 final class RootComponent: EmptyComponent, LoggedOutDependency, LoggedInDependency {
-    let authService: any AuthService
-    let todoRepository: any TodoRepository
-    let clock: any TodoClock
+    private let authRepository: any AuthRepository
+    private let sessionClock: any SessionClock
+    private let todoRemoteDataSource: any TodoRemoteDataSource
     private let viewFactory: any TodoListViewFactory & TodoDetailViewFactory
 
     init(
         viewFactory: any TodoListViewFactory & TodoDetailViewFactory,
-        authService: any AuthService,
-        todoRepository: any TodoRepository,
-        clock: any TodoClock
+        authRepository: any AuthRepository,
+        todoRemoteDataSource: any TodoRemoteDataSource,
+        sessionClock: any SessionClock
     ) {
         self.viewFactory = viewFactory
-        self.authService = authService
-        self.todoRepository = todoRepository
-        self.clock = clock
+        self.authRepository = authRepository
+        self.todoRemoteDataSource = todoRemoteDataSource
+        self.sessionClock = sessionClock
         super.init()
+    }
+
+    var signInUseCase: any SignInUseCase { SignInUseCaseImpl(repository: authRepository) }
+
+    var observeSessionTimeUseCase: any ObserveSessionTimeUseCase { ObserveSessionTimeUseCaseImpl(clock: sessionClock) }
+
+    /// LoggedIn을 붙일 때마다 새 저장소를 만든다. 로그아웃하면 LoggedIn과 함께 버린다(ADR-0049).
+    func makeTodoRepository() -> any TodoRepository {
+        TodoRepositoryImpl(remote: todoRemoteDataSource)
     }
 
     func makeTodoListBuilder(dependency: any TodoListDependency) -> any TodoListBuildable {

@@ -1,3 +1,6 @@
+import AuthData
+import AuthDomain
+import AuthInfrastructure
 import FeatureLoggedIn
 import FeatureLoggedInInterface
 import FeatureLoggedInTesting
@@ -9,12 +12,13 @@ import FeatureTodoDetailTesting
 import FeatureTodoList
 import FeatureTodoListInterface
 import FeatureTodoListTesting
+import PresentationCommonTesting
 import RIBs
 import RIBsAndroid
+import TimeInfrastructure
 import TodoAndroidSupport
 import TodoChannelViews
-import TodoCore
-import TodoCoreTesting
+import TodoTesting
 
 /// 단독 실행 앱이 띄울 수 있는 피처. Kotlin demo 모듈이 이 문자열로 고른다.
 public enum DemoFeature: String, CaseIterable, Sendable {
@@ -26,8 +30,8 @@ public enum DemoFeature: String, CaseIterable, Sendable {
 @MainActor
 public final class FeatureDemoController: RibController {
     private let feature: DemoFeature
-    public let authService: any AuthService
-    private let clock: any TodoClock
+    private let authRemoteDataSource: any AuthRemoteDataSource
+    private let clock: any SleepClock
     private let stack: RenderStack
     private let features: TodoChannelViewFactory
     private let root: HostRootScreen
@@ -36,13 +40,13 @@ public final class FeatureDemoController: RibController {
 
     public init(
         feature: DemoFeature,
-        authService: any AuthService,
-        clock: any TodoClock = TaskSleepClock(),
+        authRemoteDataSource: any AuthRemoteDataSource,
+        clock: any SleepClock = TaskSleepClock(),
         features: TodoChannelViewFactory,
         sink: @escaping (String) -> Void
     ) {
         self.feature = feature
-        self.authService = authService
+        self.authRemoteDataSource = authRemoteDataSource
         self.clock = clock
         self.features = features
         stack = RenderStack(sink: sink)
@@ -83,11 +87,12 @@ public final class FeatureDemoController: RibController {
             return LoggedOutBuilder(dependency: self, viewFactory: features)
                 .build(listener: self)
         case .loggedIn:
-            let todoStore = TodoStore()
+            let repository = FakeTodoRepository()
             let dependency = FakeLoggedInDependency(
-                clock: clock,
-                listBuilder: TodoListBuilder(dependency: FakeTodoListDependency(todoStore: todoStore), viewFactory: features),
-                detailBuilder: TodoDetailBuilder(dependency: FakeTodoDetailDependency(todoStore: todoStore), viewFactory: features)
+                observeSessionTimeUseCase: ObserveSessionTimeUseCaseImpl(clock: SessionClockImpl(clock: clock)),
+                listBuilder: TodoListBuilder(dependency: FakeTodoListDependency(repository: repository), viewFactory: features),
+                detailBuilder: TodoDetailBuilder(dependency: FakeTodoDetailDependency(repository: repository), viewFactory: features),
+                todoRepository: repository
             )
             return LoggedInBuilder(dependency: dependency, viewFactory: features)
                 .build(listener: self, userName: "demo")
@@ -96,7 +101,7 @@ public final class FeatureDemoController: RibController {
                 .build(listener: self)
         case .todoDetail:
             let dependency = FakeTodoDetailDependency()
-            guard let firstID = dependency.todoStore.todos.first?.id,
+            guard let firstID = dependency.repository.todos?.first?.id,
                   let child = TodoDetailBuilder(dependency: dependency, viewFactory: features)
                       .build(listener: self, todoID: firstID)
             else { preconditionFailure("sample store should contain at least one todo") }
@@ -107,7 +112,11 @@ public final class FeatureDemoController: RibController {
     private lazy var todoListDependency = FakeTodoListDependency()
 }
 
-extension FeatureDemoController: LoggedOutDependency {}
+extension FeatureDemoController: LoggedOutDependency {
+    public var signInUseCase: any SignInUseCase {
+        SignInUseCaseImpl(repository: AuthRepositoryImpl(remote: authRemoteDataSource))
+    }
+}
 
 extension FeatureDemoController: LoggedOutListener, LoggedInListener, TodoListListener, TodoDetailListener {
     public func didLogin(userName: String) { root.showEvent("didLogin(userName: \(userName))") }
@@ -116,7 +125,7 @@ extension FeatureDemoController: LoggedOutListener, LoggedInListener, TodoListLi
     /// 선택한 항목을 토글해 목록 갱신까지 보여 준다.
     public func didSelectTodo(id: Int64) {
         root.showEvent("didSelectTodo(id: \(id))")
-        todoListDependency.todoStore.toggle(id)
+        _ = todoListDependency.repository.toggleTodo(id: id)
     }
 
     public func didRequireSignIn() { root.showEvent("didRequireSignIn()") }

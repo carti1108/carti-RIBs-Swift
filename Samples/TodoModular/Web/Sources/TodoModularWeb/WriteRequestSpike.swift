@@ -1,5 +1,6 @@
 import JavaScriptKit
-import TodoData
+import NetworkInfrastructure
+import TodoInfrastructure
 
 /// 쓰기 요청 스파이크(#31). 다른 출처의 API에 인증 헤더를 붙여 `POST /todos`를 보내고, 공유 코드가 분류한 결과를 `#result`에 쓴다.
 /// 화면과 피처는 거치지 않는다. E2E가 결과 문자열로 성공·401·409·5xx·CORS 거부를 확인한다.

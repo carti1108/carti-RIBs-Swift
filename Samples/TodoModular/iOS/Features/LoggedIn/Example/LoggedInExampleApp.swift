@@ -1,15 +1,16 @@
+import AuthDomain
+import AuthInfrastructure
 import FeatureLoggedIn
+import FeatureLoggedInAdapter
 import FeatureLoggedInInterface
 import FeatureLoggedInTesting
-import FeatureLoggedInAdapter
 import FeatureTodoDetailInterface
 import FeatureTodoListInterface
 import Observation
+import PresentationCommonTesting
 import RIBs
 import RIBsSwiftUI
 import SwiftUI
-import TodoCore
-import TodoCoreTesting
 
 /// 로그인 피처만 띄운다. 자식(목록·상세) Impl 없이, 자식 자리에는 자리표시 화면을 붙인다.
 /// 자리표시 목록의 버튼으로 선택 이벤트를 보내 상세 라우팅과 뒤로 가기를 확인한다.
@@ -37,7 +38,7 @@ final class LoggedInExampleHarness: LoggedInListener {
     func start() {
         guard slot.current == nil else { return }
         let dependency = FakeLoggedInDependency(
-            clock: TaskSleepClock(),
+            observeSessionTimeUseCase: ObserveSessionTimeUseCaseImpl(clock: SessionClockImpl()),
             listBuilder: PlaceholderTodoListBuilder(),
             detailBuilder: PlaceholderTodoDetailBuilder()
         )
