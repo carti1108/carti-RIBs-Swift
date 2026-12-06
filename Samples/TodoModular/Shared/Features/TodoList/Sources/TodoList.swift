@@ -1,6 +1,6 @@
 import FeatureTodoListInterface
+import PresentationCommon
 import RIBs
-import TodoCore
 import TodoDomain
 
 public final class TodoListBuilder: Builder<any TodoListDependency>, TodoListBuildable {

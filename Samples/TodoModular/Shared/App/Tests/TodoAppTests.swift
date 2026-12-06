@@ -12,7 +12,6 @@ import Testing
 import TodoAppRoot
 import NetworkInfrastructure
 import TimeTesting
-import TodoCoreTesting
 import TodoDomain
 import TodoInfrastructure
 import TodoShellTesting

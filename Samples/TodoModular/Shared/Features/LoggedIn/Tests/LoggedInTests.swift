@@ -3,9 +3,10 @@ import FeatureLoggedInInterface
 import FeatureLoggedInTesting
 import FeatureTodoDetailTesting
 import FeatureTodoListTesting
+import PresentationCommonTesting
 import RIBs
 import Testing
-import TodoCoreTesting
+import TimeTesting
 import TodoDomain
 
 @testable import FeatureLoggedIn

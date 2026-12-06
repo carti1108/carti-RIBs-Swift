@@ -3,12 +3,6 @@ import AuthInfrastructure
 import Testing
 import TimeTesting
 
-/// 메인 액터에 쌓인 Task가 다음 대기 지점까지 돌도록 양보한다.
-@MainActor
-private func settle() async {
-    for _ in 0..<50 { await Task.yield() }
-}
-
 @MainActor
 struct DelayedAuthRemoteDataSourceTests {
     @Test func 지연을정했을때_로그인하면_지연뒤에실패이름만실패하는지() async throws {
@@ -20,7 +14,7 @@ struct DelayedAuthRemoteDataSourceTests {
             results.append(try await dataSource.signIn(userName: "carti"))
             results.append(try await dataSource.signIn(userName: DelayedAuthRemoteDataSource.failingName))
         }
-        await settle()
+        await runCurrent()
         #expect(results.isEmpty)
 
         // when
@@ -43,7 +37,7 @@ struct SessionClockImplTests {
             try? await sessionClock.sleep(for: .seconds(1))
             woke = true
         }
-        await settle()
+        await runCurrent()
         await clock.advance(by: .milliseconds(500))
         #expect(!woke)
 

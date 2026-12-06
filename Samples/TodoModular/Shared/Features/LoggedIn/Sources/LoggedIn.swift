@@ -2,8 +2,8 @@ import AuthDomain
 import FeatureLoggedInInterface
 import FeatureTodoDetailInterface
 import FeatureTodoListInterface
+import PresentationCommon
 import RIBs
-import TodoCore
 import TodoDomain
 
 /// 목록과 상세가 같은 저장소를 쓰도록 여기서 한 번만 만든다. 비어 있는 채로 시작하고 목록 피처가 채운다(ADR-0048).

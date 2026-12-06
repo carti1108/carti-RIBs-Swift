@@ -40,13 +40,10 @@ public final class ManualClock: SleepClock {
         {
             now = sleeper.deadline
             wake(id)
-            for _ in 0..<Self.yieldsPerWake { await Task.yield() }
+            await runCurrent()
         }
         now = target
     }
-
-    /// 깨운 Task가 다음 대기 지점까지 도는 데 충분한 양보 횟수(`runCurrent`와 같은 값).
-    private static let yieldsPerWake = 50
 
     private func wake(_ id: UInt64) {
         sleepers.removeValue(forKey: id)?.continuation.resume()

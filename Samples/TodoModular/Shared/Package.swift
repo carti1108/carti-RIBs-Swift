@@ -16,14 +16,13 @@ func feature(_ name: String, interfaces: [String] = [], areas: [String]) -> [Tar
     let interface = "Feature\(name)Interface"
     let otherInterfaces = interfaces.map { Target.Dependency.target(name: "Feature\($0)Interface") }
     let otherTestings = interfaces.map { Target.Dependency.target(name: "Feature\($0)Testing") }
-    // shortcut: TodoCore는 Interactor.startTask만 남았다. PresentationCommon으로 옮길 때 뺀다.
-    let domains: [Target.Dependency] = ["TodoCore"] + areas.map { .target(name: "\($0)Domain") }
-    let testings: [Target.Dependency] = ["TodoCoreTesting"] + areas.map { .target(name: "\($0)Testing") }
+    let domains: [Target.Dependency] = areas.map { .target(name: "\($0)Domain") }
+    let testings: [Target.Dependency] = ["PresentationCommonTesting", "TimeTesting"] + areas.map { .target(name: "\($0)Testing") }
     return [
         .target(name: interface, dependencies: [ribs] + domains + otherInterfaces, path: "\(path)/Interface"),
         .target(
             name: "Feature\(name)",
-            dependencies: [ribs, .target(name: interface)] + domains + otherInterfaces,
+            dependencies: [ribs, "PresentationCommon", .target(name: interface)] + domains + otherInterfaces,
             path: "\(path)/Sources"
         ),
         .target(
@@ -53,7 +52,7 @@ let libraryNames = [
     "NetworkInfrastructure", "TimeInfrastructure", "TimeTesting",
     "AuthDomain", "AuthData", "AuthInfrastructure", "AuthTesting",
     "TodoDomain", "TodoData", "TodoInfrastructure", "TodoTesting",
-    "TodoCore", "TodoCoreTesting", "TodoShellTesting", "TodoAppRoot",
+    "PresentationCommon", "PresentationCommonTesting", "TodoShellTesting", "TodoAppRoot",
 ]
     + features.flatMap { ["Feature\($0)Interface", "Feature\($0)", "Feature\($0)Testing"] }
 
@@ -73,7 +72,7 @@ let package = Package(
         ),
         .testTarget(
             name: "NetworkInfrastructureTests",
-            dependencies: ["NetworkInfrastructure", "TodoCoreTesting", "TodoShellTesting"],
+            dependencies: ["NetworkInfrastructure", "TimeTesting", "TodoShellTesting"],
             path: "Core/Infrastructure/Network/Tests"
         ),
         .target(name: "TimeInfrastructure", path: "Core/Infrastructure/Time/Sources"),
@@ -99,7 +98,7 @@ let package = Package(
         .target(name: "TodoData", dependencies: ["TodoDomain"], path: "Core/Data/Todo/Sources"),
         .testTarget(
             name: "TodoDataTests",
-            dependencies: ["TodoData", "TodoDomain", "TodoTesting", "TodoCoreTesting"],
+            dependencies: ["TodoData", "TodoDomain", "TodoTesting", "TimeTesting"],
             path: "Core/Data/Todo/Tests"
         ),
         .target(
@@ -111,24 +110,20 @@ let package = Package(
             name: "TodoInfrastructureTests",
             dependencies: [
                 "TodoInfrastructure", "TodoData", "TodoDomain", "NetworkInfrastructure",
-                "TodoTesting", "TodoCoreTesting", "TodoShellTesting",
+                "TodoTesting", "TimeTesting", "TodoShellTesting",
             ],
             path: "Core/Infrastructure/Todo/Tests"
         ),
         .target(name: "TodoTesting", dependencies: ["TodoDomain", "TodoData"], path: "Core/Testing/Todo"),
-        .target(name: "TodoCore", dependencies: [ribs], path: "Core/Sources"),
-        .target(
-            name: "TodoCoreTesting",
-            dependencies: [ribs, "TodoCore"],
-            path: "Core/Testing",
-            exclude: ["Auth", "Time", "Todo"]
-        ),
+        // 화면 피처가 함께 쓰는 표현 계층 도구(ADR-0048). 두 번째 화면이 필요로 할 때 만든다.
+        .target(name: "PresentationCommon", dependencies: [ribs], path: "Features/Common/Sources"),
+        .target(name: "PresentationCommonTesting", dependencies: [ribs], path: "Features/Common/Testing"),
         // bridge-gen --swift-testing-out이 만든 셸 기능 기록기(ADR-0044). 생성 파일이 계약 파일의 import를 그대로 가져와 피처 Interface도 잇는다.
         .target(
             name: "TodoShellTesting",
             dependencies: ["AuthDomain", "TodoDomain", "NetworkInfrastructure", .product(name: "RIBsChannel", package: "RIBs")]
                 + features.map { Target.Dependency.target(name: "Feature\($0)Interface") },
-            path: "Data/Testing"
+            path: "Core/Testing/Shell"
         ),
         // 채널 render 비용 측정(docs/building.md). 코덱은 bridge-gen 생성물을 Bench/Generated에 둔다(CI가 --check).
         .executableTarget(
@@ -150,7 +145,7 @@ let package = Package(
         .testTarget(
             name: "TodoAppRootTests",
             dependencies: [
-                ribs, "AuthTesting", "TimeTesting", "TodoCoreTesting", "TodoDomain", "TodoInfrastructure", "TodoTesting",
+                ribs, "AuthTesting", "TimeTesting", "TodoDomain", "TodoInfrastructure", "TodoTesting",
                 "NetworkInfrastructure", "TodoShellTesting", "TodoAppRoot",
             ] + features.flatMap {
                 [Target.Dependency.target(name: "Feature\($0)Interface"), .target(name: "Feature\($0)Testing")]

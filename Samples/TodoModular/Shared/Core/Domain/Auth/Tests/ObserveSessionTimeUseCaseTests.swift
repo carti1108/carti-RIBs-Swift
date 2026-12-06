@@ -12,12 +12,6 @@ private final class ManualSessionClock: SessionClock {
     }
 }
 
-/// 메인 액터에 쌓인 Task가 다음 대기 지점까지 돌도록 양보한다.
-@MainActor
-private func settle() async {
-    for _ in 0..<50 { await Task.yield() }
-}
-
 @MainActor
 struct ObserveSessionTimeUseCaseTests {
     private let sessionClock = ManualSessionClock()
@@ -32,7 +26,7 @@ struct ObserveSessionTimeUseCaseTests {
                 if seconds == 2 { return }
             }
         }
-        await settle()
+        await runCurrent()
         #expect(received == [0])
 
         // when
@@ -50,7 +44,7 @@ struct ObserveSessionTimeUseCaseTests {
         let task = Task {
             for await seconds in useCase.execute() { received.append(seconds) }
         }
-        await settle()
+        await runCurrent()
         await sessionClock.clock.advance(by: .seconds(1))
 
         // when
