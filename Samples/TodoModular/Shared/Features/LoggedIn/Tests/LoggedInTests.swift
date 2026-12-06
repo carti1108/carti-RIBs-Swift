@@ -6,6 +6,7 @@ import RIBs
 import Testing
 import TodoCore
 import TodoCoreTesting
+import TodoDomain
 
 @testable import FeatureLoggedIn
 
@@ -40,11 +41,17 @@ final class LoggedInTests {
         #expect(view.screen === listBuilder.views.last)
     }
 
-    @Test func childrenShareOneStore() throws {
+    @Test func 붙었을때_상세에서완료를바꾸면_목록의UseCase가같은저장소를보는지() throws {
+        // given
         let list = try #require(dependency.listDependencies.first)
         let detail = try #require(dependency.detailDependencies.first)
 
-        #expect(list.todoStore === detail.todoStore)
+        // when
+        _ = detail.toggleTodoUseCase.execute(id: 2)
+
+        // then
+        #expect(list.getTodosUseCase.execute()?.filter(\.isDone).map(\.id) == [2])
+        #expect(dependency.todoRepositoryMakes == 1)
     }
 
     @Test func selectingTodoOpensDetailAndBackClosesIt() throws {

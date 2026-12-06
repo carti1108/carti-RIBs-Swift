@@ -1,6 +1,6 @@
 import FeatureTodoDetailInterface
 import RIBs
-import TodoCore
+import TodoDomain
 
 public final class TodoDetailBuilder: Builder<any TodoDetailDependency>, TodoDetailBuildable {
     private let viewFactory: any TodoDetailViewFactory
@@ -11,10 +11,14 @@ public final class TodoDetailBuilder: Builder<any TodoDetailDependency>, TodoDet
     }
 
     public func build(listener: any TodoDetailListener, todoID: Int64) -> (any TodoDetailRouting)? {
-        guard dependency.todoStore.find(todoID) != nil else { return nil }
+        guard dependency.getTodoUseCase.execute(id: todoID) != nil else { return nil }
         let view = viewFactory.makeTodoDetailView()
         let interactor = TodoDetailInteractor(
-            presenter: view, todoID: todoID, todoStore: dependency.todoStore, listener: listener
+            presenter: view,
+            todoID: todoID,
+            getTodo: dependency.getTodoUseCase,
+            toggleTodo: dependency.toggleTodoUseCase,
+            listener: listener
         )
         return TodoDetailRouter(interactor: interactor, viewController: view, todoID: todoID)
     }
@@ -23,12 +27,20 @@ public final class TodoDetailBuilder: Builder<any TodoDetailDependency>, TodoDet
 /// 완료 표시를 바꾸면 저장소를 거쳐 목록에도 반영된다.
 final class TodoDetailInteractor: PresentableInteractor<any TodoDetailPresentable>, TodoDetailPresentableListener {
     private let todoID: Int64
-    private let todoStore: TodoStore
+    private let getTodo: any GetTodoUseCase
+    private let toggleTodo: any ToggleTodoUseCase
     private weak var listener: (any TodoDetailListener)?
 
-    init(presenter: any TodoDetailPresentable, todoID: Int64, todoStore: TodoStore, listener: any TodoDetailListener) {
+    init(
+        presenter: any TodoDetailPresentable,
+        todoID: Int64,
+        getTodo: any GetTodoUseCase,
+        toggleTodo: any ToggleTodoUseCase,
+        listener: any TodoDetailListener
+    ) {
         self.todoID = todoID
-        self.todoStore = todoStore
+        self.getTodo = getTodo
+        self.toggleTodo = toggleTodo
         self.listener = listener
         super.init(presenter: presenter)
     }
@@ -45,7 +57,7 @@ final class TodoDetailInteractor: PresentableInteractor<any TodoDetailPresentabl
     func handle(_ action: TodoDetailViewAction) {
         switch action {
         case .toggleDoneTapped:
-            todoStore.toggle(todoID)
+            _ = toggleTodo.execute(id: todoID)
             render()
         case .backTapped:
             listener?.didRequestCloseDetail()
@@ -59,7 +71,7 @@ final class TodoDetailInteractor: PresentableInteractor<any TodoDetailPresentabl
 
     /// 결과 문구는 그 결과를 낸 동작 뒤 한 번만 보인다. 다른 동작으로 다시 그리면 지운다.
     private func render(notice: String? = nil) {
-        guard let todo = todoStore.find(todoID) else {
+        guard let todo = getTodo.execute(id: todoID) else {
             preconditionFailure("Todo \(todoID) disappeared while its detail was open")
         }
         presenter.render(TodoDetailViewState(title: todo.title, isDone: todo.isDone, notice: notice))

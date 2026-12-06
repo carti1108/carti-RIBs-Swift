@@ -1,5 +1,5 @@
 import RIBs
-import TodoCore
+import TodoDomain
 
 public struct TodoDetailViewState: Equatable, Sendable {
     public var title: String
@@ -45,7 +45,8 @@ public protocol TodoDetailViewFactory: AnyObject {
 
 @MainActor
 public protocol TodoDetailDependency: Dependency {
-    var todoStore: TodoStore { get }
+    var getTodoUseCase: any GetTodoUseCase { get }
+    var toggleTodoUseCase: any ToggleTodoUseCase { get }
 }
 
 /// 자식 → 부모: 상세를 닫아 달라는 의도. 닫는 일(라우팅)은 부모가 한다.

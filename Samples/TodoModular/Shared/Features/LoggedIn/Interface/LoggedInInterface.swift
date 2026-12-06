@@ -2,6 +2,7 @@ import FeatureTodoDetailInterface
 import FeatureTodoListInterface
 import RIBs
 import TodoCore
+import TodoDomain
 
 /// 머리말에 그릴 값. 자식 화면은 상태가 아니라 `LoggedInViewControllable`로 붙인다(ADR-0025).
 public struct LoggedInViewState: Equatable, Sendable {
@@ -58,11 +59,12 @@ public protocol LoggedInViewFactory: AnyObject {
     func makeLoggedInView() -> any LoggedInViewContract
 }
 
-/// 자식 Builder는 조립 모듈이 만들어 준다. 이 피처는 자식의 Interface만 안다(ADR-0024).
+/// 자식 Builder와 할 일 저장소는 조립 모듈이 만들어 준다. 이 피처는 자식의 Interface와 Domain만 안다(ADR-0048).
 @MainActor
 public protocol LoggedInDependency: Dependency {
     var clock: any TodoClock { get }
-    var todoRepository: any TodoRepository { get }
+    /// LoggedIn을 만들 때마다 한 번 부른다. 목록은 로그인한 동안만 살고 로그아웃하면 버린다.
+    func makeTodoRepository() -> any TodoRepository
     func makeTodoListBuilder(dependency: any TodoListDependency) -> any TodoListBuildable
     func makeTodoDetailBuilder(dependency: any TodoDetailDependency) -> any TodoDetailBuildable
 }

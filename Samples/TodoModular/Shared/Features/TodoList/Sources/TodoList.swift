@@ -1,6 +1,7 @@
 import FeatureTodoListInterface
 import RIBs
 import TodoCore
+import TodoDomain
 
 public final class TodoListBuilder: Builder<any TodoListDependency>, TodoListBuildable {
     private let viewFactory: any TodoListViewFactory
@@ -13,7 +14,12 @@ public final class TodoListBuilder: Builder<any TodoListDependency>, TodoListBui
     public func build(listener: any TodoListListener) -> any ViewableRouting {
         let view = viewFactory.makeTodoListView()
         let interactor = TodoListInteractor(
-            presenter: view, todoStore: dependency.todoStore, todoRepository: dependency.todoRepository, listener: listener
+            presenter: view,
+            loadTodos: dependency.loadTodosUseCase,
+            getTodos: dependency.getTodosUseCase,
+            observeTodos: dependency.observeTodosUseCase,
+            addTodos: dependency.addTodosUseCase,
+            listener: listener
         )
         return ViewableRouter<TodoListInteractor, any TodoListViewControllable>(
             interactor: interactor, viewController: view
@@ -21,37 +27,51 @@ public final class TodoListBuilder: Builder<any TodoListDependency>, TodoListBui
     }
 }
 
-/// 저장소의 목록을 구독해 뷰를 갱신한다. 저장소가 비어 있으면 `TodoRepository`에서 불러와 채운다(ADR-0032).
+extension TodoRowViewState {
+    init(_ todo: Todo) {
+        self.init(id: todo.id, title: todo.title, isDone: todo.isDone)
+    }
+}
+
+/// 저장소의 목록을 구독해 뷰를 갱신한다. 저장소가 비어 있으면 원격에서 불러와 채운다(ADR-0048).
 /// 구독과 불러오기는 활성 구간에서만 돈다.
 final class TodoListInteractor: PresentableInteractor<any TodoListPresentable>, TodoListPresentableListener {
     static let loadError = "할 일을 불러오지 못했습니다"
 
-    private let todoStore: TodoStore
-    private let todoRepository: any TodoRepository
+    private let loadTodos: any LoadTodosUseCase
+    private let getTodos: any GetTodosUseCase
+    private let observeTodos: any ObserveTodosUseCase
+    private let addTodos: any AddTodosUseCase
     private weak var listener: (any TodoListListener)?
     private var viewState = TodoListViewState()
 
     init(
         presenter: any TodoListPresentable,
-        todoStore: TodoStore,
-        todoRepository: any TodoRepository,
+        loadTodos: any LoadTodosUseCase,
+        getTodos: any GetTodosUseCase,
+        observeTodos: any ObserveTodosUseCase,
+        addTodos: any AddTodosUseCase,
         listener: any TodoListListener
     ) {
-        self.todoStore = todoStore
-        self.todoRepository = todoRepository
+        self.loadTodos = loadTodos
+        self.getTodos = getTodos
+        self.observeTodos = observeTodos
+        self.addTodos = addTodos
         self.listener = listener
         super.init(presenter: presenter)
     }
 
+    private var isLoaded: Bool { getTodos.execute() != nil }
+
     override func didBecomeActive() {
         presenter.listener = self
-        let updates = todoStore.updates
+        let updates = observeTodos.execute()
         startTask { [weak self] in
             for await todos in updates {
-                self?.update { $0.todos = todos }
+                self?.update { $0.todos = todos.map(TodoRowViewState.init) }
             }
         }
-        if !todoStore.isLoaded { load() }
+        if !isLoaded { load() }
     }
 
     override func willResignActive() {
@@ -64,7 +84,7 @@ final class TodoListInteractor: PresentableInteractor<any TodoListPresentable>, 
         switch action {
         case .todoTapped(let id): listener?.didSelectTodo(id: id)
         case .retryTapped:
-            guard isActive, !viewState.isLoading, !todoStore.isLoaded else { return }
+            guard isActive, !viewState.isLoading, !isLoaded else { return }
             load()
         case .fileReceived(let name, let text):
             importTodos(from: text, fileName: name)
@@ -76,7 +96,7 @@ final class TodoListInteractor: PresentableInteractor<any TodoListPresentable>, 
 
     /// 줄마다 앞뒤 공백을 지우고 빈 줄을 건너뛴다. 불러오기 전에는 더하지 않는다. 뒤이어 불러온 목록이 덮어쓰기 때문이다.
     private func importTodos(from text: String, fileName: String) {
-        guard todoStore.isLoaded else {
+        guard isLoaded else {
             update { $0.notice = "목록을 불러온 뒤에 추가할 수 있습니다" }
             return
         }
@@ -87,11 +107,11 @@ final class TodoListInteractor: PresentableInteractor<any TodoListPresentable>, 
             update { $0.notice = "\(fileName)에 추가할 줄이 없습니다" }
             return
         }
-        let added = todoStore.add(titles: Array(titles.prefix(Self.maxImportedTodos)))
+        let added = addTodos.execute(titles: Array(titles.prefix(Self.maxImportedTodos)))
         let skipped = titles.count - added.count
-        let todos = todoStore.todos
+        let rows = (getTodos.execute() ?? []).map(TodoRowViewState.init)
         update {
-            $0.todos = todos
+            $0.todos = rows
             $0.notice = "\(fileName)에서 \(added.count)개를 추가했습니다" + (skipped > 0 ? ". 나머지 \(skipped)줄은 넘겼습니다" : "")
         }
     }
@@ -101,18 +121,17 @@ final class TodoListInteractor: PresentableInteractor<any TodoListPresentable>, 
             $0.isLoading = true
             $0.errorMessage = nil
         }
-        startTask { [weak self, todoRepository, todoStore] in
-            do throws(TodoRepositoryError) {
-                let loaded = try await todoRepository.loadTodos()
+        startTask { [weak self, loadTodos] in
+            do throws(TodoError) {
+                let loaded = try await loadTodos.execute()
                 // 떼인 뒤에 도착한 응답은 버린다. 다시 붙으면 처음부터 불러온다.
                 guard !Task.isCancelled else { return }
                 // 저장소가 복원된 완료 표시를 입힌 목록을 로딩 해제와 한 번에 그린다.
                 // 저장소가 뒤이어 보내는 같은 목록은 다시 그리지 않는다.
-                todoStore.load(loaded)
-                let todos = todoStore.todos
+                let rows = loaded.map(TodoRowViewState.init)
                 self?.update {
                     $0.isLoading = false
-                    $0.todos = todos
+                    $0.todos = rows
                 }
             } catch {
                 switch error {

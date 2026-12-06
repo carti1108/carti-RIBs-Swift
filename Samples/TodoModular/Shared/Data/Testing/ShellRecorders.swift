@@ -6,7 +6,7 @@ import FeatureTodoDetailInterface
 import FeatureTodoListInterface
 import NetworkInfrastructure
 import TodoCore
-import TodoData
+import TodoDomain
 
 /// 셸 기능 호출 하나의 응답 자리(ADR-0044). 테스트가 한 번만 응답한다.
 /// 호출한 Task가 취소되면 그 자리에서 `cancelled`로 끝나고, 그 뒤에 넣은 응답은 버린다(늦은 응답).

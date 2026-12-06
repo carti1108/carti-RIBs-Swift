@@ -1,15 +1,15 @@
 import NetworkInfrastructure
 import Testing
-import TodoCore
 import TodoCoreTesting
 import TodoData
+import TodoInfrastructure
 import TodoShellTesting
 
 @MainActor
 struct TodoAPIClientWriteTests {
     private let transport = HTTPTransportRecorder()
 
-    private func create(title: String) -> Task<Result<Todo, TodoAPIError>, Never> {
+    private func create(title: String) -> Task<Result<TodoDTO, TodoAPIError>, Never> {
         let client = TodoAPIClient(transport: transport)
         return Task {
             do throws(TodoAPIError) {
@@ -32,13 +32,16 @@ struct TodoAPIClientWriteTests {
         )])
     }
 
-    @Test func createdTodoIsDecodedFromResponse() async {
+    @Test func 서버가만든할일을주었을때_만들기를마치면_DTO로읽는지() async {
+        // given
         let task = create(title: "운동")
         await runCurrent()
 
+        // when
         transport.respond(status: 201, json: #"{"id": 7, "title": "운동", "done": false}"#)
 
-        #expect(await task.value == .success(Todo(id: 7, title: "운동", isDone: false)))
+        // then
+        #expect(await task.value == .success(TodoDTO(id: 7, title: "운동", done: false)))
     }
 
     @Test func unauthorizedCarriesProblemDetails() async {

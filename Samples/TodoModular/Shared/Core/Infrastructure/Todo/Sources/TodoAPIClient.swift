@@ -4,7 +4,7 @@ import FoundationEssentials
 import Foundation
 #endif
 import NetworkInfrastructure
-import TodoCore
+import TodoData
 
 public enum TodoAPIError: Error, Equatable, Sendable {
     case cancelled
@@ -19,20 +19,11 @@ public enum TodoAPIError: Error, Equatable, Sendable {
     case malformedBody
 }
 
-/// 서버가 주는 모양. 필드 이름이 도메인(`Todo.isDone`)과 달라 따로 둔다. 모르는 필드는 무시한다.
-private struct TodoDTO: Decodable {
-    let id: Int64
-    let title: String
-    let done: Bool
-
-    var todo: Todo { Todo(id: id, title: title, isDone: done) }
-}
-
 private struct CreateTodoBody: Encodable {
     let title: String
 }
 
-/// 할 일 API. 요청을 만들고, 상태 코드를 확인하고, 본문을 `Todo`로 바꾼다.
+/// 할 일 API. 요청을 만들고, 상태 코드를 확인하고, JSON 본문을 `TodoDTO`로 읽는다. 엔티티로 바꾸는 일은 Data가 한다.
 @MainActor
 public final class TodoAPIClient {
     private static let successStatuses = 200..<300
@@ -46,16 +37,16 @@ public final class TodoAPIClient {
         self.transport = transport
     }
 
-    public func fetchTodos() async throws(TodoAPIError) -> [Todo] {
+    public func fetchTodos() async throws(TodoAPIError) -> [TodoDTO] {
         let body = try await send(HTTPRequest(method: .get, path: "/todos"))
-        return try decode([TodoDTO].self, from: body).map(\.todo)
+        return try decode([TodoDTO].self, from: body)
     }
 
     /// `POST /todos`. 서버가 만든 할 일(새 id 포함)을 돌려준다.
-    public func createTodo(title: String) async throws(TodoAPIError) -> Todo {
+    public func createTodo(title: String) async throws(TodoAPIError) -> TodoDTO {
         let request = HTTPRequest(method: .post, path: "/todos", headers: Self.jsonHeaders, body: Self.json(CreateTodoBody(title: title)))
         let body = try await send(request)
-        return try decode(TodoDTO.self, from: body).todo
+        return try decode(TodoDTO.self, from: body)
     }
 
     /// 보내고 상태 코드를 해석한다. 성공이면 본문을 돌려준다.

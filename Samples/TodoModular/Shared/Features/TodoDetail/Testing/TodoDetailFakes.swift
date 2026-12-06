@@ -1,7 +1,7 @@
 import FeatureTodoDetailInterface
 import RIBs
-import TodoCore
-import TodoCoreTesting
+import TodoDomain
+import TodoTesting
 
 @MainActor
 public final class FakeTodoDetailView: TodoDetailViewContract {
@@ -36,11 +36,15 @@ public final class FakeTodoDetailListener: TodoDetailListener {
     public func didRequestCloseDetail() { closeRequests += 1 }
 }
 
+/// 저장소 하나로 실제 UseCase를 만들어 넘기는 Dependency. 저장소는 메모리 가짜다.
 @MainActor
 public final class FakeTodoDetailDependency: TodoDetailDependency {
-    public let todoStore: TodoStore
+    public let repository: FakeTodoRepository
 
-    public init(todoStore: TodoStore = TodoStore()) { self.todoStore = todoStore }
+    public init(repository: FakeTodoRepository = FakeTodoRepository()) { self.repository = repository }
+
+    public var getTodoUseCase: any GetTodoUseCase { GetTodoUseCaseImpl(repository: repository) }
+    public var toggleTodoUseCase: any ToggleTodoUseCase { ToggleTodoUseCaseImpl(repository: repository) }
 }
 
 /// 부모 피처 테스트용 상세 Router. 열린 id만 기억한다.

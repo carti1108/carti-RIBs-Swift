@@ -20,14 +20,4 @@ struct DelayedAuthServiceTests {
 
         #expect(results == [.success(userName: "carti"), .failure(message: DelayedAuthService.failureMessage)])
     }
-
-    @Test func storeTogglesAndRestoresDoneIDs() {
-        let store = TodoStore()
-
-        store.toggle(2)
-        #expect(store.doneIDs == [2])
-
-        store.restoreDone([1, 3])
-        #expect(store.doneIDs == [1, 3])
-    }
 }

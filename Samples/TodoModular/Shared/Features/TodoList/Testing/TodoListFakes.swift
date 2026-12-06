@@ -1,7 +1,8 @@
 import FeatureTodoListInterface
 import RIBs
-import TodoCore
 import TodoCoreTesting
+import TodoDomain
+import TodoTesting
 
 @MainActor
 public final class FakeTodoListView: TodoListViewContract {
@@ -38,15 +39,19 @@ public final class FakeTodoListListener: TodoListListener {
     public func didRequireSignIn() { signInRequests += 1 }
 }
 
+/// 저장소 하나로 실제 UseCase를 만들어 넘기는 Dependency. 저장소는 메모리 가짜다.
 @MainActor
 public final class FakeTodoListDependency: TodoListDependency {
-    public let todoStore: TodoStore
-    public let todoRepository: any TodoRepository
+    public let repository: FakeTodoRepository
 
-    public init(todoStore: TodoStore = TodoStore(), todoRepository: any TodoRepository = FakeTodoRepository()) {
-        self.todoStore = todoStore
-        self.todoRepository = todoRepository
+    public init(repository: FakeTodoRepository = FakeTodoRepository()) {
+        self.repository = repository
     }
+
+    public var loadTodosUseCase: any LoadTodosUseCase { LoadTodosUseCaseImpl(repository: repository) }
+    public var getTodosUseCase: any GetTodosUseCase { GetTodosUseCaseImpl(repository: repository) }
+    public var observeTodosUseCase: any ObserveTodosUseCase { ObserveTodosUseCaseImpl(repository: repository) }
+    public var addTodosUseCase: any AddTodosUseCase { AddTodosUseCaseImpl(repository: repository) }
 }
 
 /// 부모 피처 테스트용. 빈 화면 Router를 돌려주고, 받은 리스너를 기록한다.

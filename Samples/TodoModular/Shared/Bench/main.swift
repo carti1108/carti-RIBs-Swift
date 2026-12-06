@@ -1,6 +1,5 @@
 import FeatureTodoListInterface
 import RIBsChannel
-import TodoCore
 
 // 채널 render 비용 측정(docs/building.md "채널 render 비용"). 할 일 목록 상태를 render 메시지 문자열로 만드는 데
 // 드는 시간과 메시지 크기를 잰다. 코덱은 bridge-gen 생성물이고(Generated/), 웹·Android 앱이 쓰는 것과 같은 출력이다.
@@ -13,7 +12,7 @@ let minimumDuration = Duration.milliseconds(500)
 
 func makeState(todoCount: Int) -> TodoListViewState {
     let todos = (0..<todoCount).map { index in
-        Todo(id: Int64(index + 1), title: "할 일 \(index + 1) 우유 사기", isDone: index.isMultiple(of: 3))
+        TodoRowViewState(id: Int64(index + 1), title: "할 일 \(index + 1) 우유 사기", isDone: index.isMultiple(of: 3))
     }
     return TodoListViewState(todos: todos)
 }
