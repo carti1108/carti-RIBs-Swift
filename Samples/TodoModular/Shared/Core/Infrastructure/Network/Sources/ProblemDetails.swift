@@ -48,7 +48,7 @@ public struct ProblemDetails: Equatable, Sendable, Decodable {
 
     /// 본문이 JSON 객체면 읽는다. 비었거나 객체가 아니면(HTML 오류 페이지, 배열) nil이다.
     /// 전송 계층이 응답 헤더를 넘기지 않아 `Content-Type: application/problem+json`은 확인하지 않는다.
-    static func decode(from body: [UInt8]) -> ProblemDetails? {
+    public static func decode(from body: [UInt8]) -> ProblemDetails? {
         guard !body.isEmpty else { return nil }
         return try? JSONDecoder().decode(ProblemDetails.self, from: Data(body))
     }

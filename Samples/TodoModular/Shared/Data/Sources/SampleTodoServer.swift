@@ -1,3 +1,4 @@
+import NetworkInfrastructure
 import TodoCore
 
 /// 샘플 앱이 서버 대신 쓰는 전송 계층. 네트워크 없이 JSON 본문을 돌려준다.

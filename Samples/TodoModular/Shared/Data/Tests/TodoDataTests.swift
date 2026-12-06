@@ -1,3 +1,4 @@
+import NetworkInfrastructure
 import Testing
 import TodoCore
 import TodoCoreTesting

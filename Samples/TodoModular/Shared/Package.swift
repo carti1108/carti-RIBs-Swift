@@ -45,7 +45,7 @@ let featureTargets =
     + feature("TodoDetail")
 
 /// 플랫폼(Tuist 등)이 모듈별로 받을 수 있도록 테스트가 아닌 타깃마다 제품을 둔다.
-let libraryNames = ["TodoCore", "TodoCoreTesting", "TodoData", "TodoShellTesting", "TodoAppRoot"]
+let libraryNames = ["NetworkInfrastructure", "TodoCore", "TodoCoreTesting", "TodoData", "TodoShellTesting", "TodoAppRoot"]
     + features.flatMap { ["Feature\($0)Interface", "Feature\($0)", "Feature\($0)Testing"] }
 
 let package = Package(
@@ -56,44 +56,55 @@ let package = Package(
         .package(name: "RIBs", path: "../../.."),
     ],
     targets: [
+        // 기술 Infrastructure(ADR-0048). 플랫폼이 구현하는 HTTP 전송 프로토콜과 공용 HTTP 부품.
+        .target(
+            name: "NetworkInfrastructure",
+            dependencies: [.product(name: "RIBsChannel", package: "RIBs")],
+            path: "Core/Infrastructure/Network/Sources"
+        ),
+        .testTarget(
+            name: "NetworkInfrastructureTests",
+            dependencies: ["NetworkInfrastructure", "TodoCoreTesting", "TodoShellTesting"],
+            path: "Core/Infrastructure/Network/Tests"
+        ),
         .target(name: "TodoCore", dependencies: [ribs], path: "Core/Sources"),
         .target(name: "TodoCoreTesting", dependencies: [ribs, "TodoCore"], path: "Core/Testing"),
         .testTarget(name: "TodoCoreTests", dependencies: ["TodoCore", "TodoCoreTesting"], path: "Core/Tests"),
         // 데이터 계층(ADR-0032). 이 타깃만 FoundationEssentials를 쓴다. 피처는 TodoCore의 `TodoRepository`만 안다.
         .target(
             name: "TodoData",
-            dependencies: ["TodoCore", .product(name: "RIBsChannel", package: "RIBs")],
+            dependencies: ["TodoCore", "NetworkInfrastructure"],
             path: "Data/Sources"
         ),
         // bridge-gen --swift-testing-out이 만든 셸 기능 기록기(ADR-0044). 생성 파일이 계약 파일의 import를 그대로 가져와 피처 Interface도 잇는다.
         .target(
             name: "TodoShellTesting",
-            dependencies: ["TodoCore", "TodoData", .product(name: "RIBsChannel", package: "RIBs")]
+            dependencies: ["TodoCore", "TodoData", "NetworkInfrastructure", .product(name: "RIBsChannel", package: "RIBs")]
                 + features.map { Target.Dependency.target(name: "Feature\($0)Interface") },
             path: "Data/Testing"
         ),
         // 채널 render 비용 측정(docs/building.md). 코덱은 bridge-gen 생성물을 Bench/Generated에 둔다(CI가 --check).
         .executableTarget(
             name: "TodoChannelBench",
-            dependencies: ["TodoCore", "TodoData", .product(name: "RIBsChannel", package: "RIBs")]
+            dependencies: ["TodoCore", "TodoData", "NetworkInfrastructure", .product(name: "RIBsChannel", package: "RIBs")]
                 + features.map { Target.Dependency.target(name: "Feature\($0)Interface") },
             path: "Bench"
         ),
         .testTarget(
             name: "TodoDataTests",
-            dependencies: ["TodoCore", "TodoCoreTesting", "TodoData", "TodoShellTesting"],
+            dependencies: ["TodoCore", "TodoCoreTesting", "TodoData", "NetworkInfrastructure", "TodoShellTesting"],
             path: "Data/Tests"
         ),
         .target(
             name: "TodoAppRoot",
-            dependencies: [ribs, "TodoCore", "TodoData"] + features.flatMap {
+            dependencies: [ribs, "TodoCore", "TodoData", "NetworkInfrastructure"] + features.flatMap {
                 [Target.Dependency.target(name: "Feature\($0)Interface"), .target(name: "Feature\($0)")]
             },
             path: "App/Sources"
         ),
         .testTarget(
             name: "TodoAppRootTests",
-            dependencies: [ribs, "TodoCore", "TodoCoreTesting", "TodoData", "TodoShellTesting", "TodoAppRoot"] + features.flatMap {
+            dependencies: [ribs, "TodoCore", "TodoCoreTesting", "TodoData", "NetworkInfrastructure", "TodoShellTesting", "TodoAppRoot"] + features.flatMap {
                 [Target.Dependency.target(name: "Feature\($0)Interface"), .target(name: "Feature\($0)Testing")]
             },
             path: "App/Tests"

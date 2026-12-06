@@ -11,6 +11,7 @@ import Testing
 import TodoAppRoot
 import TodoCore
 import TodoCoreTesting
+import NetworkInfrastructure
 import TodoData
 import TodoShellTesting
 

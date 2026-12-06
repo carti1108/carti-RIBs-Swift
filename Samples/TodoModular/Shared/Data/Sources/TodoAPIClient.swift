@@ -3,6 +3,7 @@ import FoundationEssentials
 #else
 import Foundation
 #endif
+import NetworkInfrastructure
 import TodoCore
 
 public enum TodoAPIError: Error, Equatable, Sendable {
