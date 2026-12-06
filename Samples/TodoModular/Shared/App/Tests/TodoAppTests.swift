@@ -1,3 +1,4 @@
+import AuthTesting
 import FeatureLoggedInInterface
 import FeatureLoggedInTesting
 import FeatureLoggedOutInterface
@@ -10,7 +11,7 @@ import RIBs
 import Testing
 import TodoAppRoot
 import NetworkInfrastructure
-import TodoCore
+import TimeTesting
 import TodoCoreTesting
 import TodoDomain
 import TodoInfrastructure
@@ -53,12 +54,12 @@ final class FakeHost: ViewHost {
 final class TodoAppTests {
     private let factory = FakeAppViewFactory()
     private let host = FakeHost()
-    private let auth = FakeAuthService()
+    private let auth = FakeAuthRemoteDataSource()
     private let clock = ManualClock()
     private let app: TodoApp<FakeAppViewFactory>
 
     init() {
-        app = TodoApp(viewFactory: factory, authService: auth, clock: clock)
+        app = TodoApp(viewFactory: factory, authRemoteDataSource: auth, clock: clock)
     }
 
     isolated deinit {
@@ -80,10 +81,10 @@ final class TodoAppTests {
         // given
         let transport = HTTPTransportRecorder()
         let remoteFactory = FakeAppViewFactory()
-        let remoteAuth = FakeAuthService()
+        let remoteAuth = FakeAuthRemoteDataSource()
         let remote = TodoApp(
             viewFactory: remoteFactory,
-            authService: remoteAuth,
+            authRemoteDataSource: remoteAuth,
             todoRemoteDataSource: TodoRemoteDataSourceImpl(transport: transport),
             clock: ManualClock()
         )
@@ -161,7 +162,7 @@ final class TodoAppTests {
         app.stop()
 
         let restoredFactory = FakeAppViewFactory()
-        let restored = TodoApp(viewFactory: restoredFactory, authService: FakeAuthService(), clock: ManualClock())
+        let restored = TodoApp(viewFactory: restoredFactory, authRemoteDataSource: FakeAuthRemoteDataSource(), clock: ManualClock())
         try restored.start(host: FakeHost(), savedState: saved)
         await runCurrent()
 
@@ -185,7 +186,7 @@ final class TodoAppTests {
         let remote = FakeTodoRemoteDataSource()
         let restoredFactory = FakeAppViewFactory()
         let restored = TodoApp(
-            viewFactory: restoredFactory, authService: FakeAuthService(), todoRemoteDataSource: remote, clock: ManualClock()
+            viewFactory: restoredFactory, authRemoteDataSource: FakeAuthRemoteDataSource(), todoRemoteDataSource: remote, clock: ManualClock()
         )
 
         // when

@@ -3,12 +3,12 @@ import enum RIBsChannel.JSONValue
 import protocol RIBsChannel.ChannelFeature
 import enum RIBsChannel.ShellCallResult
 import protocol RIBsChannel.ShellCallError
+import AuthDomain
 import FeatureLoggedInInterface
 import FeatureLoggedOutInterface
 import FeatureTodoDetailInterface
 import FeatureTodoListInterface
 import NetworkInfrastructure
-import TodoCore
 import TodoDomain
 
 enum BridgeJSONError: Error, Equatable {

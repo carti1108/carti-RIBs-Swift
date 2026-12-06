@@ -1,8 +1,9 @@
+import AuthDomain
+import AuthTesting
 import FeatureLoggedInInterface
 import FeatureTodoDetailInterface
 import FeatureTodoListInterface
 import RIBs
-import TodoCore
 import TodoDomain
 import TodoTesting
 
@@ -69,7 +70,7 @@ public final class FakeLoggedInListener: LoggedInListener {
 /// 자식 Builder와 저장소를 테스트가 넣은 것으로 돌려주는 Dependency. 자식이 받은 Dependency와 저장소를 만든 횟수도 기록한다.
 @MainActor
 public final class FakeLoggedInDependency: LoggedInDependency {
-    public let clock: any TodoClock
+    public let observeSessionTimeUseCase: any ObserveSessionTimeUseCase
     public let todoRepository: FakeTodoRepository
     public private(set) var todoRepositoryMakes = 0
     private let listBuilder: any TodoListBuildable
@@ -78,12 +79,12 @@ public final class FakeLoggedInDependency: LoggedInDependency {
     public private(set) var detailDependencies: [any TodoDetailDependency] = []
 
     public init(
-        clock: any TodoClock,
+        observeSessionTimeUseCase: any ObserveSessionTimeUseCase = FakeObserveSessionTimeUseCase(),
         listBuilder: any TodoListBuildable,
         detailBuilder: any TodoDetailBuildable,
         todoRepository: FakeTodoRepository = FakeTodoRepository()
     ) {
-        self.clock = clock
+        self.observeSessionTimeUseCase = observeSessionTimeUseCase
         self.todoRepository = todoRepository
         self.listBuilder = listBuilder
         self.detailBuilder = detailBuilder

@@ -1,29 +1,30 @@
+import AuthDomain
+import AuthTesting
 import FeatureLoggedOutInterface
 import FeatureLoggedOutTesting
 import RIBs
 import Testing
-import TodoCore
 import TodoCoreTesting
 
 @testable import FeatureLoggedOut
 
 @MainActor
 private final class Dependency: LoggedOutDependency {
-    let authService: any AuthService
-    init(authService: any AuthService) { self.authService = authService }
+    let signInUseCase: any SignInUseCase
+    init(repository: any AuthRepository) { signInUseCase = SignInUseCaseImpl(repository: repository) }
 }
 
 /// LoggedOut 피처 단독 테스트. 부모와 다른 피처 없이 돈다.
 @MainActor
 final class LoggedOutTests {
-    private let auth = FakeAuthService()
+    private let auth = FakeAuthRemoteDataSource()
     private let views = FakeLoggedOutViewFactory()
     private let listener = FakeLoggedOutListener()
     private let parent = TestParentRouter()
     private let router: any ViewableRouting
 
     init() {
-        let builder = LoggedOutBuilder(dependency: Dependency(authService: auth), viewFactory: views)
+        let builder = LoggedOutBuilder(dependency: Dependency(repository: auth), viewFactory: views)
         router = builder.build(listener: listener)
         parent.attach(router)
     }

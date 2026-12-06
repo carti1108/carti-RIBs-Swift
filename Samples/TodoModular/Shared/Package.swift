@@ -9,14 +9,16 @@ import PackageDescription
 
 let ribs: Target.Dependency = .product(name: "RIBs", package: "RIBs")
 
-/// 피처 하나의 타깃 4개. `interfaces`는 이 피처가 아는 다른 피처의 Interface 이름(예: "TodoList")이다.
-func feature(_ name: String, interfaces: [String] = []) -> [Target] {
+/// 피처 하나의 타깃 4개. `interfaces`는 이 피처가 아는 다른 피처의 Interface 이름(예: "TodoList"),
+/// `areas`는 이 피처가 쓰는 업무 영역 이름(예: "Todo")이다. 영역마다 `<영역>Domain`과 `<영역>Testing`을 잇는다.
+func feature(_ name: String, interfaces: [String] = [], areas: [String]) -> [Target] {
     let path = "Features/\(name)"
     let interface = "Feature\(name)Interface"
     let otherInterfaces = interfaces.map { Target.Dependency.target(name: "Feature\($0)Interface") }
     let otherTestings = interfaces.map { Target.Dependency.target(name: "Feature\($0)Testing") }
-    let domains: [Target.Dependency] = ["TodoCore", "TodoDomain"]
-    let testings: [Target.Dependency] = ["TodoCoreTesting", "TodoTesting"]
+    // shortcut: TodoCore는 Interactor.startTask만 남았다. PresentationCommon으로 옮길 때 뺀다.
+    let domains: [Target.Dependency] = ["TodoCore"] + areas.map { .target(name: "\($0)Domain") }
+    let testings: [Target.Dependency] = ["TodoCoreTesting"] + areas.map { .target(name: "\($0)Testing") }
     return [
         .target(name: interface, dependencies: [ribs] + domains + otherInterfaces, path: "\(path)/Interface"),
         .target(
@@ -41,14 +43,16 @@ func feature(_ name: String, interfaces: [String] = []) -> [Target] {
 
 let features = ["LoggedOut", "LoggedIn", "TodoList", "TodoDetail"]
 let featureTargets =
-    feature("LoggedOut")
-    + feature("LoggedIn", interfaces: ["TodoList", "TodoDetail"])
-    + feature("TodoList")
-    + feature("TodoDetail")
+    feature("LoggedOut", areas: ["Auth"])
+    + feature("LoggedIn", interfaces: ["TodoList", "TodoDetail"], areas: ["Auth", "Todo"])
+    + feature("TodoList", areas: ["Todo"])
+    + feature("TodoDetail", areas: ["Todo"])
 
 /// 플랫폼(Tuist 등)이 모듈별로 받을 수 있도록 테스트가 아닌 타깃마다 제품을 둔다.
 let libraryNames = [
-    "NetworkInfrastructure", "TodoDomain", "TodoData", "TodoInfrastructure", "TodoTesting",
+    "NetworkInfrastructure", "TimeInfrastructure", "TimeTesting",
+    "AuthDomain", "AuthData", "AuthInfrastructure", "AuthTesting",
+    "TodoDomain", "TodoData", "TodoInfrastructure", "TodoTesting",
     "TodoCore", "TodoCoreTesting", "TodoShellTesting", "TodoAppRoot",
 ]
     + features.flatMap { ["Feature\($0)Interface", "Feature\($0)", "Feature\($0)Testing"] }
@@ -61,7 +65,7 @@ let package = Package(
         .package(name: "RIBs", path: "../../.."),
     ],
     targets: [
-        // 기술 Infrastructure(ADR-0048). 플랫폼이 구현하는 HTTP 전송 프로토콜과 공용 HTTP 부품.
+        // 기술 Infrastructure(ADR-0048). 플랫폼이 구현하는 HTTP 전송 프로토콜과 공용 HTTP 부품, 시계.
         .target(
             name: "NetworkInfrastructure",
             dependencies: [.product(name: "RIBsChannel", package: "RIBs")],
@@ -72,6 +76,23 @@ let package = Package(
             dependencies: ["NetworkInfrastructure", "TodoCoreTesting", "TodoShellTesting"],
             path: "Core/Infrastructure/Network/Tests"
         ),
+        .target(name: "TimeInfrastructure", path: "Core/Infrastructure/Time/Sources"),
+        .target(name: "TimeTesting", dependencies: ["TimeInfrastructure"], path: "Core/Testing/Time"),
+        // Auth 영역(ADR-0048). 세션 시간은 Domain의 의존 프로토콜 SessionClock을 Infrastructure가 시계로 구현한다.
+        .target(name: "AuthDomain", path: "Core/Domain/Auth/Sources"),
+        .testTarget(name: "AuthDomainTests", dependencies: ["AuthDomain", "TimeTesting"], path: "Core/Domain/Auth/Tests"),
+        .target(name: "AuthData", dependencies: ["AuthDomain"], path: "Core/Data/Auth/Sources"),
+        .target(
+            name: "AuthInfrastructure",
+            dependencies: ["AuthData", "AuthDomain", "TimeInfrastructure"],
+            path: "Core/Infrastructure/Auth/Sources"
+        ),
+        .testTarget(
+            name: "AuthInfrastructureTests",
+            dependencies: ["AuthInfrastructure", "AuthDomain", "TimeTesting"],
+            path: "Core/Infrastructure/Auth/Tests"
+        ),
+        .target(name: "AuthTesting", dependencies: ["AuthDomain", "AuthData"], path: "Core/Testing/Auth"),
         // Todo 영역(ADR-0048). Domain ← Data ← Infrastructure. Foundation은 Infrastructure에만 쓴다.
         .target(name: "TodoDomain", path: "Core/Domain/Todo/Sources"),
         .testTarget(name: "TodoDomainTests", dependencies: ["TodoDomain", "TodoTesting"], path: "Core/Domain/Todo/Tests"),
@@ -81,10 +102,9 @@ let package = Package(
             dependencies: ["TodoData", "TodoDomain", "TodoTesting", "TodoCoreTesting"],
             path: "Core/Data/Todo/Tests"
         ),
-        // shortcut: SampleTodoServer가 TodoCore의 TodoClock을 쓴다. 시계를 TimeInfrastructure로 옮길 때 뺀다.
         .target(
             name: "TodoInfrastructure",
-            dependencies: ["TodoData", "TodoDomain", "NetworkInfrastructure", "TodoCore"],
+            dependencies: ["TodoData", "TodoDomain", "NetworkInfrastructure", "TimeInfrastructure"],
             path: "Core/Infrastructure/Todo/Sources"
         ),
         .testTarget(
@@ -97,25 +117,32 @@ let package = Package(
         ),
         .target(name: "TodoTesting", dependencies: ["TodoDomain", "TodoData"], path: "Core/Testing/Todo"),
         .target(name: "TodoCore", dependencies: [ribs], path: "Core/Sources"),
-        .target(name: "TodoCoreTesting", dependencies: [ribs, "TodoCore"], path: "Core/Testing", exclude: ["Todo"]),
-        .testTarget(name: "TodoCoreTests", dependencies: ["TodoCore", "TodoCoreTesting"], path: "Core/Tests"),
+        .target(
+            name: "TodoCoreTesting",
+            dependencies: [ribs, "TodoCore"],
+            path: "Core/Testing",
+            exclude: ["Auth", "Time", "Todo"]
+        ),
         // bridge-gen --swift-testing-out이 만든 셸 기능 기록기(ADR-0044). 생성 파일이 계약 파일의 import를 그대로 가져와 피처 Interface도 잇는다.
         .target(
             name: "TodoShellTesting",
-            dependencies: ["TodoCore", "TodoDomain", "NetworkInfrastructure", .product(name: "RIBsChannel", package: "RIBs")]
+            dependencies: ["AuthDomain", "TodoDomain", "NetworkInfrastructure", .product(name: "RIBsChannel", package: "RIBs")]
                 + features.map { Target.Dependency.target(name: "Feature\($0)Interface") },
             path: "Data/Testing"
         ),
         // 채널 render 비용 측정(docs/building.md). 코덱은 bridge-gen 생성물을 Bench/Generated에 둔다(CI가 --check).
         .executableTarget(
             name: "TodoChannelBench",
-            dependencies: ["TodoCore", "TodoDomain", "NetworkInfrastructure", .product(name: "RIBsChannel", package: "RIBs")]
+            dependencies: ["AuthDomain", "TodoDomain", "NetworkInfrastructure", .product(name: "RIBsChannel", package: "RIBs")]
                 + features.map { Target.Dependency.target(name: "Feature\($0)Interface") },
             path: "Bench"
         ),
         .target(
             name: "TodoAppRoot",
-            dependencies: [ribs, "TodoCore", "TodoDomain", "TodoData", "TodoInfrastructure", "NetworkInfrastructure"] + features.flatMap {
+            dependencies: [
+                ribs, "AuthDomain", "AuthData", "AuthInfrastructure", "TimeInfrastructure",
+                "TodoDomain", "TodoData", "TodoInfrastructure", "NetworkInfrastructure",
+            ] + features.flatMap {
                 [Target.Dependency.target(name: "Feature\($0)Interface"), .target(name: "Feature\($0)")]
             },
             path: "App/Sources"
@@ -123,7 +150,7 @@ let package = Package(
         .testTarget(
             name: "TodoAppRootTests",
             dependencies: [
-                ribs, "TodoCore", "TodoCoreTesting", "TodoDomain", "TodoInfrastructure", "TodoTesting",
+                ribs, "AuthTesting", "TimeTesting", "TodoCoreTesting", "TodoDomain", "TodoInfrastructure", "TodoTesting",
                 "NetworkInfrastructure", "TodoShellTesting", "TodoAppRoot",
             ] + features.flatMap {
                 [Target.Dependency.target(name: "Feature\($0)Interface"), .target(name: "Feature\($0)Testing")]

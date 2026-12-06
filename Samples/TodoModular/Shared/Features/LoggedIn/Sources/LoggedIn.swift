@@ -1,3 +1,4 @@
+import AuthDomain
 import FeatureLoggedInInterface
 import FeatureTodoDetailInterface
 import FeatureTodoListInterface
@@ -37,8 +38,8 @@ public final class LoggedInBuilder: Builder<any LoggedInDependency>, LoggedInBui
             observeTodos: component.observeTodosUseCase,
             getDoneTodoIDs: component.getDoneTodoIDsUseCase,
             restoreDoneTodos: component.restoreDoneTodosUseCase,
-            listener: listener,
-            sessionTimer: SessionTimerWorker(clock: dependency.clock)
+            observeSessionTime: dependency.observeSessionTimeUseCase,
+            listener: listener
         )
         return LoggedInRouter(
             interactor: interactor,
@@ -60,7 +61,7 @@ protocol LoggedInInternalRouting: AnyObject {
 /// 목록을 기본 화면으로 두고 상세를 그 위에 보여 준다. 뒤로 가기는 열린 상세를 닫고, 닫을 것이 없으면 false.
 /// 저장 상태: 완료한 할 일과 열려 있던 상세 id.
 final class LoggedInInteractor: PresentableInteractor<any LoggedInPresentable>, LoggedInPresentableListener,
-    TodoListListener, TodoDetailListener, SessionTimerListener
+    TodoListListener, TodoDetailListener
 {
     static let doneIDsKey = "doneIds"
     static let openDetailIDKey = "openDetailId"
@@ -71,8 +72,8 @@ final class LoggedInInteractor: PresentableInteractor<any LoggedInPresentable>, 
     private let observeTodos: any ObserveTodosUseCase
     private let getDoneTodoIDs: any GetDoneTodoIDsUseCase
     private let restoreDoneTodos: any RestoreDoneTodosUseCase
+    private let observeSessionTime: any ObserveSessionTimeUseCase
     private weak var listener: (any LoggedInListener)?
-    private let sessionTimer: SessionTimerWorker
     /// 복원할 상세. 목록을 불러온 뒤에야 열 수 있어 그때까지 들고 있는다.
     private var pendingDetailID: Int64?
 
@@ -83,18 +84,17 @@ final class LoggedInInteractor: PresentableInteractor<any LoggedInPresentable>, 
         observeTodos: any ObserveTodosUseCase,
         getDoneTodoIDs: any GetDoneTodoIDsUseCase,
         restoreDoneTodos: any RestoreDoneTodosUseCase,
-        listener: any LoggedInListener,
-        sessionTimer: SessionTimerWorker
+        observeSessionTime: any ObserveSessionTimeUseCase,
+        listener: any LoggedInListener
     ) {
         self.viewState = LoggedInViewState(userName: userName)
         self.getTodos = getTodos
         self.observeTodos = observeTodos
         self.getDoneTodoIDs = getDoneTodoIDs
         self.restoreDoneTodos = restoreDoneTodos
+        self.observeSessionTime = observeSessionTime
         self.listener = listener
-        self.sessionTimer = sessionTimer
         super.init(presenter: presenter)
-        sessionTimer.listener = self
     }
 
     override func didBecomeActive() {
@@ -107,12 +107,11 @@ final class LoggedInInteractor: PresentableInteractor<any LoggedInPresentable>, 
         if let openID = savedInstanceState?[Self.openDetailIDKey]?.intValue {
             restoreDetail(todoID: openID)
         }
-        sessionTimer.start(self)
+        observeSessionTimeWhileActive()
     }
 
     override func willResignActive() {
         presenter.listener = nil
-        sessionTimer.stop()
     }
 
     override func onSaveInstanceState(_ outState: inout [String: RibValue]) {
@@ -154,7 +153,17 @@ final class LoggedInInteractor: PresentableInteractor<any LoggedInPresentable>, 
         }
     }
 
-    func sessionDidTick(seconds: Int64) {
+    /// 로그인한 동안 세션 시간을 머리말에 그린다. 비활성화되면 Task와 함께 세기도 멈춘다.
+    private func observeSessionTimeWhileActive() {
+        let seconds = observeSessionTime.execute()
+        startTask { [weak self] in
+            for await elapsed in seconds {
+                self?.sessionDidTick(seconds: elapsed)
+            }
+        }
+    }
+
+    private func sessionDidTick(seconds: Int64) {
         guard seconds != viewState.sessionSeconds else { return }
         viewState = LoggedInViewState(userName: viewState.userName, sessionSeconds: seconds)
         presenter.render(viewState)
@@ -213,39 +222,5 @@ final class LoggedInRouter: ViewableRouter<LoggedInInteractor, any LoggedInViewC
         detachChild(child)
         viewController.hideDetail(child.viewControllable)
         detail = nil
-    }
-}
-
-@MainActor
-protocol SessionTimerListener: AnyObject {
-    func sessionDidTick(seconds: Int64)
-}
-
-/// 로그인한 동안 1초마다 세션 시간을 알린다. Interactor가 비활성화되면 함께 멈춘다.
-/// 뷰를 직접 그리지 않는다. 화면 상태는 Interactor 한 곳에서만 만든다.
-final class SessionTimerWorker: Worker {
-    static let tick: Duration = .seconds(1)
-
-    weak var listener: (any SessionTimerListener)?
-    private let clock: any TodoClock
-
-    init(clock: any TodoClock) {
-        self.clock = clock
-        super.init()
-    }
-
-    override func didStart(_ interactorScope: any InteractorScope) {
-        startTask { [weak self, clock] in
-            var seconds: Int64 = 0
-            while true {
-                self?.listener?.sessionDidTick(seconds: seconds)
-                do {
-                    try await clock.sleep(for: Self.tick)
-                } catch {
-                    return
-                }
-                seconds += 1
-            }
-        }
     }
 }

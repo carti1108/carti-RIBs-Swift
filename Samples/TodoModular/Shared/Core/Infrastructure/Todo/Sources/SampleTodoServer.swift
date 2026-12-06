@@ -1,5 +1,5 @@
 import NetworkInfrastructure
-import TodoCore
+import TimeInfrastructure
 
 /// 샘플 앱이 서버 대신 쓰는 전송 계층. 네트워크 없이 JSON 본문을 돌려준다.
 /// 실제 앱은 이 자리에 플랫폼의 전송 구현을 넣는다. 그 위(`TodoAPIClient`, `TodoRemoteDataSourceImpl`, `TodoRepositoryImpl`)는 그대로다.
@@ -15,10 +15,10 @@ public final class SampleTodoServer: HTTPTransport {
 
     private let delay: Duration
     private var remainingFailures: Int
-    private let clock: any TodoClock
+    private let clock: any SleepClock
 
     /// `failuresBeforeSuccess`번은 503을 돌려준 뒤 성공한다. 실패 화면과 다시 시도를 볼 때 쓴다.
-    public init(delay: Duration = .zero, failuresBeforeSuccess: Int = 0, clock: any TodoClock = TaskSleepClock()) {
+    public init(delay: Duration = .zero, failuresBeforeSuccess: Int = 0, clock: any SleepClock = TaskSleepClock()) {
         precondition(delay >= .zero, "delay must not be negative: \(delay)")
         precondition(failuresBeforeSuccess >= 0, "failuresBeforeSuccess must not be negative: \(failuresBeforeSuccess)")
         self.delay = delay
@@ -32,7 +32,7 @@ public final class SampleTodoServer: HTTPTransport {
             do {
                 try await clock.sleep(for: delay)
             } catch {
-                // `TodoClock.sleep`은 `CancellationError`만 던진다.
+                // `SleepClock.sleep`은 `CancellationError`만 던진다.
                 throw .cancelled
             }
         }
