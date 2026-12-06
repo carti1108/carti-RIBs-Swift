@@ -54,7 +54,7 @@ public func nativeStart(env: Env, thiz: jobject, savedState: jbyteArray?, loginD
             authRemoteDataSource: DelayedAuthRemoteDataSource(delay: .milliseconds(loginDelayMillis), clock: clock),
             todoRemoteDataSource: remoteTodos != 0 ? TodoRemoteDataSourceImpl(transport: httpTransport(channel)) : nil,
             clock: clock,
-            channelScreens: AppChannelScreens.make(channel),
+            features: AppChannelScreens.make(channel),
             sink: sendToKotlin
         )
     }
@@ -75,7 +75,7 @@ public func nativeStartDemo(env: Env, thiz: jobject, feature: jbyteArray, loginD
             feature: demo,
             authRemoteDataSource: DelayedAuthRemoteDataSource(delay: .milliseconds(loginDelayMillis), clock: clock),
             clock: clock,
-            channelScreens: AppChannelScreens.make(channel),
+            features: AppChannelScreens.make(channel),
             sink: sendToKotlin
         )
     }

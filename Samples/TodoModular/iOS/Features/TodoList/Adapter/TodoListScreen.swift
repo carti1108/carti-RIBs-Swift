@@ -16,13 +16,13 @@ public final class TodoListScreenFactory: TodoListViewFactory {
 /// 뷰 계약을 구현하고, 받은 상태를 풀어 순수 뷰(`FeatureTodoListUI`)에 넘긴다.
 @MainActor
 final class TodoListScreen: TodoListViewContract, SwiftUIRenderable {
-    weak var listener: (any TodoListPresentableListener)?
+    var onAction: (@MainActor (TodoListViewAction) -> Void)?
     private let model = TodoListModel()
 
     func render(_ state: TodoListViewState) { model.state = state }
 
     func makeView() -> AnyView {
-        AnyView(TodoListContent(model: model) { [weak self] action in self?.listener?.handle(action) })
+        AnyView(TodoListContent(model: model) { [weak self] action in self?.onAction?(action) })
     }
 }
 

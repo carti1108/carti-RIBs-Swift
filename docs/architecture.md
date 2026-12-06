@@ -28,7 +28,7 @@
 | View | shell 화면 | 뷰 | 플랫폼별 |
 | Composition Root | shell 진입점 | 앱 조립 | 플랫폼별 |
 
-- 셸 기능은 Data 계층 가운데 OS API를 부르는 부분뿐이다. 응답 해석, 재시도, 토큰 갱신, 캐시는 공유 코어에 둔다. 샘플의 `HTTPTransport`(셸 기능)와 `TodoAPIClient`·`BearerTokenTransport`·`TodoRepositoryImpl`(공유)이 이 경계를 보여 준다(ADR-0032, ADR-0043, ADR-0048).
+- 셸 기능은 Data 계층 가운데 OS API를 부르는 부분뿐이다. 응답 해석, 재시도, 토큰 갱신, 캐시는 공유 코어에 둔다. 샘플의 `HTTPTransport`(셸 기능)와 `TodoAPIClient`·`BearerTokenTransport`·`TodoRepositoryImpl`(공유)이 이 경계를 보여 준다(ADR-0032, ADR-0043, ADR-0049).
 - 코어 테스트는 Crux처럼 나간 셸 기능 호출을 모으고 응답을 넣어 확인한다. 기록기는 bridge-gen이 셸 기능마다 생성한다(ADR-0044).
 
 ## 직접 호출과 채널
@@ -40,6 +40,20 @@
 
 - wire 형식은 [wire-format.md](wire-format.md), 생성기 입력이 되는 스키마는 [schema-json.md](schema-json.md)에 있다.
 - 같은 wire를 carti-RIBs-KMP도 쓴다. KMP는 반대로 Kotlin 셸(Android·JS)에서 직접 호출하고 Swift 셸에서 채널을 쓴다.
+
+## 뷰 계약 이름
+
+뷰 계약 개념은 carti-RIBs-KMP와 같고 이름은 각 언어 관용을 따른다(ADR-0048, KMP ADR-0028).
+
+| 개념 | Swift | KMP |
+|---|---|---|
+| 상태 계약 | `StateViewContract` | `StateView` |
+| 슬롯 계약 | `SlotViewContract` | `SlotView` |
+| 액션 받기 | `onAction` 클로저 | `actions: ActionListener` |
+| 자식 배치 | `show(_:in:)`, `hide(_:)` | `show(child, slot)`, `hide(child)` |
+| 범용 채널 화면 | `StateChannelViewControllable`, `SlotChannelViewControllable` | `StateChannelView`, `SlotChannelView` |
+
+- 코어는 이 모양을 강제하지 않는다. 다른 모양이 필요한 피처는 자기 계약을 둔다(Login 샘플).
 
 ## 가져오지 않는 것
 

@@ -37,7 +37,7 @@ final class LoggedOutTests {
     private var view: FakeLoggedOutView { views.views.last! }
 
     private func login(_ name: String) async {
-        view.listener?.handle(.loginTapped(rawName: name))
+        view.onAction?(.loginTapped(rawName: name))
         await runCurrent()
     }
 
@@ -106,7 +106,7 @@ final class LoggedOutTests {
         await runCurrent()
 
         #expect(auth.wasCancelled)
-        #expect(view.listener == nil)
+        #expect(view.onAction == nil)
         parent.attach(router)  // deinit의 detach와 짝을 맞춘다.
         #expect(view.state?.isLoading == false)
     }

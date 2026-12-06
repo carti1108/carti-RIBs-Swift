@@ -6,8 +6,7 @@
 
 | 위치 | 내용 |
 |---|---|
-| `swift/Sources/FeatureXxxAndroid` | 피처의 Android 화면(뷰 계약 구현)과 뷰 팩토리 |
-| `swift/Sources/TodoAndroidSupport` | 루트 화면. 피처 화면은 `RIBsChannel`의 `ChannelViewControllable`을 상속합니다(ADR-0047) |
+| `swift/Sources/TodoAndroidSupport` | 루트 화면. 피처 화면은 공유 패키지 `TodoChannelViews`의 `TodoChannelViewFactory`가 `RIBsChannel`의 범용 채널 화면으로 만듭니다(ADR-0048) |
 | `swift/Sources/TodoModularAndroid` | 앱 컨트롤러, 전체 앱과 피처별 데모 조립 |
 | `swift/Sources/TodoModularBridge` | JNI 진입점(`@_cdecl`)과 앱 채널 |
 | `bridge` | Kotlin 쪽 브리지(`SwiftBridge`, `RibActivity`), `HttpUrlConnectionTransport`. Swift 교차 빌드를 Gradle에 잇습니다 |

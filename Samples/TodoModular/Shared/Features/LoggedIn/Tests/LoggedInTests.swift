@@ -121,7 +121,7 @@ final class LoggedInTests {
     }
 
     @Test func logoutTellsListener() {
-        view.listener?.handle(.logoutTapped)
+        view.onAction?(.logoutTapped)
 
         #expect(listener.logoutRequests == 1)
     }

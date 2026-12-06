@@ -1,4 +1,4 @@
-### ADR-0048 TodoModular를 화면 µFeature와 `Core/{Domain, Data, Infrastructure}/<영역>` 계층 모듈로 나눈다
+### ADR-0049 TodoModular를 화면 µFeature와 `Core/{Domain, Data, Infrastructure}/<영역>` 계층 모듈로 나눈다
 - 상태: 채택
 - 날짜: 2026-12-06
 - 배경:

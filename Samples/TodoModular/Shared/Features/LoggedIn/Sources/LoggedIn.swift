@@ -6,7 +6,7 @@ import PresentationCommon
 import RIBs
 import TodoDomain
 
-/// 목록과 상세가 같은 저장소를 쓰도록 여기서 한 번만 만든다. 비어 있는 채로 시작하고 목록 피처가 채운다(ADR-0048).
+/// 목록과 상세가 같은 저장소를 쓰도록 여기서 한 번만 만든다. 비어 있는 채로 시작하고 목록 피처가 채운다(ADR-0049).
 final class LoggedInComponent: Component<any LoggedInDependency>, TodoListDependency, TodoDetailDependency {
     var todoRepository: any TodoRepository { shared { dependency.makeTodoRepository() } }
 
@@ -60,8 +60,7 @@ protocol LoggedInInternalRouting: AnyObject {
 
 /// 목록을 기본 화면으로 두고 상세를 그 위에 보여 준다. 뒤로 가기는 열린 상세를 닫고, 닫을 것이 없으면 false.
 /// 저장 상태: 완료한 할 일과 열려 있던 상세 id.
-final class LoggedInInteractor: PresentableInteractor<any LoggedInPresentable>, LoggedInPresentableListener,
-    TodoListListener, TodoDetailListener
+final class LoggedInInteractor: PresentableInteractor<any LoggedInViewContract>, TodoListListener, TodoDetailListener
 {
     static let doneIDsKey = "doneIds"
     static let openDetailIDKey = "openDetailId"
@@ -78,7 +77,7 @@ final class LoggedInInteractor: PresentableInteractor<any LoggedInPresentable>, 
     private var pendingDetailID: Int64?
 
     init(
-        presenter: any LoggedInPresentable,
+        presenter: any LoggedInViewContract,
         userName: String,
         getTodos: any GetTodosUseCase,
         observeTodos: any ObserveTodosUseCase,
@@ -98,7 +97,7 @@ final class LoggedInInteractor: PresentableInteractor<any LoggedInPresentable>, 
     }
 
     override func didBecomeActive() {
-        presenter.listener = self
+        presenter.onAction = { [weak self] in self?.handle($0) }
         presenter.render(viewState)
         if let doneIDs = savedInstanceState?[Self.doneIDsKey]?.listValue {
             restoreDoneTodos.execute(ids: doneIDs.compactMap(\.intValue))
@@ -111,7 +110,7 @@ final class LoggedInInteractor: PresentableInteractor<any LoggedInPresentable>, 
     }
 
     override func willResignActive() {
-        presenter.listener = nil
+        presenter.onAction = nil
     }
 
     override func onSaveInstanceState(_ outState: inout [String: RibValue]) {
@@ -180,7 +179,7 @@ final class LoggedInInteractor: PresentableInteractor<any LoggedInPresentable>, 
     func didRequestCloseDetail() { router?.routeAwayFromDetail() }
 }
 
-final class LoggedInRouter: ViewableRouter<LoggedInInteractor, any LoggedInViewControllable>, LoggedInRouting,
+final class LoggedInRouter: ViewableRouter<LoggedInInteractor, any LoggedInViewContract>, LoggedInRouting,
     LoggedInInternalRouting
 {
     private let listBuilder: any TodoListBuildable
@@ -190,7 +189,7 @@ final class LoggedInRouter: ViewableRouter<LoggedInInteractor, any LoggedInViewC
 
     init(
         interactor: LoggedInInteractor,
-        viewController: any LoggedInViewControllable,
+        viewController: any LoggedInViewContract,
         listBuilder: any TodoListBuildable,
         detailBuilder: any TodoDetailBuildable
     ) {
@@ -206,21 +205,21 @@ final class LoggedInRouter: ViewableRouter<LoggedInInteractor, any LoggedInViewC
         guard list == nil else { return }
         let child = listBuilder.build(listener: interactor)
         attachChild(child)
-        viewController.showList(child.viewControllable)
+        viewController.show(child.viewControllable, in: .list)
         list = child
     }
 
     func routeToDetail(todoID: Int64) {
         guard detail == nil, let child = detailBuilder.build(listener: interactor, todoID: todoID) else { return }
         attachChild(child)
-        viewController.showDetail(child.viewControllable)
+        viewController.show(child.viewControllable, in: .detail)
         detail = child
     }
 
     func routeAwayFromDetail() {
         guard let child = detail else { return }
         detachChild(child)
-        viewController.hideDetail(child.viewControllable)
+        viewController.hide(child.viewControllable)
         detail = nil
     }
 }

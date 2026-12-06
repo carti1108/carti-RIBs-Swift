@@ -21,7 +21,7 @@ public final class TodoListBuilder: Builder<any TodoListDependency>, TodoListBui
             addTodos: dependency.addTodosUseCase,
             listener: listener
         )
-        return ViewableRouter<TodoListInteractor, any TodoListViewControllable>(
+        return ViewableRouter<TodoListInteractor, any TodoListViewContract>(
             interactor: interactor, viewController: view
         )
     }
@@ -33,9 +33,9 @@ extension TodoRowViewState {
     }
 }
 
-/// 저장소의 목록을 구독해 뷰를 갱신한다. 저장소가 비어 있으면 원격에서 불러와 채운다(ADR-0048).
+/// 저장소의 목록을 구독해 뷰를 갱신한다. 저장소가 비어 있으면 원격에서 불러와 채운다(ADR-0049).
 /// 구독과 불러오기는 활성 구간에서만 돈다.
-final class TodoListInteractor: PresentableInteractor<any TodoListPresentable>, TodoListPresentableListener {
+final class TodoListInteractor: PresentableInteractor<any TodoListViewContract> {
     static let loadError = "할 일을 불러오지 못했습니다"
 
     private let loadTodos: any LoadTodosUseCase
@@ -46,7 +46,7 @@ final class TodoListInteractor: PresentableInteractor<any TodoListPresentable>, 
     private var viewState = TodoListViewState()
 
     init(
-        presenter: any TodoListPresentable,
+        presenter: any TodoListViewContract,
         loadTodos: any LoadTodosUseCase,
         getTodos: any GetTodosUseCase,
         observeTodos: any ObserveTodosUseCase,
@@ -64,7 +64,7 @@ final class TodoListInteractor: PresentableInteractor<any TodoListPresentable>, 
     private var isLoaded: Bool { getTodos.execute() != nil }
 
     override func didBecomeActive() {
-        presenter.listener = self
+        presenter.onAction = { [weak self] in self?.handle($0) }
         let updates = observeTodos.execute()
         startTask { [weak self] in
             for await todos in updates {
@@ -75,7 +75,7 @@ final class TodoListInteractor: PresentableInteractor<any TodoListPresentable>, 
     }
 
     override func willResignActive() {
-        presenter.listener = nil
+        presenter.onAction = nil
         // 취소된 요청이 남긴 로딩 표시를 지운다(ADR-0025).
         update { $0.isLoading = false }
     }

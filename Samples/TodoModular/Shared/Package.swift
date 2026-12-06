@@ -1,7 +1,7 @@
 // swift-tools-version: 6.0
 import PackageDescription
 
-// µFeature 샘플의 공유 패키지(ADR-0024, ADR-0048). 화면 피처마다 Interface·Impl·Testing·Tests 타깃을 두고,
+// µFeature 샘플의 공유 패키지(ADR-0024, ADR-0049). 화면 피처마다 Interface·Impl·Testing·Tests 타깃을 두고,
 // 화면이 아닌 것은 Core/{Domain, Data, Infrastructure, Testing}/<영역>에 둔다. 화면은 <영역>Domain만 안다.
 // 실제 Impl과 Data·Infrastructure 구현을 잇는 곳은 TodoAppRoot 하나다.
 // 경계 검사: scripts/check-sample-boundaries.sh (ADR-0028). SwiftPM의 --explicit-target-dependency-import-check는
@@ -52,7 +52,7 @@ let libraryNames = [
     "NetworkInfrastructure", "TimeInfrastructure", "TimeTesting",
     "AuthDomain", "AuthData", "AuthInfrastructure", "AuthTesting",
     "TodoDomain", "TodoData", "TodoInfrastructure", "TodoTesting",
-    "PresentationCommon", "PresentationCommonTesting", "TodoShellTesting", "TodoAppRoot",
+    "PresentationCommon", "PresentationCommonTesting", "TodoShellTesting", "TodoAppRoot", "TodoChannelViews",
 ]
     + features.flatMap { ["Feature\($0)Interface", "Feature\($0)", "Feature\($0)Testing"] }
 
@@ -64,7 +64,7 @@ let package = Package(
         .package(name: "RIBs", path: "../../.."),
     ],
     targets: [
-        // 기술 Infrastructure(ADR-0048). 플랫폼이 구현하는 HTTP 전송 프로토콜과 공용 HTTP 부품, 시계.
+        // 기술 Infrastructure(ADR-0049). 플랫폼이 구현하는 HTTP 전송 프로토콜과 공용 HTTP 부품, 시계.
         .target(
             name: "NetworkInfrastructure",
             dependencies: [.product(name: "RIBsChannel", package: "RIBs")],
@@ -77,7 +77,7 @@ let package = Package(
         ),
         .target(name: "TimeInfrastructure", path: "Core/Infrastructure/Time/Sources"),
         .target(name: "TimeTesting", dependencies: ["TimeInfrastructure"], path: "Core/Testing/Time"),
-        // Auth 영역(ADR-0048). 세션 시간은 Domain의 의존 프로토콜 SessionClock을 Infrastructure가 시계로 구현한다.
+        // Auth 영역(ADR-0049). 세션 시간은 Domain의 의존 프로토콜 SessionClock을 Infrastructure가 시계로 구현한다.
         .target(name: "AuthDomain", path: "Core/Domain/Auth/Sources"),
         .testTarget(name: "AuthDomainTests", dependencies: ["AuthDomain", "TimeTesting"], path: "Core/Domain/Auth/Tests"),
         .target(name: "AuthData", dependencies: ["AuthDomain"], path: "Core/Data/Auth/Sources"),
@@ -92,7 +92,7 @@ let package = Package(
             path: "Core/Infrastructure/Auth/Tests"
         ),
         .target(name: "AuthTesting", dependencies: ["AuthDomain", "AuthData"], path: "Core/Testing/Auth"),
-        // Todo 영역(ADR-0048). Domain ← Data ← Infrastructure. Foundation은 Infrastructure에만 쓴다.
+        // Todo 영역(ADR-0049). Domain ← Data ← Infrastructure. Foundation은 Infrastructure에만 쓴다.
         .target(name: "TodoDomain", path: "Core/Domain/Todo/Sources"),
         .testTarget(name: "TodoDomainTests", dependencies: ["TodoDomain", "TodoTesting"], path: "Core/Domain/Todo/Tests"),
         .target(name: "TodoData", dependencies: ["TodoDomain"], path: "Core/Data/Todo/Sources"),
@@ -115,7 +115,7 @@ let package = Package(
             path: "Core/Infrastructure/Todo/Tests"
         ),
         .target(name: "TodoTesting", dependencies: ["TodoDomain", "TodoData"], path: "Core/Testing/Todo"),
-        // 화면 피처가 함께 쓰는 표현 계층 도구(ADR-0048). 두 번째 화면이 필요로 할 때 만든다.
+        // 화면 피처가 함께 쓰는 표현 계층 도구(ADR-0049). 두 번째 화면이 필요로 할 때 만든다.
         .target(name: "PresentationCommon", dependencies: [ribs], path: "Features/Common/Sources"),
         .target(name: "PresentationCommonTesting", dependencies: [ribs], path: "Features/Common/Testing"),
         // bridge-gen --swift-testing-out이 만든 셸 기능 기록기(ADR-0044). 생성 파일이 계약 파일의 import를 그대로 가져와 피처 Interface도 잇는다.
@@ -131,6 +131,13 @@ let package = Package(
             dependencies: ["AuthDomain", "TodoDomain", "NetworkInfrastructure", .product(name: "RIBsChannel", package: "RIBs")]
                 + features.map { Target.Dependency.target(name: "Feature\($0)Interface") },
             path: "Bench"
+        ),
+        // Web·Android가 같이 쓰는 범용 채널 화면 팩토리(ADR-0048).
+        .target(
+            name: "TodoChannelViews",
+            dependencies: [ribs, .product(name: "RIBsChannel", package: "RIBs")]
+                + features.map { Target.Dependency.target(name: "Feature\($0)Interface") },
+            path: "Channel/Sources"
         ),
         .target(
             name: "TodoAppRoot",

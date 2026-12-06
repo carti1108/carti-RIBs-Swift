@@ -1,4 +1,4 @@
-/// 할 일 저장소. 불러온 목록을 들고 있고, 그 수명은 인스턴스를 만든 RIB을 따른다(ADR-0048).
+/// 할 일 저장소. 불러온 목록을 들고 있고, 그 수명은 인스턴스를 만든 RIB을 따른다(ADR-0049).
 /// 구현은 `TodoData`의 `TodoRepositoryImpl`이다. 화면은 이 프로토콜을 직접 부르지 않고 UseCase를 거친다.
 @MainActor
 public protocol TodoRepository: AnyObject {

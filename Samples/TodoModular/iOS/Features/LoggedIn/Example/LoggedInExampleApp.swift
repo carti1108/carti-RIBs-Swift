@@ -53,7 +53,7 @@ final class LoggedInExampleHarness: LoggedInListener {
 
 /// 자식 화면 대신 그리는 단순한 SwiftUI 화면.
 @MainActor
-private final class PlaceholderScreen: TodoListViewControllable, TodoDetailViewControllable, SwiftUIRenderable {
+private final class PlaceholderScreen: ViewControllable, SwiftUIRenderable {
     private let title: String
     private let actionTitle: String
     private let action: () -> Void

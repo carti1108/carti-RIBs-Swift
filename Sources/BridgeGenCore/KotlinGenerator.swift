@@ -16,7 +16,7 @@ public enum KotlinGenerator {
                 if e.isSimple {
                     emitSimpleEnum(name: ktName, spec: e, into: &lines)
                 } else {
-                    emitSealedEnum(name: ktName, cases: e.cases, schema: schema, into: &lines)
+                    emitSealedEnum(name: ktName, cases: e.cases, schema: schema, packageName: packageName, into: &lines)
                 }
             case .struct(let s):
                 emitDataClass(name: ktName, fields: s.fields, schema: schema, into: &lines)
@@ -27,7 +27,7 @@ public enum KotlinGenerator {
         for feature in schema.features {
             emitDataClass(name: feature.stateTypeName, fields: feature.stateFields, schema: schema, into: &lines)
             lines.append("")
-            emitSealedEnum(name: feature.actionTypeName, cases: feature.actions, schema: schema, into: &lines)
+            emitSealedEnum(name: feature.actionTypeName, cases: feature.actions, schema: schema, packageName: packageName, into: &lines)
             lines.append("")
         }
 
@@ -81,7 +81,14 @@ public enum KotlinGenerator {
         lines.append("}")
     }
 
-    private static func emitSealedEnum(name: String, cases: [EnumCaseSpec], schema: BridgeSchema, into lines: inout [String]) {
+    private static func emitSealedEnum(
+        name: String, cases: [EnumCaseSpec], schema: BridgeSchema, packageName: String, into lines: inout [String]
+    ) {
+        let scope = KotlinNameScope(
+            caseNames: Set(cases.map { pascalCase($0.name) }),
+            topLevelNames: topLevelNames(schema),
+            packageName: packageName
+        )
         lines.append("sealed interface \(name) {")
         lines.append("    fun toJson(): JSONObject")
         lines.append("")
@@ -95,7 +102,7 @@ public enum KotlinGenerator {
                 lines.append("    data class \(caseName)(")
                 for (idx, p) in c.params.enumerated() {
                     let comma = idx < c.params.count - 1 ? "," : ""
-                    lines.append("        val \(p.name): \(ktType(p.type, schema: schema))\(comma)")
+                    lines.append("        val \(p.name): \(ktType(p.type, schema: schema, scope: scope))\(comma)")
                 }
                 lines.append("    ) : \(name) {")
                 lines.append("        override fun toJson(): JSONObject = JSONObject().apply {")
@@ -116,7 +123,7 @@ public enum KotlinGenerator {
                 lines.append("            \"\(c.name)\" -> \(caseName)")
             } else {
                 let args = c.params
-                    .map { "\($0.name) = \(decodeExpr("json.opt(\"\($0.name)\")", type: $0.type, schema: schema, depth: 0))" }
+                    .map { "\($0.name) = \(decodeExpr("json.opt(\"\($0.name)\")", type: $0.type, schema: schema, depth: 0, scope: scope))" }
                     .joined(separator: ", ")
                 lines.append("            \"\(c.name)\" -> \(caseName)(\(args))")
             }
@@ -127,7 +134,11 @@ public enum KotlinGenerator {
         lines.append("}")
     }
 
-    /// JSON 값(`Any?`) 식 `expr`을 Kotlin 값으로 바꾸는 식. 중첩 람다 변수는 `depth`로 이름을 나눈다.
+    /// 패키지 맨 위에 만드는 타입 이름.
+    private static func topLevelNames(_ schema: BridgeSchema) -> Set<String> {
+        Set(schema.namedTypes.keys.map(ktTypeName(for:)))
+            .union(schema.features.flatMap { [$0.stateTypeName, $0.actionTypeName] })
+    }
 }
 
 private let runtimeHelpers = """

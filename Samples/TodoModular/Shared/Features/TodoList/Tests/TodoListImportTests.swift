@@ -32,7 +32,7 @@ final class TodoListImportTests {
 
     @Test func 공백과빈줄이섞인파일일때_받으면_다듬은줄만더하는지() async {
         // given / when
-        view.listener?.handle(.fileReceived(name: "할일.txt", text: "  빨래 \r\n\n장보기\n   \n"))
+        view.onAction?(.fileReceived(name: "할일.txt", text: "  빨래 \r\n\n장보기\n   \n"))
         await runCurrent()
 
         // then
@@ -44,7 +44,7 @@ final class TodoListImportTests {
 
     @Test func 줄이없는파일일때_받으면_더하지않고알리는지() async {
         // given / when
-        view.listener?.handle(.fileReceived(name: "빈.txt", text: " \n\t\n"))
+        view.onAction?(.fileReceived(name: "빈.txt", text: " \n\t\n"))
         await runCurrent()
 
         // then
@@ -58,7 +58,7 @@ final class TodoListImportTests {
         let lines = (1...(limit + 3)).map { "할 일 \($0)" }
 
         // when
-        view.listener?.handle(.fileReceived(name: "많음.txt", text: lines.joined(separator: "\n")))
+        view.onAction?(.fileReceived(name: "많음.txt", text: lines.joined(separator: "\n")))
         await runCurrent()
 
         // then
@@ -91,7 +91,7 @@ final class TodoListImportBeforeLoadTests {
         let view = views.views.last!
 
         // when
-        view.listener?.handle(.fileReceived(name: "할일.txt", text: "빨래"))
+        view.onAction?(.fileReceived(name: "할일.txt", text: "빨래"))
         await runCurrent()
 
         // then

@@ -8,6 +8,7 @@ import RIBsChannel
 import Testing
 import TimeTesting
 import TodoAndroidSupport
+import TodoChannelViews
 import TodoModularAndroid
 
 /// 루트 화면의 화면 트리(JSON). 채널 화면은 싣지 않고 데모 이벤트만 싣는다.
@@ -48,8 +49,8 @@ private final class RecordingChannel: ChannelHost {
         }
     }
 
-    var screenMakers: AndroidChannelScreens {
-        AndroidChannelScreens(
+    var screenMakers: TodoChannelViewFactory {
+        TodoChannelViewFactory(
             loggedOut: maker("LoggedOut"),
             loggedIn: maker("LoggedIn"),
             todoList: maker("TodoList"),
@@ -115,7 +116,7 @@ struct TodoAppControllerTests {
     private let controller: TodoAppController
 
     init() {
-        controller = TodoAppController(authRemoteDataSource: auth, clock: ManualClock(), channelScreens: recorder.screenMakers, sink: { _ in })
+        controller = TodoAppController(authRemoteDataSource: auth, clock: ManualClock(), features: recorder.screenMakers, sink: { _ in })
     }
 
     private func logIn() async {
@@ -188,7 +189,7 @@ struct TodoAppControllerTests {
         let saved = try #require(controller.saveState())
         controller.stop()
         let restoredRecorder = RecordingChannel()
-        let restored = TodoAppController(authRemoteDataSource: FakeAuthRemoteDataSource(), clock: ManualClock(), channelScreens: restoredRecorder.screenMakers, sink: { _ in })
+        let restored = TodoAppController(authRemoteDataSource: FakeAuthRemoteDataSource(), clock: ManualClock(), features: restoredRecorder.screenMakers, sink: { _ in })
 
         // when
         let didRestore = restored.start(savedState: saved)
@@ -209,7 +210,7 @@ struct FeatureDemoControllerTests {
     private let recorder = RecordingChannel()
 
     private func makeDemo(_ feature: DemoFeature) -> FeatureDemoController {
-        FeatureDemoController(feature: feature, authRemoteDataSource: FakeAuthRemoteDataSource(), clock: ManualClock(), channelScreens: recorder.screenMakers, sink: { _ in })
+        FeatureDemoController(feature: feature, authRemoteDataSource: FakeAuthRemoteDataSource(), clock: ManualClock(), features: recorder.screenMakers, sink: { _ in })
     }
 
     @Test(arguments: [

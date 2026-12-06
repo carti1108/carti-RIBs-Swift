@@ -16,7 +16,7 @@ import TodoData
 import TodoDomain
 import TodoInfrastructure
 
-/// 조립 모듈(ADR-0024, ADR-0048). 피처 Impl과 Data·Infrastructure 구현을 아는 곳은 여기 하나다.
+/// 조립 모듈(ADR-0024, ADR-0049). 피처 Impl과 Data·Infrastructure 구현을 아는 곳은 여기 하나다.
 
 /// 루트 뷰 계약. 자식 RIB 화면 하나를 보여 준다. 플랫폼이 구현한다.
 @MainActor
@@ -42,7 +42,7 @@ public final class TodoApp<Factory: TodoAppViewFactory> {
 
     /// `authRemoteDataSource`는 로그인을 처리한다. 샘플 앱은 `DelayedAuthRemoteDataSource`를 넘긴다.
     /// `todoRemoteDataSource`를 주지 않으면 샘플 서버(`SampleTodoServer`)에서 가져온다.
-    /// 실제 앱은 플랫폼의 전송 구현으로 만든 `TodoRemoteDataSourceImpl`을 넘긴다(ADR-0033, ADR-0048).
+    /// 실제 앱은 플랫폼의 전송 구현으로 만든 `TodoRemoteDataSourceImpl`을 넘긴다(ADR-0033, ADR-0049).
     public init(
         viewFactory: Factory,
         authRemoteDataSource: any AuthRemoteDataSource,
@@ -103,7 +103,7 @@ final class RootComponent: EmptyComponent, LoggedOutDependency, LoggedInDependen
 
     var observeSessionTimeUseCase: any ObserveSessionTimeUseCase { ObserveSessionTimeUseCaseImpl(clock: sessionClock) }
 
-    /// LoggedIn을 붙일 때마다 새 저장소를 만든다. 로그아웃하면 LoggedIn과 함께 버린다(ADR-0048).
+    /// LoggedIn을 붙일 때마다 새 저장소를 만든다. 로그아웃하면 LoggedIn과 함께 버린다(ADR-0049).
     func makeTodoRepository() -> any TodoRepository {
         TodoRepositoryImpl(remote: todoRemoteDataSource)
     }

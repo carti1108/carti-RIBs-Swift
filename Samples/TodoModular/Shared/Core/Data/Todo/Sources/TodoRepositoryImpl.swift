@@ -1,7 +1,7 @@
 import TodoDomain
 
 /// 불러온 목록을 캐시로 들고 있는 저장소. 수명은 이 인스턴스를 만든 RIB을 따른다.
-/// 앱은 LoggedIn을 붙일 때마다 새로 만들고, LoggedIn Component가 `shared`로 목록과 상세에 나눠 준다(ADR-0048).
+/// 앱은 LoggedIn을 붙일 때마다 새로 만들고, LoggedIn Component가 `shared`로 목록과 상세에 나눠 준다(ADR-0049).
 @MainActor
 public final class TodoRepositoryImpl: TodoRepository {
     private let remote: any TodoRemoteDataSource

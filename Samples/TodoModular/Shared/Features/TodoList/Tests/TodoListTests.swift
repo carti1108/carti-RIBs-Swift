@@ -46,7 +46,7 @@ final class TodoListTests {
 
     @Test func 붙어있을때_할일을누르면_리스너에알리는지() {
         // given / when
-        view.listener?.handle(.todoTapped(id: 2))
+        view.onAction?(.todoTapped(id: 2))
 
         // then
         #expect(listener.selectedIDs == [2])

@@ -2,18 +2,14 @@ import AuthData
 import AuthDomain
 import AuthInfrastructure
 import FeatureLoggedIn
-import FeatureLoggedInAndroid
 import FeatureLoggedInInterface
 import FeatureLoggedInTesting
 import FeatureLoggedOut
-import FeatureLoggedOutAndroid
 import FeatureLoggedOutInterface
 import FeatureTodoDetail
-import FeatureTodoDetailAndroid
 import FeatureTodoDetailInterface
 import FeatureTodoDetailTesting
 import FeatureTodoList
-import FeatureTodoListAndroid
 import FeatureTodoListInterface
 import FeatureTodoListTesting
 import PresentationCommonTesting
@@ -21,6 +17,7 @@ import RIBs
 import RIBsAndroid
 import TimeInfrastructure
 import TodoAndroidSupport
+import TodoChannelViews
 import TodoTesting
 
 /// 단독 실행 앱이 띄울 수 있는 피처. Kotlin demo 모듈이 이 문자열로 고른다.
@@ -36,7 +33,7 @@ public final class FeatureDemoController: RibController {
     private let authRemoteDataSource: any AuthRemoteDataSource
     private let clock: any SleepClock
     private let stack: RenderStack
-    private let channelScreens: AndroidChannelScreens
+    private let features: TodoChannelViewFactory
     private let root: HostRootScreen
     private let parent = TestParentRouter()
     private var router: (any ViewableRouting)?
@@ -45,13 +42,13 @@ public final class FeatureDemoController: RibController {
         feature: DemoFeature,
         authRemoteDataSource: any AuthRemoteDataSource,
         clock: any SleepClock = TaskSleepClock(),
-        channelScreens: AndroidChannelScreens,
+        features: TodoChannelViewFactory,
         sink: @escaping (String) -> Void
     ) {
         self.feature = feature
         self.authRemoteDataSource = authRemoteDataSource
         self.clock = clock
-        self.channelScreens = channelScreens
+        self.features = features
         stack = RenderStack(sink: sink)
         root = HostRootScreen(renderer: stack.renderer)
     }
@@ -87,37 +84,29 @@ public final class FeatureDemoController: RibController {
     private func build() -> any ViewableRouting {
         switch feature {
         case .loggedOut:
-            return LoggedOutBuilder(dependency: self, viewFactory: LoggedOutAndroidViewFactory(makeChannelScreen: channelScreens.loggedOut))
+            return LoggedOutBuilder(dependency: self, viewFactory: features)
                 .build(listener: self)
         case .loggedIn:
             let repository = FakeTodoRepository()
             let dependency = FakeLoggedInDependency(
                 observeSessionTimeUseCase: ObserveSessionTimeUseCaseImpl(clock: SessionClockImpl(clock: clock)),
-                listBuilder: TodoListBuilder(dependency: FakeTodoListDependency(repository: repository), viewFactory: todoListViewFactory),
-                detailBuilder: TodoDetailBuilder(dependency: FakeTodoDetailDependency(repository: repository), viewFactory: todoDetailViewFactory),
+                listBuilder: TodoListBuilder(dependency: FakeTodoListDependency(repository: repository), viewFactory: features),
+                detailBuilder: TodoDetailBuilder(dependency: FakeTodoDetailDependency(repository: repository), viewFactory: features),
                 todoRepository: repository
             )
-            return LoggedInBuilder(dependency: dependency, viewFactory: LoggedInAndroidViewFactory(makeChannelScreen: channelScreens.loggedIn))
+            return LoggedInBuilder(dependency: dependency, viewFactory: features)
                 .build(listener: self, userName: "demo")
         case .todoList:
-            return TodoListBuilder(dependency: todoListDependency, viewFactory: todoListViewFactory)
+            return TodoListBuilder(dependency: todoListDependency, viewFactory: features)
                 .build(listener: self)
         case .todoDetail:
             let dependency = FakeTodoDetailDependency()
             guard let firstID = dependency.repository.todos?.first?.id,
-                  let child = TodoDetailBuilder(dependency: dependency, viewFactory: todoDetailViewFactory)
+                  let child = TodoDetailBuilder(dependency: dependency, viewFactory: features)
                       .build(listener: self, todoID: firstID)
             else { preconditionFailure("sample store should contain at least one todo") }
             return child
         }
-    }
-
-    private var todoListViewFactory: TodoListAndroidViewFactory {
-        TodoListAndroidViewFactory(makeChannelScreen: channelScreens.todoList)
-    }
-
-    private var todoDetailViewFactory: TodoDetailAndroidViewFactory {
-        TodoDetailAndroidViewFactory(makeChannelScreen: channelScreens.todoDetail)
     }
 
     private lazy var todoListDependency = FakeTodoListDependency()

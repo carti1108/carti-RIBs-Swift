@@ -69,7 +69,7 @@ final class TodoAppTests {
 
     private func startLoggedIn() async throws {
         try app.start(host: host)
-        loggedOut.listener?.handle(.loginTapped(rawName: "carti"))
+        loggedOut.onAction?(.loginTapped(rawName: "carti"))
         await runCurrent()
         auth.respond(.success(userName: "carti"))
         await runCurrent()
@@ -89,7 +89,7 @@ final class TodoAppTests {
         )
         defer { remote.stop() }
         try remote.start(host: FakeHost())
-        remoteFactory.loggedOut.views.last?.listener?.handle(.loginTapped(rawName: "carti"))
+        remoteFactory.loggedOut.views.last?.onAction?(.loginTapped(rawName: "carti"))
         await runCurrent()
         remoteAuth.respond(.success(userName: "carti"))
         await runCurrent()
@@ -127,9 +127,9 @@ final class TodoAppTests {
 
     @Test func detailToggleReachesListAndBackPopsDetail() async throws {
         try await startLoggedIn()
-        factory.todoList.views.last?.listener?.handle(.todoTapped(id: 1))
+        factory.todoList.views.last?.onAction?(.todoTapped(id: 1))
 
-        factory.todoDetail.views.last?.listener?.handle(.toggleDoneTapped)
+        factory.todoDetail.views.last?.onAction?(.toggleDoneTapped)
         await runCurrent()
         #expect(factory.todoList.views.last?.state?.todos.filter(\.isDone).map(\.id) == [1])
 
@@ -141,7 +141,7 @@ final class TodoAppTests {
     @Test func logoutReturnsToFreshLoggedOut() async throws {
         try await startLoggedIn()
 
-        factory.loggedIn.views.last?.listener?.handle(.logoutTapped)
+        factory.loggedIn.views.last?.onAction?(.logoutTapped)
 
         #expect(factory.loggedOut.views.count == 2)
         #expect(factory.root.screen === loggedOut)
@@ -155,8 +155,8 @@ final class TodoAppTests {
 
     @Test func savedStateRestoresUserOpenDetailAndDoneTodos() async throws {
         try await startLoggedIn()
-        factory.todoList.views.last?.listener?.handle(.todoTapped(id: 3))
-        factory.todoDetail.views.last?.listener?.handle(.toggleDoneTapped)
+        factory.todoList.views.last?.onAction?(.todoTapped(id: 3))
+        factory.todoDetail.views.last?.onAction?(.toggleDoneTapped)
         let saved = app.saveState()
         app.stop()
 
@@ -173,12 +173,12 @@ final class TodoAppTests {
         restored.stop()
     }
 
-    /// 목록을 불러오는 중에 다시 저장해도 복원하려던 상세와 완료 표시를 잃지 않는다(ADR-0016, ADR-0048).
+    /// 목록을 불러오는 중에 다시 저장해도 복원하려던 상세와 완료 표시를 잃지 않는다(ADR-0016, ADR-0049).
     @Test func 목록을불러오는중일때_다시저장하면_열려던상세와완료표시를잃지않는지() async throws {
         // given
         try await startLoggedIn()
-        factory.todoList.views.last?.listener?.handle(.todoTapped(id: 3))
-        factory.todoDetail.views.last?.listener?.handle(.toggleDoneTapped)
+        factory.todoList.views.last?.onAction?(.todoTapped(id: 3))
+        factory.todoDetail.views.last?.onAction?(.toggleDoneTapped)
         let saved = app.saveState()
         app.stop()
 

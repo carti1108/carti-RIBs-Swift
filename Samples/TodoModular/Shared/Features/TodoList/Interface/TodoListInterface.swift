@@ -1,7 +1,7 @@
 import RIBs
 import TodoDomain
 
-/// 목록 한 줄. 엔티티 `Todo`를 뷰에 내보내지 않으려고 따로 둔다(ADR-0048).
+/// 목록 한 줄. 엔티티 `Todo`를 뷰에 내보내지 않으려고 따로 둔다(ADR-0049).
 public struct TodoRowViewState: Identifiable, Equatable, Sendable {
     public let id: Int64
     public let title: String
@@ -39,22 +39,8 @@ public enum TodoListViewAction: Equatable, Sendable {
     case fileReceived(name: String, text: String)
 }
 
-@MainActor
-public protocol TodoListPresentableListener: AnyObject {
-    func handle(_ action: TodoListViewAction)
-}
-
-@MainActor
-public protocol TodoListPresentable: Presentable {
-    var listener: (any TodoListPresentableListener)? { get set }
-    func render(_ state: TodoListViewState)
-}
-
-@MainActor
-public protocol TodoListViewControllable: ViewControllable {}
-
-@MainActor
-public protocol TodoListViewContract: TodoListPresentable, TodoListViewControllable {}
+/// 뷰 계약(ADR-0048). 플랫폼이 구현한다.
+public typealias TodoListViewContract = StateViewContract<TodoListViewState, TodoListViewAction>
 
 @MainActor
 public protocol TodoListViewFactory: AnyObject {

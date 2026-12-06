@@ -1,4 +1,4 @@
-/// 기다릴 때 쓰는 시계(ADR-0048 기술 Infrastructure). 테스트는 시간을 직접 넘기는 가짜(`TimeTesting.ManualClock`)를 넣는다.
+/// 기다릴 때 쓰는 시계(ADR-0049 기술 Infrastructure). 테스트는 시간을 직접 넘기는 가짜(`TimeTesting.ManualClock`)를 넣는다.
 @MainActor
 public protocol SleepClock: AnyObject {
     /// `duration`만큼 기다린다. 기다리는 Task가 취소되면 `CancellationError`를 던진다.

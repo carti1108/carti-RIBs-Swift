@@ -1,6 +1,6 @@
 # TodoModular (µFeature 샘플)
 
-로그인 → 할 일 목록 → 상세 흐름을 피처마다 Interface·Impl·Testing 모듈로 나눈 샘플입니다(ADR-0024). RIB 트리와 Core 계층(Domain·Data·Infrastructure)은 공유 패키지 하나에 두고, iOS·웹·Android가 화면만 따로 그립니다(ADR-0048).
+로그인 → 할 일 목록 → 상세 흐름을 피처마다 Interface·Impl·Testing 모듈로 나눈 샘플입니다(ADR-0024). RIB 트리와 Core 계층(Domain·Data·Infrastructure)은 공유 패키지 하나에 두고, iOS·웹·Android가 화면만 따로 그립니다(ADR-0049).
 
 | 위치 | 내용 |
 |---|---|
@@ -47,4 +47,4 @@ swift build && swift test
 
 ## 새 피처 만들기
 
-`new-rib` 플러그인의 `--feature`가 이 구조대로 Interface·Impl·Testing·Tests를 만들고, `--android`·`--web`이 플랫폼 연결 코드를 만듭니다([저장소 README](../../README.md#새-rib-만들기), ADR-0029, ADR-0031). 모듈 경계는 `scripts/check-sample-boundaries.sh`가 검사합니다(ADR-0028).
+`new-rib` 플러그인의 `--feature`가 이 구조대로 Interface·Impl·Testing·Tests를 만들고, `--channel`이 Web·Android가 같이 쓰는 채널 뷰 팩토리를 만듭니다([저장소 README](../../README.md#새-rib-만들기), ADR-0029, ADR-0031). 모듈 경계는 `scripts/check-sample-boundaries.sh`가 검사합니다(ADR-0028).

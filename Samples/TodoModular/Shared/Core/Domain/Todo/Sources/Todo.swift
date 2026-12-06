@@ -1,4 +1,4 @@
-/// 할 일 엔티티. 화면에는 내보내지 않는다. Interactor가 화면 상태로 바꾼다(ADR-0048).
+/// 할 일 엔티티. 화면에는 내보내지 않는다. Interactor가 화면 상태로 바꾼다(ADR-0049).
 public struct Todo: Identifiable, Equatable, Sendable {
     public let id: Int64
     public let title: String

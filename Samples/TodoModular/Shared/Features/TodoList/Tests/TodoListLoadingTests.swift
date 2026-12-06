@@ -9,7 +9,7 @@ import TodoTesting
 
 @testable import FeatureTodoList
 
-/// 저장소가 아직 비어 있을 때 목록이 원격에서 불러오는 흐름(ADR-0048).
+/// 저장소가 아직 비어 있을 때 목록이 원격에서 불러오는 흐름(ADR-0049).
 @MainActor
 final class TodoListLoadingTests {
     private let repository = FakeTodoRepository(todos: nil)
@@ -94,7 +94,7 @@ final class TodoListLoadingTests {
         #expect(view.state == TodoListViewState(todos: [], errorMessage: TodoListInteractor.loadError))
 
         // when
-        view.listener?.handle(.retryTapped)
+        view.onAction?(.retryTapped)
         await runCurrent()
 
         // then
@@ -111,7 +111,7 @@ final class TodoListLoadingTests {
 
     @Test func 불러오는중일때_다시시도하면_요청을더보내지않는지() async {
         // given / when
-        view.listener?.handle(.retryTapped)
+        view.onAction?(.retryTapped)
         await runCurrent()
 
         // then

@@ -9,7 +9,7 @@ import TodoTesting
 
 @MainActor
 public final class FakeLoggedInView: LoggedInViewContract {
-    public weak var listener: (any LoggedInPresentableListener)?
+    public var onAction: (@MainActor (LoggedInViewAction) -> Void)?
     public private(set) var states: [LoggedInViewState] = []
     public var state: LoggedInViewState? { states.last }
     public enum Call: Equatable, Sendable { case showList, showDetail, hideDetail }
@@ -23,25 +23,26 @@ public final class FakeLoggedInView: LoggedInViewContract {
 
     public func render(_ state: LoggedInViewState) { states.append(state) }
 
-    public func showList(_ screen: any ViewControllable) {
-        calls.append(.showList)
-        list = screen
+    public func show(_ child: any ViewControllable, in slot: LoggedInSlot) {
+        switch slot {
+        case .list:
+            calls.append(.showList)
+            list = child
+        case .detail:
+            calls.append(.showDetail)
+            detail = child
+        }
     }
 
-    public func showDetail(_ screen: any ViewControllable) {
-        calls.append(.showDetail)
-        detail = screen
-    }
-
-    public func hideDetail(_ screen: any ViewControllable) {
+    public func hide(_ child: any ViewControllable) {
         calls.append(.hideDetail)
-        if detail === screen { detail = nil }
+        if detail === child { detail = nil }
     }
 
     /// 사용자가 제스처로 상세를 닫은 상황. 플랫폼 뷰처럼 화면을 먼저 빼고 알린다.
     public func dismissDetailByUser() {
         detail = nil
-        listener?.handle(.detailDismissedByUser)
+        onAction?(.detailDismissedByUser)
     }
 }
 

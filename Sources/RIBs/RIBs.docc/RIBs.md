@@ -11,7 +11,7 @@ RIB 하나는 다음으로 이루어집니다.
 - ``Builder``: ``Component``로 의존성을 모아 Router·Interactor·뷰를 만든다.
 - ``Interactor``: 비즈니스 로직. 활성 구간 동안만 일한다.
 - ``Router``: 자식 RIB을 붙이고 떼어 트리를 만든다. 화면이 있으면 ``ViewableRouter``.
-- ``Presenter``/뷰: ``ViewControllable``을 따르는 불투명한 화면 객체. 실제 UI는 플랫폼 어댑터가 그린다.
+- ``Presenter``/뷰: ``ViewControllable``을 따르는 불투명한 화면 객체. 실제 UI는 플랫폼 어댑터가 그린다. 상태를 그리고 액션을 올리는 뷰는 ``StateViewContract``, 자식 화면을 슬롯에 두는 뷰는 ``SlotViewContract``로 계약을 적을 수 있다.
 
 ## 생명주기
 
@@ -66,7 +66,7 @@ final class TimerInteractor: Interactor {
 | `RIBsSwiftUI` | Apple | `SwiftUIRenderable`, `RIBScreenSlot`, `RIBScreenStack`, `SwiftUIViewHost` |
 | `RIBsUIKit` | iOS·tvOS·visionOS | `UIKitViewControllable`, `RIBContainerViewController`, `WindowViewHost` |
 | `RIBsAndroid` | Android | `AndroidScreen`, `AndroidRenderer`, `AndroidViewHost`, `AndroidMainLooper`(메인 큐를 메인 Looper에 붙임) |
-| `RIBsChannel` | Web·Android(다른 언어 셸) | `Channel`(앱 채널), `ChannelScreen`, `ChannelViewControllable`(채널 화면 기반 클래스), `ShellProvided`(셸 기능 호출) |
+| `RIBsChannel` | Web·Android(다른 언어 셸) | `Channel`(앱 채널), `ChannelScreen`, `ChannelViewControllable`(채널 화면 기반 클래스), `StateChannelViewControllable`·`SlotChannelViewControllable`(뷰 계약을 따르는 범용 채널 화면), `ShellProvided`(셸 기능 호출) |
 
 ## Topics
 
@@ -107,6 +107,8 @@ final class TimerInteractor: Interactor {
 - ``Presenter``
 - ``Presentable``
 - ``ViewControllable``
+- ``StateViewContract``
+- ``SlotViewContract``
 - ``ViewHost``
 
 ### Worker

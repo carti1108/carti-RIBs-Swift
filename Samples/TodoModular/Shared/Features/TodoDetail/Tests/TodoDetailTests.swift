@@ -47,7 +47,7 @@ final class TodoDetailTests {
         let router = try open(1)
 
         // when
-        views.views.last?.listener?.handle(.toggleDoneTapped)
+        views.views.last?.onAction?(.toggleDoneTapped)
 
         // then
         #expect(repository.doneTodoIDs == [1])
@@ -62,13 +62,13 @@ final class TodoDetailTests {
         let view = try #require(views.views.last)
 
         // when
-        view.listener?.handle(.titleCopied(succeeded: true))
+        view.onAction?(.titleCopied(succeeded: true))
 
         // then
         #expect(view.state == TodoDetailViewState(title: "우유 사기", isDone: false, notice: "제목을 복사했습니다"))
 
         // when
-        view.listener?.handle(.titleCopied(succeeded: false))
+        view.onAction?(.titleCopied(succeeded: false))
 
         // then
         #expect(view.state?.notice == "제목을 복사하지 못했습니다")
@@ -79,10 +79,10 @@ final class TodoDetailTests {
         // given
         let router = try open(1)
         let view = try #require(views.views.last)
-        view.listener?.handle(.titleCopied(succeeded: true))
+        view.onAction?(.titleCopied(succeeded: true))
 
         // when
-        view.listener?.handle(.toggleDoneTapped)
+        view.onAction?(.toggleDoneTapped)
 
         // then
         #expect(view.state == TodoDetailViewState(title: "우유 사기", isDone: true))
@@ -94,7 +94,7 @@ final class TodoDetailTests {
         let router = try open(1)
 
         // when
-        views.views.last?.listener?.handle(.backTapped)
+        views.views.last?.onAction?(.backTapped)
 
         // then
         #expect(listener.closeRequests == 1)
